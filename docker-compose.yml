@@ -39,9 +39,6 @@ services:
     depends_on:
       redis:
         condition: service_healthy
-    env_file:
-      - path: .env
-        required: false
     environment:
       LIVEKIT_CONFIG: |
         port: 7880
@@ -70,9 +67,6 @@ services:
         condition: service_healthy
       livekit:
         condition: service_started
-    env_file:
-      - path: .env
-        required: false
     environment:
       SIP_CONFIG_BODY: |
         api_key: ${LIVEKIT_API_KEY:-talknex_lk_dev_key}
