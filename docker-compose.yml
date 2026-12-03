@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talknex_dev_secret}
       POSTGRES_DB: ${POSTGRES_DB:-talknex_db}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "127.0.0.1:6379:6379"
+      - "127.0.0.1:${REDIS_HOST_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -50,7 +50,7 @@ services:
           tcp_port: 7881
           port_range_start: 50000
           port_range_end: 50100
-          use_external_ip: false
+          use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-false}
         redis:
           address: redis:6379
         keys:
@@ -83,7 +83,7 @@ services:
         sip_port: 5060
         rtp_port: 10000-10100
         prometheus_port: 6790
-        use_external_ip: false
+        use_external_ip: ${LIVEKIT_USE_EXTERNAL_IP:-false}
         logging:
           level: info
     ports:
@@ -121,7 +121,7 @@ services:
       INTERNAL_API_URL: http://api:4000
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
     ports:
-      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:${VOICE_ENGINE_HOST_PORT:-8081}:8081"
 
   api:
     build:
@@ -185,6 +185,7 @@ services:
   nginx:
     image: nginx:1.27-alpine
     container_name: talknex-nginx
+    profiles: ["edge"]
     restart: unless-stopped
     depends_on:
       - web
