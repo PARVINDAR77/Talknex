@@ -1,0 +1,80 @@
+{
+  "family": "talknex-voice-engine-prod",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "2048",
+  "memory": "4096",
+  "executionRoleArn": "${ECS_TASK_EXECUTION_ROLE_ARN}",
+  "taskRoleArn": "${ECS_TASK_ROLE_ARN}",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "talknex-voice-engine",
+      "image": "${ECR_REGISTRY}/talknex-voice-engine:${IMAGE_TAG}",
+      "essential": true,
+      "user": "10001:10001",
+      "linuxParameters": {
+        "initProcessEnabled": true
+      },
+      "portMappings": [
+        {
+          "name": "voice-http-metrics",
+          "containerPort": 8081,
+          "hostPort": 8081,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "PORT", "value": "8081" },
+        { "name": "PROMETHEUS_PORT", "value": "8081" },
+        { "name": "AWS_REGION", "value": "ap-south-1" },
+        { "name": "VOICE_SANDBOX_MODE", "value": "false" },
+        { "name": "INTERNAL_API_URL", "value": "${INTERNAL_API_URL}" },
+        { "name": "LIVEKIT_URL", "value": "${LIVEKIT_URL}" },
+        { "name": "AZURE_SPEECH_REGION", "value": "centralindia" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "${SECRETS_MANAGER_ARN}:DATABASE_URL::" },
+        { "name": "REDIS_URL", "valueFrom": "${SECRETS_MANAGER_ARN}:REDIS_URL::" },
+        { "name": "LIVEKIT_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:LIVEKIT_API_KEY::" },
+        { "name": "LIVEKIT_API_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:LIVEKIT_API_SECRET::" },
+        { "name": "INTERNAL_SERVICE_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:INTERNAL_SERVICE_SECRET::" },
+        { "name": "SARVAM_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:SARVAM_API_KEY::" },
+        { "name": "DEEPGRAM_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:DEEPGRAM_API_KEY::" },
+        { "name": "GROQ_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:GROQ_API_KEY::" },
+        { "name": "GEMINI_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:GEMINI_API_KEY::" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:OPENAI_API_KEY::" },
+        { "name": "AZURE_SPEECH_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:AZURE_SPEECH_KEY::" },
+        { "name": "CARTESIA_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:CARTESIA_API_KEY::" },
+        { "name": "ELEVENLABS_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:ELEVENLABS_API_KEY::" }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "curl -fsS http://127.0.0.1:8081/health || exit 1"
+        ],
+        "interval": 15,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/talknex-voice-engine-prod",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "voice-engine",
+          "awslogs-create-group": "true"
+        }
+      }
+    }
+  ],
+  "tags": [
+    { "key": "Project", "value": "TalkNex" },
+    { "key": "Environment", "value": "production" },
+    { "key": "Region", "value": "ap-south-1" }
+  ]
+}

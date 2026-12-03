@@ -16,16 +16,18 @@ Ensure the following variables are configured in production:
 # Core Server Configuration
 PORT=4000
 NODE_ENV=production
-DATABASE_URL="postgresql://talknex_user:talknex_secret@db.internal:5432/talknex_db?schema=public"
+DATABASE_URL="postgresql://talknex_user:<CHANGE_ME_DB_PASSWORD>@db.internal:5432/talknex_db?schema=public"
 
 # Redis Cache & Queues
 REDIS_HOST=redis.internal
 REDIS_PORT=6379
-REDIS_PASSWORD=your_redis_auth_token
+REDIS_PASSWORD=<CHANGE_ME_REDIS_PASSWORD>
 
-# Administrative Security
-ADMIN_API_KEY=talknex_super_admin_secret_2026
-JWT_SECRET=super_secret_jwt_signing_key_production
+# Auth, Session & Encryption (Injected via AWS Secrets Manager / .env)
+JWT_ACCESS_SECRET=<CHANGE_ME_JWT_ACCESS_SECRET>
+JWT_REFRESH_SECRET=<CHANGE_ME_JWT_REFRESH_SECRET>
+ENCRYPTION_KEY=<CHANGE_ME_32_BYTE_HEX_ENCRYPTION_KEY>
+INTERNAL_SERVICE_SECRET=<CHANGE_ME_INTERNAL_SERVICE_SECRET>
 
 # CORS Origins
 CORS_ORIGIN=https://talknex.com,https://admin.talknex.com,https://app.talknex.com

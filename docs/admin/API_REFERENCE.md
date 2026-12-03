@@ -1,7 +1,7 @@
 # TalkNex Super Admin — REST API Reference
 
 Base URL: `http://localhost:4000/api/v1` (Production: `https://api.talknex.com/api/v1`)  
-Authentication: `Authorization: Bearer <token>` or `x-admin-key: <ADMIN_API_KEY>`
+Authentication: `HttpOnly` `talknex_access` / `talknex_refresh` session cookies (issued via `POST /api/v1/auth/login`) + `X-CSRF-Token` header matching the `talknex_csrf` cookie on all state-changing requests (`POST`, `PATCH`, `PUT`, `DELETE`). Requires `SUPER_ADMIN` or `ADMIN` role with a valid `adminRole`.
 
 ---
 

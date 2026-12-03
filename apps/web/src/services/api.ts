@@ -13,8 +13,7 @@ import type {
   SubscribeNewsletterDto,
   SearchResultsResponse
 } from '@talknex/contracts';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+import { API_BASE } from './client';
 
 let isBackendOffline = false;
 let lastOfflineCheck = 0;
@@ -118,20 +117,20 @@ export const api = {
         slug: 'starter',
         name: 'Starter',
         tagline: 'Ideal for small businesses starting with voice automation.',
-        monthlyPriceInr: 1499,
-        yearlyPriceInr: 14390,
-        callMinutesIncluded: 500,
-        voiceAgentsLimit: 1,
+        monthlyPriceInr: 2999,
+        yearlyPriceInr: 28790,
+        callMinutesIncluded: 750,
+        voiceAgentsLimit: 2,
         isPopular: false,
         ctaText: 'Get Started',
-        ctaHref: '/book-demo?plan=starter',
+        ctaHref: '/login?tab=register&plan=starter',
         displayOrder: 1,
         isActive: true,
         features: [
-          { id: '1', planId: '1', featureId: 'f1', isIncluded: true, valueText: 'Up to 500 call minutes' },
-          { id: '2', planId: '1', featureId: 'f2', isIncluded: true, valueText: '1 AI Voice Agent' },
-          { id: '3', planId: '1', featureId: 'f3', isIncluded: true, valueText: 'Basic Campaigns' },
-          { id: '4', planId: '1', featureId: 'f4', isIncluded: true, valueText: 'Call Recordings' }
+          { id: '1', planId: '1', featureId: 'f1', isIncluded: true, valueText: 'Up to 750 call minutes' },
+          { id: '2', planId: '1', featureId: 'f2', isIncluded: true, valueText: '2 AI Voice Agents' },
+          { id: '3', planId: '1', featureId: 'f3', isIncluded: true, valueText: 'Inbound & Outbound Campaigns' },
+          { id: '4', planId: '1', featureId: 'f4', isIncluded: true, valueText: 'Call Recordings & Transcripts' }
         ]
       },
       {
@@ -139,21 +138,21 @@ export const api = {
         slug: 'growth',
         name: 'Growth',
         tagline: 'Most popular plan for growing businesses scaling outreach.',
-        monthlyPriceInr: 4999,
-        yearlyPriceInr: 47990,
+        monthlyPriceInr: 7999,
+        yearlyPriceInr: 76790,
         callMinutesIncluded: 2500,
         voiceAgentsLimit: 5,
         isPopular: true,
         ctaText: 'Start Free Trial',
-        ctaHref: '/book-demo?plan=growth',
+        ctaHref: '/login?tab=register&plan=growth',
         displayOrder: 2,
         isActive: true,
         features: [
           { id: '5', planId: '2', featureId: 'f1', isIncluded: true, valueText: 'Up to 2,500 call minutes' },
           { id: '6', planId: '2', featureId: 'f2', isIncluded: true, valueText: '5 AI Voice Agents' },
-          { id: '7', planId: '2', featureId: 'f3', isIncluded: true, valueText: 'Advanced Campaigns' },
-          { id: '8', planId: '2', featureId: 'f4', isIncluded: true, valueText: 'Lead & CRM' },
-          { id: '9', planId: '2', featureId: 'f5', isIncluded: true, valueText: 'Analytics & Reports' }
+          { id: '7', planId: '2', featureId: 'f3', isIncluded: true, valueText: 'Tata SIP & WhatsApp Calling' },
+          { id: '8', planId: '2', featureId: 'f4', isIncluded: true, valueText: 'Lead Scoring & CRM Sync' },
+          { id: '9', planId: '2', featureId: 'f5', isIncluded: true, valueText: 'Knowledge Base Search' }
         ]
       },
       {
@@ -161,25 +160,47 @@ export const api = {
         slug: 'business',
         name: 'Business',
         tagline: 'Comprehensive capabilities for high-volume sales and operations teams.',
-        monthlyPriceInr: 9999,
-        yearlyPriceInr: 95990,
-        callMinutesIncluded: 10000,
-        voiceAgentsLimit: 10,
+        monthlyPriceInr: 19999,
+        yearlyPriceInr: 191990,
+        callMinutesIncluded: 7500,
+        voiceAgentsLimit: 15,
         isPopular: false,
         ctaText: 'Get Started',
-        ctaHref: '/book-demo?plan=business',
+        ctaHref: '/login?tab=register&plan=business',
         displayOrder: 3,
         isActive: true,
         features: [
-          { id: '10', planId: '3', featureId: 'f1', isIncluded: true, valueText: 'Up to 10,000 call minutes' },
-          { id: '11', planId: '3', featureId: 'f2', isIncluded: true, valueText: '10 AI Voice Agents' },
-          { id: '12', planId: '3', featureId: 'f3', isIncluded: true, valueText: 'Team Collaboration' },
-          { id: '13', planId: '3', featureId: 'f4', isIncluded: true, valueText: 'Integrations (CRM, Calendar)' },
+          { id: '10', planId: '3', featureId: 'f1', isIncluded: true, valueText: 'Up to 7,500 call minutes' },
+          { id: '11', planId: '3', featureId: 'f2', isIncluded: true, valueText: '15 AI Voice Agents' },
+          { id: '12', planId: '3', featureId: 'f3', isIncluded: true, valueText: 'Dual-Channel Routing + Live Inbox' },
+          { id: '13', planId: '3', featureId: 'f4', isIncluded: true, valueText: 'CRM Webhooks & Calendar Sync' },
           { id: '14', planId: '3', featureId: 'f5', isIncluded: true, valueText: 'Priority Support' }
         ]
       },
       {
         id: '4',
+        slug: 'scale',
+        name: 'Scale',
+        tagline: 'High-concurrency voice operations for large regional & national teams.',
+        monthlyPriceInr: 49999,
+        yearlyPriceInr: 479990,
+        callMinutesIncluded: 22000,
+        voiceAgentsLimit: 100,
+        isPopular: false,
+        ctaText: 'Get Started',
+        ctaHref: '/login?tab=register&plan=scale',
+        displayOrder: 4,
+        isActive: true,
+        features: [
+          { id: '15', planId: '4', featureId: 'f1', isIncluded: true, valueText: 'Up to 22,000 call minutes' },
+          { id: '16', planId: '4', featureId: 'f2', isIncluded: true, valueText: 'Unlimited AI Voice Agents' },
+          { id: '17', planId: '4', featureId: 'f3', isIncluded: true, valueText: 'Dedicated Carrier Trunk Routing' },
+          { id: '18', planId: '4', featureId: 'f4', isIncluded: true, valueText: 'All 12+ Indian Languages' },
+          { id: '19', planId: '4', featureId: 'f5', isIncluded: true, valueText: 'Dedicated Account Manager' }
+        ]
+      },
+      {
+        id: '5',
         slug: 'enterprise',
         name: 'Enterprise',
         tagline: 'Dedicated infrastructure, custom integrations and guaranteed SLAs.',
@@ -190,14 +211,14 @@ export const api = {
         isPopular: false,
         ctaText: 'Talk to Sales',
         ctaHref: '/contact?subject=Enterprise+Inquiry',
-        displayOrder: 4,
+        displayOrder: 5,
         isActive: true,
         features: [
-          { id: '15', planId: '4', featureId: 'f1', isIncluded: true, valueText: 'High-volume & custom needs' },
-          { id: '16', planId: '4', featureId: 'f2', isIncluded: true, valueText: 'Unlimited Agents' },
-          { id: '17', planId: '4', featureId: 'f3', isIncluded: true, valueText: 'Dedicated Infrastructure' },
-          { id: '18', planId: '4', featureId: 'f4', isIncluded: true, valueText: 'Custom Integrations' },
-          { id: '19', planId: '4', featureId: 'f5', isIncluded: true, valueText: 'SLA & Priority Support' }
+          { id: '20', planId: '5', featureId: 'f1', isIncluded: true, valueText: 'Custom High-Volume Minutes' },
+          { id: '21', planId: '5', featureId: 'f2', isIncluded: true, valueText: 'Unlimited Agents & Workspaces' },
+          { id: '22', planId: '5', featureId: 'f3', isIncluded: true, valueText: 'Dedicated India Cloud Deployment' },
+          { id: '23', planId: '5', featureId: 'f4', isIncluded: true, valueText: 'Custom CRM & ERP Integrations' },
+          { id: '24', planId: '5', featureId: 'f5', isIncluded: true, valueText: '24/7 SLA & Dedicated Architect' }
         ]
       }
     ];
@@ -227,11 +248,13 @@ export const api = {
               isIncluded: true,
               valueText:
                 p.slug === 'starter'
-                  ? 'Up to 500 mins/mo'
+                  ? 'Up to 750 mins/mo'
                   : p.slug === 'growth'
                   ? 'Up to 2,500 mins/mo'
                   : p.slug === 'business'
-                  ? 'Up to 10,000 mins/mo'
+                  ? 'Up to 7,500 mins/mo'
+                  : p.slug === 'scale'
+                  ? 'Up to 22,000 mins/mo'
                   : 'Unlimited / Custom'
             }))
           },
@@ -245,18 +268,18 @@ export const api = {
               isIncluded: true,
               valueText:
                 p.slug === 'starter'
-                  ? '1 Agent'
+                  ? '2 Agents'
                   : p.slug === 'growth'
                   ? '5 Agents'
                   : p.slug === 'business'
-                  ? '10 Agents'
+                  ? '15 Agents'
                   : 'Unlimited'
             }))
           },
           {
             id: 'feat_concurrency',
             name: 'Concurrent Call Channels',
-            description: 'Simultaneous simultaneous inbound and outbound conversations',
+            description: 'Simultaneous inbound and outbound conversations',
             planValues: plans.map((p) => ({
               planSlug: p.slug,
               planName: p.name,
@@ -267,7 +290,9 @@ export const api = {
                   : p.slug === 'growth'
                   ? '25 lines'
                   : p.slug === 'business'
-                  ? '100 lines'
+                  ? '75 lines'
+                  : p.slug === 'scale'
+                  ? '200 lines'
                   : '1,000+ lines'
             }))
           }
@@ -305,7 +330,7 @@ export const api = {
           },
           {
             id: 'feat_latency',
-            name: 'Sub-600ms Response Latency',
+            name: 'Sub-500ms Response Latency',
             description: 'Ultra-low turn-taking latency mimicking human conversation',
             planValues: plans.map((p) => ({
               planSlug: p.slug,
@@ -332,8 +357,8 @@ export const api = {
           },
           {
             id: 'feat_6',
-            name: 'Calendar Appointment Booking',
-            description: 'Direct integration with Google Calendar and Calendly',
+            name: 'WhatsApp Business Calling & Follow-ups',
+            description: 'Direct WhatsApp voice calls, brochures, and missed-call callbacks',
             planValues: plans.map((p) => ({
               planSlug: p.slug,
               planName: p.name,
@@ -348,7 +373,7 @@ export const api = {
             planValues: plans.map((p) => ({
               planSlug: p.slug,
               planName: p.name,
-              isIncluded: p.slug === 'business' || p.slug === 'enterprise',
+              isIncluded: p.slug === 'business' || p.slug === 'scale' || p.slug === 'enterprise',
               valueText: p.slug === 'starter' || p.slug === 'growth' ? 'TalkNex Numbers' : 'Supported'
             }))
           }
@@ -383,6 +408,8 @@ export const api = {
                   ? 'Priority Email & Chat (12h)'
                   : p.slug === 'business'
                   ? 'Dedicated Slack & Phone (2h)'
+                  : p.slug === 'scale'
+                  ? 'Dedicated TAM (1h)'
                   : '24/7 Dedicated TAM & 99.99% SLA'
             }))
           }

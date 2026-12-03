@@ -35,10 +35,9 @@ flowchart TD
         CmsSvc["AdminCmsService"]
     end
 
-    subgraph Persistence["Resilient Multi-Tier Persistence Layer"]
-        PrismaORM["Prisma Client (PostgreSQL)"]
-        LocalStore["LocalStoreService (JSON Fallback Store)"]
-        RedisCache["Redis In-Memory Cache & Pub/Sub"]
+    subgraph Persistence["Multi-Tier Persistence & Queue Layer"]
+        PrismaORM["Prisma Client (PostgreSQL 17 + pgvector)"]
+        RedisCache["Redis 7 Cache (SCAN + Bounded LRU Fallback)"]
         BullMQ["BullMQ Distributed Job Queues"]
     end
 
@@ -51,12 +50,11 @@ flowchart TD
         TTBS["Tata Tele Business Services"]
     end
 
-    AdminUI -->|Bearer / x-admin-key| AdminGuard
+    AdminUI -->|HttpOnly Cookies + X-CSRF-Token| AdminGuard
     WebUI --> PublicControllers
     AdminGuard --> AdminControllers
     AdminControllers --> Core_Services
     Core_Services --> PrismaORM
-    Core_Services --> LocalStore
     Core_Services --> RedisCache
     Core_Services --> BullMQ
     Core_Services --> External
@@ -75,8 +73,8 @@ d:/Talknex/
 │   │   │   └── seed.ts                   # Realistic platform seeding data
 │   │   └── src/
 │   │       ├── infrastructure/
-│   │       │   ├── database/             # PrismaService & Resilient LocalStoreService
-│   │       │   └── cache/                # Redis CacheService with in-memory fallback
+│   │       │   ├── database/             # PrismaService (PostgreSQL 17 + pgvector)
+│   │       │   └── cache/                # Redis 7 CacheService (SCAN + bounded LRU fallback)
 │   │       └── modules/
 │   │           └── admin/                # Dedicated Administrative Module
 │   │               ├── guards/           # AdminAuthGuard, PermissionsGuard, @RequirePermissions
@@ -113,8 +111,8 @@ d:/Talknex/
 
 ---
 
-## 3. Resilient Dual-Mode Data Architecture
-The platform is engineered with **Zero-Downtime Resilience**:
-1. When PostgreSQL and Redis are available, Prisma ORM executes fast relational queries with transactions and foreign-key integrity.
-2. In disaster-recovery scenarios, local dev, or disconnected execution, the backend automatically fails over to `LocalStoreService`, an ACID-consistent, disk-persisted file store in `data/`, ensuring 100% operational uptime without simulating or faking endpoints.
+## 3. PostgreSQL 17 + Redis 7 Data Architecture
+All platform, tenant, wallet ledger, knowledge chunk (`pgvector`), and administrative records persist exclusively through **PostgreSQL 17 (`PrismaService`)** and **Redis 7 (`CacheService` + BullMQ)**:
+1. **Transactional Persistence:** Prisma ORM executes ACID relational queries, `SELECT ... FOR UPDATE` double-entry wallet locks, and tenant-scoped foreign-key constraints in PostgreSQL 17.
+2. **Cache & Queues:** Redis 7 handles distributed rate limiting, SIP trunk ZSET leases, BullMQ Omni-Dialer/post-call queues, and non-blocking `SCAN`-based cache invalidation (with bounded in-memory LRU fallback for transient local cache reads).
 

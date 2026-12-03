@@ -53,9 +53,9 @@ export function ScrollReveal({
       case 'down':
         return '-translate-y-8 scale-[0.98]';
       case 'left':
-        return 'translate-x-8 scale-[0.98]';
+        return 'translate-y-6 sm:translate-y-0 sm:translate-x-8 scale-[0.98]';
       case 'right':
-        return '-translate-x-8 scale-[0.98]';
+        return 'translate-y-6 sm:translate-y-0 sm:-translate-x-8 scale-[0.98]';
       case 'fade':
       default:
         return 'scale-[0.98]';

@@ -49,19 +49,19 @@ export default function AboutPage() {
     {
       icon: HeartHandshake,
       title: 'Verifiable Production Data',
-      desc: 'Backed by robust PostgreSQL relational databases, Redis caching, and persistent audit logs. Every call record, qualification score, and transcript is authentic and auditable.',
+      desc: 'Backed by reliable cloud data storage and persistent audit logs. Every call record, qualification score, and transcript is accurate and auditable.',
       color: 'text-emerald-400'
     },
     {
       icon: Cpu,
-      title: 'Enterprise RAG & Zero Hallucinations',
-      desc: 'Equipped with custom retrieval-augmented generation on enterprise documentation, price books, and inventory catalogs to ensure agents never fabricate details.',
+      title: 'Verified Knowledge & Zero Hallucinations',
+      desc: 'Grounded directly in your company documentation, price books, and inventory catalogs so agents always deliver accurate answers.',
       color: 'text-purple-400'
     }
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
       <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
@@ -111,7 +111,7 @@ export default function AboutPage() {
       </section>
 
       {/* Mission & Vision with Scroll Reveal */}
-      <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
           <ScrollReveal direction="right" delay={100}>
             <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">

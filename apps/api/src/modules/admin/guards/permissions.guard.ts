@@ -10,7 +10,18 @@ import { AdminUserSession } from './admin-auth.guard';
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
-  constructor(private reflector: Reflector) {}
+  constructor(private readonly reflector: Reflector) {}
+
+  private matchesPermission(granted: string[], required: string): boolean {
+    if (granted.includes('*') || granted.includes(required)) {
+      return true;
+    }
+    const [namespace] = required.split('.');
+    if (namespace && granted.includes(`${namespace}.*`)) {
+      return true;
+    }
+    return false;
+  }
 
   canActivate(context: ExecutionContext): boolean {
     const requiredPermissions = this.reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, [
@@ -23,19 +34,21 @@ export class PermissionsGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const adminUser = request.adminUser as AdminUserSession;
+    const adminUser = request.adminUser as AdminUserSession | undefined;
 
     if (!adminUser) {
       throw new ForbiddenException('Admin user not authenticated');
     }
 
-    // Super admin has all permissions
-    if (adminUser.permissions.includes('*') || adminUser.role === 'SUPER_ADMIN') {
+    if (
+      adminUser.permissions.includes('*') ||
+      adminUser.adminRole === 'SUPER_ADMIN'
+    ) {
       return true;
     }
 
     const hasPermission = requiredPermissions.every((perm) =>
-      adminUser.permissions.includes(perm)
+      this.matchesPermission(adminUser.permissions, perm)
     );
 
     if (!hasPermission) {
@@ -45,4 +58,3 @@ export class PermissionsGuard implements CanActivate {
     return true;
   }
 }
-

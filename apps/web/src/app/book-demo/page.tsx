@@ -160,21 +160,26 @@ export default function BookDemoPage() {
 
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (typeof window === 'undefined') return;
 
     const loadVoices = () => {
       try {
-        const v = window.speechSynthesis.getVoices();
-        if (v && v.length > 0) {
-          setVoices(v);
+        if ('speechSynthesis' in window) {
+          const v = window.speechSynthesis.getVoices();
+          if (v && v.length > 0) {
+            setVoices(v);
+          }
         }
       } catch {}
     };
 
-    loadVoices();
-    window.speechSynthesis.onvoiceschanged = loadVoices;
+    if ('speechSynthesis' in window) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
 
     return () => {
       try {
@@ -182,16 +187,25 @@ export default function BookDemoPage() {
           window.speechSynthesis.cancel();
         }
       } catch {}
+      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
+        audioContextRef.current.close().catch(() => {});
+      }
+      audioContextRef.current = null;
     };
   }, []);
 
   const playTelephonyChime = () => {
     try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
+        audioContextRef.current = new AudioCtx();
+      }
+      const ctx = audioContextRef.current;
       if (ctx.state === 'suspended') {
-        ctx.resume();
+        ctx.resume().catch(() => {});
       }
 
       // First Tone: 523Hz (C5)
@@ -203,6 +217,12 @@ export default function BookDemoPage() {
       gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
       osc1.connect(gain1);
       gain1.connect(ctx.destination);
+      osc1.onended = () => {
+        try {
+          osc1.disconnect();
+          gain1.disconnect();
+        } catch {}
+      };
       osc1.start();
       osc1.stop(ctx.currentTime + 0.12);
 
@@ -215,6 +235,12 @@ export default function BookDemoPage() {
       gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
       osc2.connect(gain2);
       gain2.connect(ctx.destination);
+      osc2.onended = () => {
+        try {
+          osc2.disconnect();
+          gain2.disconnect();
+        } catch {}
+      };
       osc2.start(ctx.currentTime + 0.1);
       osc2.stop(ctx.currentTime + 0.32);
     } catch {}
@@ -373,7 +399,7 @@ export default function BookDemoPage() {
   const currentFormatted = parseDateCard(selectedDate, currentDateObj?.dayName);
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
       <section className="relative pt-36 pb-20 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
@@ -425,7 +451,7 @@ export default function BookDemoPage() {
       </section>
 
       {/* Main Interactive Booking Interface */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6">
+      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 overflow-x-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column: Session Overview, Interactive Audio Preview, & Enterprise Trust */}
           <div className="lg:col-span-5 space-y-6">
@@ -653,7 +679,7 @@ export default function BookDemoPage() {
                   </div>
                   <div className="flex-1 flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>DPDP Act AES-256</span>
+                    <span>DPDP Act Compliant</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />

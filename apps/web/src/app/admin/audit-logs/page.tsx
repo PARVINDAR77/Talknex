@@ -71,7 +71,7 @@ export default function AuditLogsAdminPage() {
       actorEmail: 'billing@talknex.com',
       ipAddress: '10.0.2.18 (BullMQ Worker)',
       createdAt: '2026-11-17T11:30:15Z',
-      payload: { previousPlan: 'Starter', newPlan: 'Growth', recurringAmountInr: 4999, minutesGranted: 5000 }
+      payload: { previousPlan: 'Starter', newPlan: 'Growth', recurringAmountInr: 7999, minutesGranted: 2500 }
     },
     {
       id: 'aud_88288',

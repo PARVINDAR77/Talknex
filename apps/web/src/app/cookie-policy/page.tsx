@@ -43,7 +43,7 @@ export default function CookiePolicyPage() {
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">1. Essential Security & Session Cookies</h2>
             <p>
-              These tokens are strictly necessary to provide secure authentication, CSRF protection, and load balancing across our distributed NestJS backend nodes. They cannot be disabled.
+              These cookies are strictly necessary to keep you signed in securely, protect account forms, and maintain reliable platform routing. They cannot be disabled.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">2. Performance & Analytics Cookies</h2>

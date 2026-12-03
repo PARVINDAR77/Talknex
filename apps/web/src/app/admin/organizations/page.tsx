@@ -19,6 +19,7 @@ import {
   Download
 } from 'lucide-react';
 import type { OrganizationModel } from '@talknex/shared';
+import { apiFetch } from '../../../services/client';
 
 export default function OrganizationsAdminPage() {
   const [organizations, setOrganizations] = useState<any[]>([
@@ -107,22 +108,16 @@ export default function OrganizationsAdminPage() {
     walletBalanceInr: 10000
   });
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
   async function loadOrganizations() {
     try {
-      const res = await fetch(
-        `${apiUrl}/admin/organizations?search=${encodeURIComponent(search)}&status=${statusFilter}&industry=${industryFilter}&page=${page}`,
-        { headers: { 'x-admin-key': 'talknex_super_admin_secret_2026' } }
+      const data = await apiFetch<{ items?: any[] }>(
+        `/admin/organizations?search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&industry=${encodeURIComponent(industryFilter)}&page=${page}`
       );
-      if (res.ok) {
-        const json = await res.json();
-        if (json.data?.items && json.data.items.length > 0) {
-          setOrganizations(json.data.items);
-        }
+      if (data?.items && data.items.length > 0) {
+        setOrganizations(data.items);
       }
     } catch {
-      // Keep rich fallback
+      // Keep fallback snapshot when backend has no matching rows
     }
   }
 
@@ -465,10 +460,11 @@ export default function OrganizationsAdminPage() {
                     onChange={(e) => setNewOrgForm({ ...newOrgForm, planId: e.target.value })}
                     className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
                   >
-                    <option value="starter">Starter</option>
-                    <option value="growth">Growth</option>
-                    <option value="business">Business</option>
-                    <option value="enterprise">Enterprise</option>
+                    <option value="starter">Starter (₹2,999)</option>
+                    <option value="growth">Growth (₹7,999)</option>
+                    <option value="business">Business (₹19,999)</option>
+                    <option value="scale">Scale (₹49,999)</option>
+                    <option value="enterprise">Enterprise (Custom)</option>
                   </select>
                 </div>
               </div>

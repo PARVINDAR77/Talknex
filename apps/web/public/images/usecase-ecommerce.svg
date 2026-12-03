@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 270" width="480" height="270" role="img" aria-label="E-commerce COD Verification and Order Support">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060b18"/>
+      <stop offset="55%" stop-color="#0b1730"/>
+      <stop offset="100%" stop-color="#062221"/>
+    </linearGradient>
+    <radialGradient id="glowMint" cx="72%" cy="35%" r="48%">
+      <stop offset="0%" stop-color="#00f59b" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#00f59b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="25%" cy="75%" r="45%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#06b6d4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="480" height="270" fill="url(#bgGrad)"/>
+  <rect width="480" height="270" fill="url(#grid)"/>
+  <rect width="480" height="270" fill="url(#glowMint)"/>
+  <rect width="480" height="270" fill="url(#glowCyan)"/>
+
+  <!-- Central Order & Voice Card -->
+  <g transform="translate(88, 48)">
+    <rect x="0" y="0" width="304" height="174" rx="18" fill="#0a1329" fill-opacity="0.92" stroke="#1e293b" stroke-width="1.5"/>
+    <rect x="0" y="0" width="304" height="40" rx="18" fill="#0f1c3a"/>
+    <rect x="0" y="24" width="304" height="16" fill="#0f1c3a"/>
+
+    <!-- Window dots & status -->
+    <circle cx="22" cy="20" r="4" fill="#00f59b"/>
+    <rect x="34" y="15" width="96" height="10" rx="5" fill="#1e293b"/>
+    <rect x="218" y="12" width="70" height="16" rx="8" fill="#00f59b" fill-opacity="0.16" stroke="#00f59b" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="253" y="23" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="700" fill="#00f59b">COD VERIFIED</text>
+
+    <!-- Package Icon -->
+    <g transform="translate(22, 60)">
+      <rect x="0" y="0" width="52" height="52" rx="14" fill="#00f59b" fill-opacity="0.12" stroke="#00f59b" stroke-opacity="0.35" stroke-width="1.2"/>
+      <path d="M26 13 L39 20 L39 34 L26 41 L13 34 L13 20 Z" fill="none" stroke="#00f59b" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M13 20 L26 27 L39 20 M26 27 L26 41" fill="none" stroke="#00f59b" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+
+    <!-- Order Confirmation Details -->
+    <rect x="88" y="64" width="128" height="10" rx="5" fill="#e2e8f0" fill-opacity="0.88"/>
+    <rect x="88" y="82" width="176" height="8" rx="4" fill="#64748b" fill-opacity="0.55"/>
+    <rect x="88" y="98" width="142" height="8" rx="4" fill="#64748b" fill-opacity="0.4"/>
+
+    <!-- Voice Waveform Bar -->
+    <g transform="translate(22, 130)">
+      <rect x="0" y="0" width="260" height="28" rx="10" fill="#060b18" stroke="#1e293b" stroke-width="1"/>
+      <circle cx="18" cy="14" r="5" fill="#00f59b"/>
+      <rect x="34" y="9" width="4" height="10" rx="2" fill="#00f59b"/>
+      <rect x="42" y="6" width="4" height="16" rx="2" fill="#00f59b"/>
+      <rect x="50" y="10" width="4" height="8" rx="2" fill="#06b6d4"/>
+      <rect x="58" y="5" width="4" height="18" rx="2" fill="#00f59b"/>
+      <rect x="66" y="8" width="4" height="12" rx="2" fill="#06b6d4"/>
+      <rect x="74" y="6" width="4" height="16" rx="2" fill="#00f59b"/>
+      <rect x="82" y="10" width="4" height="8" rx="2" fill="#00f59b"/>
+      <rect x="98" y="10" width="96" height="8" rx="4" fill="#334155"/>
+      <circle cx="242" cy="14" r="8" fill="#00f59b"/>
+      <path d="M238.5 14 L241 16.5 L245.5 11.5" fill="none" stroke="#060b18" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

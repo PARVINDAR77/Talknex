@@ -1,17 +1,127 @@
 services:
-  web:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: talknex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-talknex_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talknex_dev_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-talknex_db}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talknex_user} -d ${POSTGRES_DB:-talknex_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: talknex-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    container_name: talknex-livekit
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        prometheus_port: 6789
+        rtc:
+          tcp_port: 7881
+          port_range_start: 50000
+          port_range_end: 50100
+          use_external_ip: false
+        redis:
+          address: redis:6379
+        keys:
+          ${LIVEKIT_API_KEY:-talknex_lk_dev_key}: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "127.0.0.1:6789:6789"
+      - "50000-50100:50000-50100/udp"
+
+  livekit-sip:
+    image: livekit/sip:v1.25
+    container_name: talknex-livekit-sip
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      SIP_CONFIG_BODY: |
+        api_key: ${LIVEKIT_API_KEY:-talknex_lk_dev_key}
+        api_secret: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
+        ws_url: ws://livekit:7880
+        redis:
+          address: redis:6379
+        sip_port: 5060
+        rtp_port: 10000-10100
+        prometheus_port: 6790
+        use_external_ip: false
+        logging:
+          level: info
+    ports:
+      - "5060:5060/udp"
+      - "5060:5060/tcp"
+      - "127.0.0.1:6790:6790"
+      - "10000-10100:10000-10100/udp"
+
+  voice-engine:
     build:
       context: .
-      dockerfile: infrastructure/docker/Dockerfile.web
-    container_name: talknex-web
+      dockerfile: infrastructure/docker/Dockerfile.voice-engine
+    container_name: talknex-voice-engine
     restart: unless-stopped
-    ports:
-      - "127.0.0.1:3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      livekit:
+        condition: service_started
     env_file:
-      - apps/web/.env
+      - path: .env
+        required: false
+      - path: services/voice-engine/.env
+        required: false
     environment:
-      - NODE_ENV=production
-      - PORT=3000
+      PORT: ${VOICE_ENGINE_PORT:-8081}
+      VOICE_SANDBOX_MODE: ${VOICE_SANDBOX_MODE:-true}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://talknex_user:talknex_dev_secret@postgres:5432/talknex_db}
+      REDIS_URL: redis://redis:6379/0
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-talknex_lk_dev_key}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
+      INTERNAL_API_URL: http://api:4000
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
+    ports:
+      - "127.0.0.1:8081:8081"
 
   api:
     build:
@@ -19,10 +129,72 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.api
     container_name: talknex-api
     restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+      - path: apps/api/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      VOICE_SANDBOX_MODE: ${VOICE_SANDBOX_MODE:-true}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://talknex_user:talknex_dev_secret@postgres:5432/talknex_db?schema=public}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL:-ws://localhost:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-talknex_lk_dev_key}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
+      VOICE_ENGINE_URL: http://voice-engine:8081
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000,https://talknex.com}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_jwt_access_secret_min_32_chars}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_jwt_refresh_secret_min_32_chars}
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
     ports:
       - "127.0.0.1:4000:4000"
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.web
+    container_name: talknex-web
+    restart: unless-stopped
+    depends_on:
+      - api
     env_file:
-      - apps/api/.env
+      - path: .env
+        required: false
+      - path: apps/web/.env
+        required: false
     environment:
-      - NODE_ENV=production
-      - PORT=4000
+      NODE_ENV: production
+      PORT: 3000
+      INTERNAL_API_URL: http://api:4000
+      NEXT_PUBLIC_API_URL: ""
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://talknex.com}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: talknex-nginx
+    restart: unless-stopped
+    depends_on:
+      - web
+      - api
+      - livekit
+    volumes:
+      - ./infrastructure/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+
+volumes:
+  postgres_data:
+  redis_data:

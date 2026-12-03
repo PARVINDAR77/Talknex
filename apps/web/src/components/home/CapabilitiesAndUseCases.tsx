@@ -154,7 +154,7 @@ export function CapabilitiesAndUseCases() {
       desc: 'Confirm COD order addresses, provide dispatch updates, and win back carts.',
       href: '/use-cases/ecommerce',
       icon: ShoppingBag,
-      imageUrl: 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?q=80&w=480&auto=format&fit=crop'
+      imageUrl: '/images/usecase-ecommerce.svg'
     },
     {
       title: 'Automotive',

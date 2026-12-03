@@ -48,7 +48,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
       <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
@@ -88,7 +88,7 @@ export default function ContactPage() {
       </section>
 
       {/* Main Split Contact Layout */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Left Column: Direct Office & Corporate Details */}
           <div className="lg:col-span-5">
@@ -152,7 +152,7 @@ export default function ContactPage() {
                   <span>Enterprise Data Privacy Guarantee</span>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  All communications and audio metadata are processed with 256-bit AES encryption in compliance with Indian DPDP regulations.
+                  All communications and audio records are protected with modern encryption in compliance with Indian DPDP regulations.
                 </p>
               </div>
             </ScrollReveal>
@@ -197,7 +197,7 @@ export default function ContactPage() {
                       Send Us an Inquiry
                     </h3>
                     <p className="text-xs text-slate-500 mb-6">
-                      Fill out the form below. We persist all records directly to our secure database.
+                      Fill out the form below and our team will review your inquiry promptly.
                     </p>
                   </div>
 
@@ -320,7 +320,7 @@ export default function ContactPage() {
                     className="w-full py-4 rounded-xl bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {loading ? (
-                      <span>Submitting to Database...</span>
+                      <span>Submitting Inquiry...</span>
                     ) : (
                       <>
                         <span>Submit Enterprise Inquiry</span>

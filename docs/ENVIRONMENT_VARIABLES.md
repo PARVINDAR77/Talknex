@@ -12,7 +12,7 @@
 | Variable | Description | Example (Development) |
 | :--- | :--- | :--- |
 | `PORT` | NestJS HTTP Port | `4000` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://talknex_user:talknex_secret@localhost:5432/talknex_db?schema=public` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://talknex_user:<CHANGE_ME>@localhost:5432/talknex_db?schema=public` |
 | `REDIS_HOST` | Redis host address | `localhost` |
 | `REDIS_PORT` | Redis port | `6379` |
 | `REDIS_PASSWORD` | Redis auth password | `""` |
@@ -21,8 +21,8 @@
 | `RATE_LIMIT_MAX` | Max requests per IP in window | `120` |
 | `SMTP_HOST` | Email SMTP host | `smtp.mailtrap.io` |
 | `SMTP_PORT` | Email SMTP port | `587` |
-| `SMTP_USER` | Email SMTP username | `user` |
-| `SMTP_PASSWORD` | Email SMTP password | `pass` |
+| `SMTP_USER` | Email SMTP username | `<CHANGE_ME>` |
+| `SMTP_PASSWORD` | Email SMTP password | `<CHANGE_ME>` |
 | `EMAIL_FROM` | Sender email address | `no-reply@talknex.com` |
 | `SALES_NOTIFICATION_EMAIL`| Internal sales intake email | `sales@talknex.com` |
 

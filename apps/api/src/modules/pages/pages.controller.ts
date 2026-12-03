@@ -1,8 +1,10 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { PagesService } from './pages.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Content & Navigation')
+@Public()
 @Controller()
 export class PagesController {
   constructor(private readonly pagesService: PagesService) {}
@@ -29,4 +31,3 @@ export class PagesController {
     return this.pagesService.getWebsiteSettings();
   }
 }
-

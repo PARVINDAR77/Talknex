@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infrastructure/database/prisma.module';
 import { CacheModule } from '../../infrastructure/cache/cache.module';
+import { WalletModule } from '../wallet/wallet.module';
 
 // Controllers
 import { AdminOverviewController } from './controllers/admin-overview.controller';
@@ -35,7 +36,7 @@ import { AdminAuthGuard } from './guards/admin-auth.guard';
 import { PermissionsGuard } from './guards/permissions.guard';
 
 @Module({
-  imports: [PrismaModule, CacheModule],
+  imports: [PrismaModule, CacheModule, WalletModule],
   controllers: [
     AdminOverviewController,
     AdminOrganizationsController,
@@ -74,4 +75,3 @@ import { PermissionsGuard } from './guards/permissions.guard';
   ]
 })
 export class AdminModule {}
-

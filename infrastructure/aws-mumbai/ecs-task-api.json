@@ -1,0 +1,96 @@
+{
+  "family": "talknex-api-prod",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "executionRoleArn": "${ECS_TASK_EXECUTION_ROLE_ARN}",
+  "taskRoleArn": "${ECS_TASK_ROLE_ARN}",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "talknex-api",
+      "image": "${ECR_REGISTRY}/talknex-api:${IMAGE_TAG}",
+      "essential": true,
+      "user": "1000:1000",
+      "linuxParameters": {
+        "initProcessEnabled": true
+      },
+      "portMappings": [
+        {
+          "name": "api-http",
+          "containerPort": 4000,
+          "hostPort": 4000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "4000" },
+        { "name": "AWS_REGION", "value": "ap-south-1" },
+        { "name": "TRUST_PROXY_HOPS", "value": "2" },
+        { "name": "VOICE_SANDBOX_MODE", "value": "false" },
+        { "name": "RATE_LIMIT_TTL", "value": "60" },
+        { "name": "RATE_LIMIT_MAX", "value": "120" },
+        { "name": "TATA_SIP_HOST", "value": "sip.tatatelebusiness.com" },
+        { "name": "TATA_SIP_PORT", "value": "5060" },
+        { "name": "TATA_SIP_CALLER_ID_PREFIX", "value": "140" },
+        { "name": "AZURE_SPEECH_REGION", "value": "centralindia" },
+        { "name": "CORS_ORIGIN", "value": "${CORS_ORIGIN}" },
+        { "name": "LIVEKIT_URL", "value": "${LIVEKIT_URL}" },
+        { "name": "LIVEKIT_PUBLIC_URL", "value": "${LIVEKIT_PUBLIC_URL}" },
+        { "name": "VOICE_ENGINE_URL", "value": "${VOICE_ENGINE_URL}" },
+        { "name": "AWS_S3_RECORDINGS_BUCKET", "value": "${AWS_S3_RECORDINGS_BUCKET}" }
+      ],
+      "secrets": [
+        { "name": "DATABASE_URL", "valueFrom": "${SECRETS_MANAGER_ARN}:DATABASE_URL::" },
+        { "name": "REDIS_HOST", "valueFrom": "${SECRETS_MANAGER_ARN}:REDIS_HOST::" },
+        { "name": "REDIS_PORT", "valueFrom": "${SECRETS_MANAGER_ARN}:REDIS_PORT::" },
+        { "name": "REDIS_PASSWORD", "valueFrom": "${SECRETS_MANAGER_ARN}:REDIS_PASSWORD::" },
+        { "name": "ENCRYPTION_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:ENCRYPTION_KEY::" },
+        { "name": "JWT_ACCESS_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:JWT_ACCESS_SECRET::" },
+        { "name": "JWT_REFRESH_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:JWT_REFRESH_SECRET::" },
+        { "name": "INTERNAL_SERVICE_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:INTERNAL_SERVICE_SECRET::" },
+        { "name": "LIVEKIT_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:LIVEKIT_API_KEY::" },
+        { "name": "LIVEKIT_API_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:LIVEKIT_API_SECRET::" },
+        { "name": "TATA_SIP_TRUNK_USERNAME", "valueFrom": "${SECRETS_MANAGER_ARN}:TATA_SIP_TRUNK_USERNAME::" },
+        { "name": "TATA_SIP_TRUNK_PASSWORD", "valueFrom": "${SECRETS_MANAGER_ARN}:TATA_SIP_TRUNK_PASSWORD::" },
+        { "name": "META_APP_ID", "valueFrom": "${SECRETS_MANAGER_ARN}:META_APP_ID::" },
+        { "name": "META_APP_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:META_APP_SECRET::" },
+        { "name": "META_WHATSAPP_VERIFY_TOKEN", "valueFrom": "${SECRETS_MANAGER_ARN}:META_WHATSAPP_VERIFY_TOKEN::" },
+        { "name": "META_WHATSAPP_ACCESS_TOKEN", "valueFrom": "${SECRETS_MANAGER_ARN}:META_WHATSAPP_ACCESS_TOKEN::" },
+        { "name": "RAZORPAY_KEY_ID", "valueFrom": "${SECRETS_MANAGER_ARN}:RAZORPAY_KEY_ID::" },
+        { "name": "RAZORPAY_KEY_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:RAZORPAY_KEY_SECRET::" },
+        { "name": "RAZORPAY_WEBHOOK_SECRET", "valueFrom": "${SECRETS_MANAGER_ARN}:RAZORPAY_WEBHOOK_SECRET::" },
+        { "name": "OPENAI_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:OPENAI_API_KEY::" }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+        ],
+        "interval": 15,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 45
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/talknex-api-prod",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "api",
+          "awslogs-create-group": "true"
+        }
+      }
+    }
+  ],
+  "tags": [
+    { "key": "Project", "value": "TalkNex" },
+    { "key": "Environment", "value": "production" },
+    { "key": "Region", "value": "ap-south-1" }
+  ]
+}

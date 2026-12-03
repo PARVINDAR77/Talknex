@@ -1,0 +1,81 @@
+{
+  "GroupName": "talknex-livekit-sip-mumbai-sg",
+  "Description": "Security group for TalkNex LiveKit Server + LiveKit SIP Static EIP EC2 node in ap-south-1",
+  "VpcId": "${VPC_ID}",
+  "IpPermissions": [
+    {
+      "IpProtocol": "udp",
+      "FromPort": 5060,
+      "ToPort": 5060,
+      "IpRanges": [
+        { "CidrIp": "${TATA_SIP_CIDR_PRIMARY}", "Description": "Tata Tele SIP Signaling Primary" },
+        { "CidrIp": "${TATA_SIP_CIDR_SECONDARY}", "Description": "Tata Tele SIP Signaling Secondary" },
+        { "CidrIp": "${META_WHATSAPP_SIP_CIDR}", "Description": "Meta WhatsApp Business Calling SIP Signaling" }
+      ]
+    },
+    {
+      "IpProtocol": "tcp",
+      "FromPort": 5060,
+      "ToPort": 5060,
+      "IpRanges": [
+        { "CidrIp": "${TATA_SIP_CIDR_PRIMARY}", "Description": "Tata Tele SIP TCP Primary" },
+        { "CidrIp": "${TATA_SIP_CIDR_SECONDARY}", "Description": "Tata Tele SIP TCP Secondary" }
+      ]
+    },
+    {
+      "IpProtocol": "tcp",
+      "FromPort": 5061,
+      "ToPort": 5061,
+      "IpRanges": [
+        { "CidrIp": "${TATA_SIP_CIDR_PRIMARY}", "Description": "Tata Tele SIP TLS" },
+        { "CidrIp": "${META_WHATSAPP_SIP_CIDR}", "Description": "Meta WhatsApp SIP TLS" }
+      ]
+    },
+    {
+      "IpProtocol": "udp",
+      "FromPort": 10000,
+      "ToPort": 20000,
+      "IpRanges": [
+        { "CidrIp": "${TATA_MEDIA_RTP_CIDR}", "Description": "Tata Tele RTP Media Pool" },
+        { "CidrIp": "${META_WHATSAPP_MEDIA_CIDR}", "Description": "Meta WhatsApp SRTP Media Pool" }
+      ]
+    },
+    {
+      "IpProtocol": "udp",
+      "FromPort": 50000,
+      "ToPort": 60000,
+      "IpRanges": [
+        { "CidrIp": "0.0.0.0/0", "Description": "LiveKit WebRTC Browser & Inbox Agent ICE/UDP Media" }
+      ]
+    },
+    {
+      "IpProtocol": "tcp",
+      "FromPort": 7880,
+      "ToPort": 7881,
+      "UserIdGroupPairs": [
+        { "GroupId": "${ALB_AND_ECS_SG_ID}", "Description": "Internal LiveKit WebSocket & RTC TCP from ALB/ECS" }
+      ]
+    },
+    {
+      "IpProtocol": "tcp",
+      "FromPort": 6789,
+      "ToPort": 6790,
+      "UserIdGroupPairs": [
+        { "GroupId": "${MONITORING_SG_ID}", "Description": "Prometheus scrape for LiveKit & LiveKit SIP" }
+      ]
+    }
+  ],
+  "IpPermissionsEgress": [
+    {
+      "IpProtocol": "-1",
+      "IpRanges": [
+        { "CidrIp": "0.0.0.0/0", "Description": "Outbound SIP/RTP/STUN/SecretsManager" }
+      ]
+    }
+  ],
+  "Tags": [
+    { "Key": "Project", "Value": "TalkNex" },
+    { "Key": "Component", "Value": "livekit-sip" },
+    { "Key": "Region", "Value": "ap-south-1" }
+  ]
+}

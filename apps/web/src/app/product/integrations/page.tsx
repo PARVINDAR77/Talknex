@@ -73,7 +73,7 @@ export default function ProductIntegrationsPage() {
     },
     {
       name: 'Webhooks & Custom APIs',
-      description: 'Real-time JSON webhook dispatch on call initiated, answered, completed, and qualified with HMAC signature security.',
+      description: 'Real-time event notifications on call initiated, answered, completed, and qualified with signed delivery security.',
       tools: ['Custom HTTPS Endpoints', 'Zapier', 'Make / Integromat', 'AWS Lambda', 'Google Cloud Functions'],
       icon: Code2,
       color: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
@@ -205,7 +205,7 @@ export default function ProductIntegrationsPage() {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="text-emerald-400 font-bold">HMAC SHA-256 Encrypted</span>
+                  <span className="text-emerald-400 font-bold">Signed &amp; Verified Delivery</span>
                   <span className="font-mono">Security: Enterprise</span>
                 </div>
               </div>

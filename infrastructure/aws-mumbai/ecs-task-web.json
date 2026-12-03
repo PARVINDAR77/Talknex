@@ -1,0 +1,68 @@
+{
+  "family": "talknex-web-prod",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "512",
+  "memory": "1024",
+  "executionRoleArn": "${ECS_TASK_EXECUTION_ROLE_ARN}",
+  "taskRoleArn": "${ECS_TASK_ROLE_ARN}",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "containerDefinitions": [
+    {
+      "name": "talknex-web",
+      "image": "${ECR_REGISTRY}/talknex-web:${IMAGE_TAG}",
+      "essential": true,
+      "user": "1000:1000",
+      "linuxParameters": {
+        "initProcessEnabled": true
+      },
+      "portMappings": [
+        {
+          "name": "web-http",
+          "containerPort": 3000,
+          "hostPort": 3000,
+          "protocol": "tcp"
+        }
+      ],
+      "environment": [
+        { "name": "NODE_ENV", "value": "production" },
+        { "name": "PORT", "value": "3000" },
+        { "name": "AWS_REGION", "value": "ap-south-1" },
+        { "name": "INTERNAL_API_URL", "value": "${INTERNAL_API_URL}" },
+        { "name": "NEXT_PUBLIC_API_URL", "value": "" },
+        { "name": "NEXT_PUBLIC_SITE_URL", "value": "${NEXT_PUBLIC_SITE_URL}" },
+        { "name": "VOICE_SANDBOX_MODE", "value": "false" }
+      ],
+      "secrets": [
+        { "name": "GROQ_API_KEY", "valueFrom": "${SECRETS_MANAGER_ARN}:GROQ_API_KEY::" }
+      ],
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+        ],
+        "interval": 15,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 30
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/talknex-web-prod",
+          "awslogs-region": "ap-south-1",
+          "awslogs-stream-prefix": "web",
+          "awslogs-create-group": "true"
+        }
+      }
+    }
+  ],
+  "tags": [
+    { "key": "Project", "value": "TalkNex" },
+    { "key": "Environment", "value": "production" },
+    { "key": "Region", "value": "ap-south-1" }
+  ]
+}

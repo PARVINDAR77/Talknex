@@ -58,10 +58,10 @@ export default function SettingsAdminPage() {
     dataResidencyRegion: 'AWS in-west-1 (Mumbai, India)',
     auditLogRetentionDays: 365,
     // Integrations
-    metaWhatsappToken: 'EAAK...9zX4 (Active Meta Graph Token)',
+    metaWhatsappToken: 'Managed via Environment Vault (META_WHATSAPP_ACCESS_TOKEN)',
     hubspotWebhookUrl: 'https://api.hubapi.com/webhooks/v3/talknex_lead_sync',
-    slackAlertWebhook: 'https://hooks.slack.com/services/T00/B00/talknex-alerts',
-    webhookSecret: 'whsec_talknex_super_admin_signature_2026'
+    slackAlertWebhook: 'https://hooks.slack.com/services/...',
+    webhookSecret: 'Managed server-side via ENCRYPTION_KEY'
   });
 
   async function handleSave(e: React.FormEvent) {

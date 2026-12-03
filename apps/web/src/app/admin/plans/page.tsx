@@ -1,19 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Layers,
   Edit3,
   CheckCircle,
-  Save,
   Check,
-  Sparkles,
-  PhoneCall,
-  Bot,
-  Zap,
-  ShieldCheck,
-  CreditCard
+  Sparkles
 } from 'lucide-react';
+import { apiFetch } from '../../../services/client';
 
 interface CommercialPlan {
   id: string;
@@ -33,16 +27,16 @@ export default function PlansAdminPage() {
       id: 'starter',
       name: 'Starter Tier',
       tagline: 'Ideal for local businesses and early sales outreach automation.',
-      monthlyPriceInr: 1499,
-      callMinutesIncluded: 1200,
+      monthlyPriceInr: 2999,
+      callMinutesIncluded: 750,
       voiceAgentsLimit: 2,
       concurrencyLimit: 5,
       isPopular: false,
       features: [
-        '1,200 Indian Call Minutes / mo',
+        '750 Indian Call Minutes / mo',
         '2 Autonomous Voice Agents',
         'Hindi & English Dialects',
-        'Sub-400ms Natural Barge-In',
+        'Sub-500ms Natural Barge-In',
         'Standard Email Support'
       ]
     },
@@ -50,13 +44,13 @@ export default function PlansAdminPage() {
       id: 'growth',
       name: 'Growth Tier',
       tagline: 'Built for scaling sales teams, dealerships, and clinics.',
-      monthlyPriceInr: 4999,
-      callMinutesIncluded: 5000,
+      monthlyPriceInr: 7999,
+      callMinutesIncluded: 2500,
       voiceAgentsLimit: 5,
       concurrencyLimit: 25,
       isPopular: true,
       features: [
-        '5,000 Indian Call Minutes / mo',
+        '2,500 Indian Call Minutes / mo',
         '5 Autonomous Voice Agents',
         'Hindi, Gujarati & Marathi Dialects',
         'TRAI 140-Series Numbering',
@@ -68,39 +62,81 @@ export default function PlansAdminPage() {
       id: 'business',
       name: 'Business Tier',
       tagline: 'Comprehensive solution for high-volume enterprise operations.',
-      monthlyPriceInr: 9999,
-      callMinutesIncluded: 25000,
+      monthlyPriceInr: 19999,
+      callMinutesIncluded: 7500,
       voiceAgentsLimit: 15,
-      concurrencyLimit: 100,
+      concurrencyLimit: 75,
       isPopular: false,
       features: [
-        '25,000 Indian Call Minutes / mo',
+        '7,500 Indian Call Minutes / mo',
         '15 Autonomous Voice Agents',
-        'All 10+ Indic Regional Languages',
-        'Real-time WhatsApp Follow-ups',
+        'All 12+ Indic Regional Languages',
+        'Real-time WhatsApp Calling & Follow-ups',
         'Dedicated Tata/Airtel SIP Trunk',
-        '99.98% Gateway SLA Guarantee'
+        'Priority Support SLA'
+      ]
+    },
+    {
+      id: 'scale',
+      name: 'Scale Tier',
+      tagline: 'High-concurrency voice operations for national enterprises.',
+      monthlyPriceInr: 49999,
+      callMinutesIncluded: 22000,
+      voiceAgentsLimit: 100,
+      concurrencyLimit: 200,
+      isPopular: false,
+      features: [
+        '22,000 Indian Call Minutes / mo',
+        'Unlimited AI Voice Agents',
+        'Dedicated Trunk Pool Routing',
+        'WhatsApp + SIP Dual-Channel Automation',
+        'Dedicated Account Manager'
       ]
     },
     {
       id: 'enterprise',
       name: 'Enterprise Custom',
       tagline: 'Custom infrastructure, bespoke models, and wholesale telephony.',
-      monthlyPriceInr: 85000,
+      monthlyPriceInr: 0,
       callMinutesIncluded: 100000,
-      voiceAgentsLimit: 50,
+      voiceAgentsLimit: 0,
       concurrencyLimit: 500,
       isPopular: false,
       features: [
-        '100,000+ Call Minutes Included',
+        'Custom High-Volume Call Minutes',
         'Unlimited AI Voice Agents',
-        'Custom Fine-Tuned LPU Models',
-        'DPDP Sovereign On-Prem/VPC Option',
-        'Dedicated 24/7 Account Engineer',
-        'Direct Wholesale Telephony Rates'
+        'Dedicated India Cloud VPC Option',
+        'Custom CRM & ERP Integrations',
+        'Dedicated 24/7 Account Engineer'
       ]
     }
   ]);
+
+  useEffect(() => {
+    apiFetch<any[]>('/admin/plans')
+      .then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          setPlans(
+            rows.map((r) => ({
+              id: r.id || r.slug,
+              name: r.name,
+              tagline: r.tagline || '',
+              monthlyPriceInr: Number(r.monthlyPriceInr || 0),
+              callMinutesIncluded: Number(r.callMinutesIncluded || 0),
+              voiceAgentsLimit: Number(r.voiceAgentsLimit || 0),
+              concurrencyLimit: Number(r.concurrencyLimit || 25),
+              isPopular: Boolean(r.isPopular),
+              features: Array.isArray(r.features)
+                ? r.features.map((f: any) => (typeof f === 'string' ? f : f?.valueText || f?.feature?.name || ''))
+                : []
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep default plan state if backend unreachable
+      });
+  }, []);
 
   const [editingPlan, setEditingPlan] = useState<CommercialPlan | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -142,8 +178,8 @@ export default function PlansAdminPage() {
         </div>
       </div>
 
-      {/* 4 Plan Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 5 Plan Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         {plans.map((p) => (
           <div
             key={p.id}
@@ -166,9 +202,9 @@ export default function PlansAdminPage() {
 
               <div className="mt-4">
                 <span className="text-3xl font-extrabold text-white">
-                  ₹{p.monthlyPriceInr.toLocaleString('en-IN')}
+                  {p.monthlyPriceInr > 0 ? `₹${p.monthlyPriceInr.toLocaleString('en-IN')}` : 'Custom'}
                 </span>
-                <span className="text-xs text-slate-400 font-medium"> /month</span>
+                {p.monthlyPriceInr > 0 && <span className="text-xs text-slate-400 font-medium"> /month</span>}
               </div>
 
               {/* Quotas */}

@@ -1,16 +1,12 @@
 import {
-  ContactEnquiryModel,
-  DemoBookingModel,
-  NewsletterSubscriberModel,
-  WebsitePageModel,
-  NavigationItemModel,
-  PricingPlanModel,
-  BlogPostModel,
-  BlogCategoryModel,
-  UseCaseModel,
-  IntegrationModel,
-  FaqModel,
-  WebsiteSettingModel
+  LeadTemperature,
+  LedgerEntryType,
+  OrgMemberRole,
+  UserRole,
+  VoiceChannel,
+  OrganizationModel,
+  UserModel,
+  WalletLedgerEntryModel
 } from '@talknex/shared';
 
 export interface ApiResponseMeta {
@@ -59,7 +55,10 @@ export interface ApiErrorResponse {
   meta: ApiResponseMeta;
 }
 
-// Request DTOs
+// ==========================================
+// PUBLIC MARKETING & ENQUIRY DTOs
+// ==========================================
+
 export interface CreateContactEnquiryDto {
   name: string;
   email: string;
@@ -106,3 +105,211 @@ export interface SearchResultsResponse {
   items: SearchResultItem[];
 }
 
+// ==========================================
+// AUTHENTICATION & SESSION DTOs
+// ==========================================
+
+export interface LoginDto {
+  email: string;
+  password: string;
+}
+
+export interface RegisterDto {
+  name: string;
+  email: string;
+  password: string;
+  organizationName: string;
+  industry: string;
+  phone?: string;
+}
+
+export interface AuthSessionResponse {
+  user: UserModel & {
+    role: UserRole | string;
+  };
+  organization: OrganizationModel | null;
+  membershipRole?: OrgMemberRole | null;
+  csrfToken: string;
+}
+
+// ==========================================
+// WALLET & DOUBLE-ENTRY LEDGER DTOs
+// ==========================================
+
+export interface TopupWalletDto {
+  amountInr: number;
+  paymentMethod?: 'RAZORPAY' | 'SANDBOX';
+  idempotencyKey: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  razorpaySignature?: string;
+  description?: string;
+}
+
+export interface WalletSummaryResponse {
+  organizationId: string;
+  walletBalancePaise: string;
+  reservedPaise: string;
+  availablePaise: string;
+  walletBalanceInr: number;
+  reservedInr: number;
+  availableInr: number;
+  recentEntries: WalletLedgerEntryModel[];
+}
+
+export interface AdminWalletAdjustmentDto {
+  organizationId: string;
+  deltaPaise: string;
+  entryType: LedgerEntryType;
+  idempotencyKey: string;
+  description: string;
+}
+
+// ==========================================
+// VOICE AGENTS, KNOWLEDGE & CAMPAIGNS DTOs
+// ==========================================
+
+export interface CreateVoiceAgentDto {
+  name: string;
+  industry: string;
+  languagePrimary: string;
+  supportedLanguages: string[];
+  systemPrompt: string;
+  greetingMessage: string;
+  sttProvider: string;
+  llmProvider: string;
+  ttsProvider: string;
+  voiceId: string;
+  allowWhatsAppTransfer?: boolean;
+  transferPhoneNumber?: string;
+}
+
+export interface UpdateVoiceAgentDto extends Partial<CreateVoiceAgentDto> {
+  isActive?: boolean;
+}
+
+export interface CreateKnowledgeTextDto {
+  title: string;
+  agentId?: string;
+  sourceType?: 'TEXT' | 'FAQ';
+  content: string;
+  faqPairs?: Array<{ question: string; answer: string }>;
+}
+
+export interface CrawlKnowledgeUrlDto {
+  title: string;
+  agentId?: string;
+  url: string;
+}
+
+export interface CreateCampaignDto {
+  name: string;
+  agentId: string;
+  channel: VoiceChannel;
+  enableWhatsAppFallback?: boolean;
+  traiWindowStartIst?: string;
+  traiWindowEndIst?: string;
+  maxConcurrency?: number;
+  maxRetries?: number;
+  scheduledAt?: string;
+}
+
+export interface ImportCampaignLeadItem {
+  name: string;
+  phoneNumber: string;
+  email?: string;
+  customFields?: Record<string, unknown>;
+}
+
+export interface ImportCampaignLeadsDto {
+  leads: ImportCampaignLeadItem[];
+}
+
+// ==========================================
+// LIVEKIT VOICE TOKEN & INTEGRATIONS DTOs
+// ==========================================
+
+export interface CreateVoiceTokenDto {
+  agentId?: string;
+  channel?: VoiceChannel;
+  callerName?: string;
+  language?: string;
+}
+
+export interface VoiceTokenResponse {
+  roomName: string;
+  token: string | null;
+  livekitUrl: string | null;
+  sandboxMode: boolean;
+  maxDurationSeconds: number;
+  agentName: string;
+}
+
+export interface UpsertWhatsAppConfigDto {
+  wabaId: string;
+  phoneNumberId: string;
+  displayPhoneNumber: string;
+  accessToken?: string;
+  appSecret?: string;
+  verifyToken?: string;
+  callPermissionTemplateName?: string;
+  missedCallTemplateName?: string;
+  callingEnabled: boolean;
+}
+
+export interface CreateWebhookEndpointDto {
+  name: string;
+  url: string;
+  events: string[];
+  secret?: string;
+  isActive?: boolean;
+}
+
+// ==========================================
+// VOICE ENGINE INTERNAL POST-CALL CONTRACT
+// ==========================================
+
+export interface VoiceEngineTurnPayload {
+  turnIndex: number;
+  speaker: 'USER' | 'AGENT' | 'SYSTEM';
+  text: string;
+  language?: string;
+  vadMs?: number;
+  sttMs?: number;
+  ragMs?: number;
+  llmTtftMs?: number;
+  ttsTtfbMs?: number;
+}
+
+export interface VoiceEngineQualificationPayload {
+  temperature: LeadTemperature;
+  score: number;
+  budget?: string | null;
+  authority?: string | null;
+  need?: string | null;
+  timeline?: string | null;
+  languageDetected?: string | null;
+  summary: string;
+  nextAction: string;
+  extractedData?: Record<string, unknown>;
+}
+
+export interface VoiceEngineCallCompletedDto {
+  callRecordId: string;
+  organizationId: string;
+  agentId?: string;
+  campaignId?: string;
+  campaignLeadId?: string;
+  livekitRoomName: string;
+  channel: VoiceChannel;
+  durationSeconds: number;
+  sttProvider?: string;
+  llmProvider?: string;
+  ttsProvider?: string;
+  amdResult?: 'HUMAN' | 'MACHINE' | 'UNKNOWN';
+  endedReason?: string;
+  latencyP50Ms?: number;
+  recordingS3Key?: string;
+  turns: VoiceEngineTurnPayload[];
+  qualification?: VoiceEngineQualificationPayload;
+}

@@ -8,11 +8,12 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { AdminUsersService } from '../services/admin-users.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { CreateAdminUserDto, UpdateAdminUserDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - Users & Roles')
 @Controller('admin/users')
@@ -46,14 +47,14 @@ export class AdminUsersController {
   @Post()
   @RequirePermissions('users.create')
   @ApiOperation({ summary: 'Invite or create new platform/admin user' })
-  async create(@Body() body: any) {
+  async create(@Body() body: CreateAdminUserDto) {
     return this.usersService.createUser(body);
   }
 
   @Patch(':id')
   @RequirePermissions('users.update')
   @ApiOperation({ summary: 'Update user roles and access status' })
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Param('id') id: string, @Body() body: UpdateAdminUserDto) {
     return this.usersService.updateUser(id, body);
   }
 
@@ -64,4 +65,3 @@ export class AdminUsersController {
     return this.usersService.resetPassword(id);
   }
 }
-

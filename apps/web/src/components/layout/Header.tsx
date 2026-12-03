@@ -36,7 +36,14 @@ import {
   LogOut,
   User
 } from 'lucide-react';
-import { getAuthUser, clearAuthSession, subscribeAuth, getUserInitials, AuthUser } from '../../services/auth';
+import {
+  getAuthUser,
+  fetchCurrentSession,
+  clearAuthSession,
+  subscribeAuth,
+  getUserInitials,
+  AuthUser
+} from '../../services/auth';
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -102,6 +109,10 @@ export function Header() {
     const current = getAuthUser();
     if (current) {
       setAuthUser(current);
+    } else {
+      fetchCurrentSession().then((session) => {
+        if (session) setAuthUser(getAuthUser());
+      });
     }
 
     // Subscribe to auth state changes across components & tabs
@@ -739,39 +750,48 @@ export function Header() {
 
                     <div className="space-y-0.5">
                       <Link
-                        href="/product/ai-voice-agents"
+                        href="/app"
                         onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-[#00f59b] hover:bg-white/5 transition-all group"
                       >
-                        <Bot className="w-4 h-4 text-[#00f59b]" />
+                        <LayoutGrid className="w-4 h-4 text-[#00f59b]" />
+                        <span>Client Portal</span>
+                      </Link>
+
+                      <Link
+                        href="/app/agents"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-[#00f59b] hover:bg-white/5 transition-all group"
+                      >
+                        <Bot className="w-4 h-4 text-slate-400 group-hover:text-[#00f59b]" />
                         <span>My AI Voice Agents</span>
                       </Link>
 
                       <Link
-                        href="/product/analytics"
+                        href="/app/calls"
                         onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-[#00f59b] hover:bg-white/5 transition-all group"
                       >
                         <BarChart3 className="w-4 h-4 text-slate-400 group-hover:text-[#00f59b]" />
-                        <span>Call Analytics &amp; Reports</span>
+                        <span>Call Logs &amp; Leads</span>
                       </Link>
 
                       <Link
-                        href="/pricing"
+                        href="/app/wallet"
                         onClick={() => setUserMenuOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:text-[#00f59b] hover:bg-white/5 transition-all group"
                       >
                         <Zap className="w-4 h-4 text-slate-400 group-hover:text-[#00f59b]" />
-                        <span>Subscription &amp; Plans</span>
+                        <span>Wallet &amp; Usage</span>
                       </Link>
                     </div>
 
                     <div className="pt-2 mt-2 border-t border-white/10">
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
                           setUserMenuOpen(false);
-                          clearAuthSession();
+                          await clearAuthSession();
                         }}
                         className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-all text-left cursor-pointer"
                       >
@@ -785,10 +805,10 @@ export function Header() {
 
               {/* Primary Action Button */}
               <Link
-                href="/book-demo"
+                href="/app"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all duration-200 transform hover:-translate-y-0.5"
               >
-                <span>Start Free Trial</span>
+                <span>Open Portal</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </>
@@ -846,8 +866,8 @@ export function Header() {
               </div>
               <button
                 type="button"
-                onClick={() => {
-                  clearAuthSession();
+                onClick={async () => {
+                  await clearAuthSession();
                   setMobileMenuOpen(false);
                 }}
                 className="text-[11px] font-bold text-rose-400 hover:text-rose-300 ml-2 shrink-0 px-2 py-1 rounded bg-rose-500/10"
@@ -905,11 +925,11 @@ export function Header() {
           <div className="pt-4 border-t border-white/10 flex flex-col gap-2.5">
             {mounted && authUser ? (
               <Link
-                href="/book-demo"
+                href="/app"
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-full text-center py-3 rounded-full bg-[#00f59b] text-[#060b18] text-sm font-bold shadow-glow"
               >
-                Book Demonstration
+                Open Client Portal
               </Link>
             ) : (
               <>

@@ -6,11 +6,12 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { AdminPlansService } from '../services/admin-plans.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { UpdatePlanDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - Plans & Pricing')
 @Controller('admin/plans')
@@ -35,8 +36,7 @@ export class AdminPlansController {
   @Patch(':id')
   @RequirePermissions('pricing.update')
   @ApiOperation({ summary: 'Update plan price, included minutes, or voice agent limits' })
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Param('id') id: string, @Body() body: UpdatePlanDto) {
     return this.plansService.updatePlan(id, body);
   }
 }
-

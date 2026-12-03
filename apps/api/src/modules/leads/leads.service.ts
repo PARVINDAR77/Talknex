@@ -1,7 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { EmailService } from '../../infrastructure/email/email.service';
-import { LocalStoreService } from '../../infrastructure/database/local-store.service';
 import {
   CreateContactEnquiryDto,
   CreateDemoBookingDto,
@@ -15,8 +14,7 @@ export class LeadsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly emailService: EmailService,
-    private readonly localStore: LocalStoreService
+    private readonly emailService: EmailService
   ) {}
 
   async createContactEnquiry(dto: CreateContactEnquiryDto, ipAddress?: string) {
@@ -25,51 +23,29 @@ export class LeadsService {
       return { success: true, message: 'Your message has been received.' };
     }
 
-    let enquiryId = `enq_${Date.now()}`;
-    const createdAt = new Date().toISOString();
-
-    try {
-      const enquiry = await this.prisma.contactEnquiry.create({
-        data: {
-          name: dto.name,
-          email: dto.email.toLowerCase(),
-          phone: dto.phone,
-          company: dto.company,
-          industry: dto.industry,
-          message: dto.message,
-          sourcePage: dto.sourcePage || '/contact',
-          utmParams: dto.utmParams ? (dto.utmParams as any) : undefined,
-          status: LeadStatus.NEW,
-          ipAddress: ipAddress || null
-        }
-      });
-      enquiryId = enquiry.id;
-
-      await this.prisma.auditLog.create({
-        data: {
-          action: 'CONTACT_ENQUIRY_CREATED',
-          entityType: 'ContactEnquiry',
-          entityId: enquiry.id,
-          payload: { email: enquiry.email, company: enquiry.company }
-        }
-      });
-    } catch {
-      // Persist in local store
-      this.localStore.saveContactEnquiry({
-        id: enquiryId,
+    const enquiry = await this.prisma.contactEnquiry.create({
+      data: {
         name: dto.name,
-        email: dto.email.toLowerCase(),
+        email: dto.email.trim().toLowerCase(),
         phone: dto.phone,
         company: dto.company,
         industry: dto.industry,
         message: dto.message,
         sourcePage: dto.sourcePage || '/contact',
-        utmParams: dto.utmParams || null,
-        status: 'NEW' as any,
-        ipAddress: ipAddress || null,
-        createdAt
-      });
-    }
+        utmParams: dto.utmParams ? (dto.utmParams as any) : undefined,
+        status: LeadStatus.NEW,
+        ipAddress: ipAddress || null
+      }
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'CONTACT_ENQUIRY_CREATED',
+        entityType: 'ContactEnquiry',
+        entityId: enquiry.id,
+        payload: { email: enquiry.email, company: enquiry.company }
+      }
+    });
 
     this.emailService
       .sendContactConfirmation(dto.name, dto.email)
@@ -87,9 +63,9 @@ export class LeadsService {
       .catch((e) => this.logger.error('Error sending internal lead notification email', e));
 
     return {
-      id: enquiryId,
+      id: enquiry.id,
       message: 'Thank you for contacting TalkNex. Our team will reach out shortly.',
-      createdAt
+      createdAt: enquiry.createdAt
     };
   }
 
@@ -103,56 +79,34 @@ export class LeadsService {
       throw new BadRequestException('Invalid date provided');
     }
 
-    let bookingId = `book_${Date.now()}`;
-    const createdAt = new Date().toISOString();
-
-    try {
-      const booking = await this.prisma.demoBooking.create({
-        data: {
-          name: dto.name,
-          email: dto.email.toLowerCase(),
-          phone: dto.phone,
-          company: dto.company,
-          industry: dto.industry,
-          preferredDate: preferredDateObj,
-          preferredTime: dto.preferredTime,
-          timeZone: dto.timeZone || 'Asia/Kolkata',
-          requirements: dto.requirements || null,
-          status: BookingStatus.CONFIRMED
-        }
-      });
-      bookingId = booking.id;
-
-      await this.prisma.auditLog.create({
-        data: {
-          action: 'DEMO_BOOKING_CREATED',
-          entityType: 'DemoBooking',
-          entityId: booking.id,
-          payload: {
-            email: booking.email,
-            company: booking.company,
-            date: dto.preferredDate,
-            time: dto.preferredTime
-          }
-        }
-      });
-    } catch {
-      // Persist in local store
-      this.localStore.saveDemoBooking({
-        id: bookingId,
+    const booking = await this.prisma.demoBooking.create({
+      data: {
         name: dto.name,
-        email: dto.email.toLowerCase(),
+        email: dto.email.trim().toLowerCase(),
         phone: dto.phone,
         company: dto.company,
         industry: dto.industry,
-        preferredDate: dto.preferredDate,
+        preferredDate: preferredDateObj,
         preferredTime: dto.preferredTime,
         timeZone: dto.timeZone || 'Asia/Kolkata',
         requirements: dto.requirements || null,
-        status: 'CONFIRMED' as any,
-        createdAt
-      });
-    }
+        status: BookingStatus.CONFIRMED
+      }
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'DEMO_BOOKING_CREATED',
+        entityType: 'DemoBooking',
+        entityId: booking.id,
+        payload: {
+          email: booking.email,
+          company: booking.company,
+          date: dto.preferredDate,
+          time: dto.preferredTime
+        }
+      }
+    });
 
     this.emailService
       .sendDemoConfirmation(dto.name, dto.email, dto.preferredDate, dto.preferredTime)
@@ -172,7 +126,7 @@ export class LeadsService {
       .catch((e) => this.logger.error('Error sending demo internal notification', e));
 
     return {
-      id: bookingId,
+      id: booking.id,
       message: 'Demo demonstration successfully booked. A confirmation email has been sent.',
       bookingDetails: {
         date: dto.preferredDate,
@@ -224,43 +178,27 @@ export class LeadsService {
 
   async subscribeNewsletter(dto: SubscribeNewsletterDto) {
     const email = dto.email.trim().toLowerCase();
-    try {
-      const subscriber = await this.prisma.newsletterSubscriber.upsert({
-        where: { email },
-        update: { isActive: true, unsubscribedAt: null },
-        create: { email, isActive: true }
-      });
-      return {
-        id: subscriber.id,
-        message: 'Thank you for subscribing to TalkNex insights and product updates.'
-      };
-    } catch {
-      const subscriber = this.localStore.saveNewsletterSubscriber(email);
-      return {
-        id: subscriber.id,
-        message: 'Thank you for subscribing to TalkNex insights and product updates.'
-      };
-    }
+    const subscriber = await this.prisma.newsletterSubscriber.upsert({
+      where: { email },
+      update: { isActive: true, unsubscribedAt: null },
+      create: { email, isActive: true }
+    });
+    return {
+      id: subscriber.id,
+      message: 'Thank you for subscribing to TalkNex insights and product updates.'
+    };
   }
 
   async unsubscribeNewsletter(email: string) {
     const cleanEmail = email.trim().toLowerCase();
-    try {
-      const subscriber = await this.prisma.newsletterSubscriber.findUnique({
-        where: { email: cleanEmail }
+    const subscriber = await this.prisma.newsletterSubscriber.findUnique({
+      where: { email: cleanEmail }
+    });
+    if (subscriber) {
+      await this.prisma.newsletterSubscriber.update({
+        where: { email: cleanEmail },
+        data: { isActive: false, unsubscribedAt: new Date() }
       });
-      if (subscriber) {
-        await this.prisma.newsletterSubscriber.update({
-          where: { email: cleanEmail },
-          data: { isActive: false, unsubscribedAt: new Date() }
-        });
-      }
-    } catch {
-      const item = this.localStore.newsletterSubscribers.find((s) => s.email === cleanEmail);
-      if (item) {
-        item.isActive = false;
-        item.unsubscribedAt = new Date().toISOString();
-      }
     }
     return {
       message: 'You have been successfully unsubscribed from TalkNex marketing communications.'

@@ -1,16 +1,41 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
-import { LocalStoreService } from '../../../infrastructure/database/local-store.service';
-import { OrganizationModel, OrganizationStatus } from '@talknex/shared';
+import { WalletService } from '../../wallet/wallet.service';
+import {
+  LedgerEntryType,
+  OrganizationModel,
+  OrganizationStatus,
+  paiseToInrNumber
+} from '@talknex/shared';
 
 @Injectable()
 export class AdminOrganizationsService {
-  private readonly logger = new Logger(AdminOrganizationsService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly localStore: LocalStoreService
+    private readonly walletService: WalletService
   ) {}
+
+  private mapOrganization(org: any): OrganizationModel {
+    const balancePaise = BigInt(org.walletBalancePaise ?? 0);
+    const reservedPaise = BigInt(org.reservedPaise ?? 0);
+    return {
+      id: org.id,
+      name: org.name,
+      slug: org.slug,
+      businessEmail: org.businessEmail,
+      phone: org.phone ?? null,
+      industry: org.industry,
+      status: org.status as OrganizationStatus,
+      planId: org.planId ?? null,
+      walletBalancePaise: balancePaise.toString(),
+      reservedPaise: reservedPaise.toString(),
+      walletBalanceInr: paiseToInrNumber(balancePaise),
+      usersCount: org._count?.members ?? org.members?.length ?? undefined,
+      calls30d: org._count?.callRecords ?? undefined,
+      createdAt: org.createdAt,
+      updatedAt: org.updatedAt
+    };
+  }
 
   async listOrganizations(query: {
     search?: string;
@@ -20,89 +45,77 @@ export class AdminOrganizationsService {
     page?: number;
     limit?: number;
   }) {
-    const page = Number(query.page) || 1;
-    const limit = Number(query.limit) || 20;
-    const search = query.search?.toLowerCase().trim() || '';
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 20));
+    const search = query.search?.trim() || '';
     const status = query.status?.toUpperCase();
 
-    try {
-      const dbCount = await this.prisma.organization.count();
-      if (dbCount > 0) {
-        const where: any = {};
-        if (search) {
-          where.OR = [
-            { name: { contains: search, mode: 'insensitive' } },
-            { businessEmail: { contains: search, mode: 'insensitive' } },
-            { industry: { contains: search, mode: 'insensitive' } }
-          ];
-        }
-        if (status && status !== 'ALL') {
-          where.status = status;
-        }
-
-        const total = await this.prisma.organization.count({ where });
-        const items = await this.prisma.organization.findMany({
-          where,
-          skip: (page - 1) * limit,
-          take: limit,
-          orderBy: { createdAt: 'desc' }
-        });
-
-        return {
-          items,
-          total,
-          page,
-          limit,
-          totalPages: Math.ceil(total / limit)
-        };
-      }
-    } catch {
-      // Fallback to local store
-    }
-
-    let filtered = [...this.localStore.organizations];
+    const where: any = {};
     if (search) {
-      filtered = filtered.filter(
-        (o) =>
-          o.name.toLowerCase().includes(search) ||
-          o.businessEmail.toLowerCase().includes(search) ||
-          o.industry.toLowerCase().includes(search)
-      );
+      where.OR = [
+        { name: { contains: search, mode: 'insensitive' } },
+        { businessEmail: { contains: search, mode: 'insensitive' } },
+        { industry: { contains: search, mode: 'insensitive' } }
+      ];
     }
     if (status && status !== 'ALL') {
-      filtered = filtered.filter((o) => o.status === status);
+      where.status = status;
     }
     if (query.industry && query.industry !== 'ALL') {
-      filtered = filtered.filter((o) => o.industry === query.industry);
+      where.industry = query.industry;
     }
 
-    const total = filtered.length;
-    const totalPages = Math.ceil(total / limit);
-    const paginated = filtered.slice((page - 1) * limit, page * limit);
+    const [total, items] = await Promise.all([
+      this.prisma.organization.count({ where }),
+      this.prisma.organization.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          _count: { select: { members: true, callRecords: true } }
+        }
+      })
+    ]);
 
     return {
-      items: paginated,
+      items: items.map((o) => this.mapOrganization(o)),
       total,
       page,
       limit,
-      totalPages
+      totalPages: Math.max(1, Math.ceil(total / limit))
     };
   }
 
   async getOrganizationById(id: string): Promise<OrganizationModel> {
-    try {
-      const org = await this.prisma.organization.findUnique({
-        where: { id },
-        include: { members: { include: { user: true } }, subscriptions: true }
-      });
-      if (org) return org as unknown as OrganizationModel;
-    } catch {
-      // Fallback
+    const org = await this.prisma.organization.findUnique({
+      where: { id },
+      include: {
+        members: {
+          include: {
+            user: {
+              select: {
+                id: true,
+                email: true,
+                name: true,
+                role: true,
+                adminRole: true,
+                isActive: true,
+                createdAt: true,
+                updatedAt: true
+              }
+            }
+          }
+        },
+        subscriptions: true
+      }
+    });
+
+    if (!org) {
+      throw new NotFoundException(`Organization with ID '${id}' not found`);
     }
 
-    const found = this.localStore.organizations.find((o) => o.id === id || o.slug === id);
-    if (!found) throw new NotFoundException(`Organization with ID or slug '${id}' not found`);
-    return found;
+    return this.mapOrganization(org);
   }
 
   async createOrganization(dto: {
@@ -113,104 +126,125 @@ export class AdminOrganizationsService {
     planId?: string;
     walletBalanceInr?: number;
   }): Promise<OrganizationModel> {
-    const slug = dto.name
+    if (!dto.name || !dto.businessEmail || !dto.industry) {
+      throw new BadRequestException('name, businessEmail, and industry are required');
+    }
+    if (dto.walletBalanceInr !== undefined && dto.walletBalanceInr < 0) {
+      throw new BadRequestException('walletBalanceInr cannot be negative');
+    }
+
+    const baseSlug = dto.name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '');
+    const slug = `${baseSlug || 'org'}-${Date.now().toString(36)}`;
 
-    const newOrg: OrganizationModel = {
-      id: `org_${Date.now()}`,
-      name: dto.name,
-      slug,
-      businessEmail: dto.businessEmail,
-      phone: dto.phone || null,
-      industry: dto.industry,
-      status: OrganizationStatus.ACTIVE,
-      planId: dto.planId || 'growth',
-      planName: dto.planId ? dto.planId.charAt(0).toUpperCase() + dto.planId.slice(1) : 'Growth',
-      walletBalanceInr: dto.walletBalanceInr || 0,
-      usersCount: 1,
-      calls30d: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+    const created = await this.prisma.organization.create({
+      data: {
+        name: dto.name,
+        slug,
+        businessEmail: dto.businessEmail.trim().toLowerCase(),
+        phone: dto.phone || null,
+        industry: dto.industry,
+        status: OrganizationStatus.ACTIVE,
+        planId: dto.planId || null,
+        walletBalancePaise: 0n,
+        reservedPaise: 0n
+      }
+    });
 
-    try {
-      await this.prisma.organization.create({
-        data: {
-          id: newOrg.id,
-          name: newOrg.name,
-          slug: newOrg.slug,
-          businessEmail: newOrg.businessEmail,
-          phone: newOrg.phone,
-          industry: newOrg.industry,
-          status: newOrg.status,
-          planId: newOrg.planId,
-          walletBalanceInr: newOrg.walletBalanceInr
-        }
+    const initialPaise = BigInt(Math.round((dto.walletBalanceInr || 0) * 100));
+    if (initialPaise > 0n) {
+      await this.walletService.adminAdjustBalance({
+        organizationId: created.id,
+        deltaPaise: initialPaise,
+        entryType: LedgerEntryType.MANUAL_ADJUSTMENT,
+        idempotencyKey: `org-init-${created.id}`,
+        description: 'Initial organization wallet credit'
       });
-    } catch {
-      // Local store handles fallback
     }
 
-    this.localStore.saveOrganization(newOrg);
-    this.localStore.logAudit('ORGANIZATION_CREATE', 'Organization', newOrg.id, { name: newOrg.name, plan: newOrg.planName });
-    return newOrg;
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'ORGANIZATION_CREATE',
+        entityType: 'Organization',
+        entityId: created.id,
+        payload: {
+          name: created.name,
+          planId: created.planId,
+          initialWalletPaise: initialPaise.toString()
+        }
+      }
+    });
+
+    return this.getOrganizationById(created.id);
   }
 
-  async updateOrganization(id: string, updates: Partial<OrganizationModel>): Promise<OrganizationModel> {
-    const org = await this.getOrganizationById(id);
-    const updated = { ...org, ...updates, updatedAt: new Date().toISOString() };
+  async updateOrganization(
+    id: string,
+    updates: Partial<OrganizationModel>
+  ): Promise<OrganizationModel> {
+    await this.getOrganizationById(id);
 
-    try {
-      await this.prisma.organization.update({
-        where: { id },
-        data: {
-          name: updates.name,
-          businessEmail: updates.businessEmail,
-          phone: updates.phone,
-          industry: updates.industry,
-          status: updates.status,
-          planId: updates.planId,
-          walletBalanceInr: updates.walletBalanceInr
-        }
-      });
-    } catch {
-      // Handled via local store
-    }
+    const updated = await this.prisma.organization.update({
+      where: { id },
+      data: {
+        ...(updates.name !== undefined ? { name: updates.name } : {}),
+        ...(updates.businessEmail !== undefined
+          ? { businessEmail: updates.businessEmail.trim().toLowerCase() }
+          : {}),
+        ...(updates.phone !== undefined ? { phone: updates.phone } : {}),
+        ...(updates.industry !== undefined ? { industry: updates.industry } : {}),
+        ...(updates.status !== undefined ? { status: updates.status } : {}),
+        ...(updates.planId !== undefined ? { planId: updates.planId } : {})
+      }
+    });
 
-    const saved = this.localStore.saveOrganization(updated);
-    this.localStore.logAudit('ORGANIZATION_UPDATE', 'Organization', id, updates);
-    return saved;
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'ORGANIZATION_UPDATE',
+        entityType: 'Organization',
+        entityId: id,
+        payload: updates as any
+      }
+    });
+
+    return this.mapOrganization(updated);
   }
 
-  async updateStatus(id: string, status: OrganizationStatus): Promise<OrganizationModel> {
-    const org = await this.getOrganizationById(id);
-    const updated = { ...org, status, updatedAt: new Date().toISOString() };
+  async updateStatus(
+    id: string,
+    status: OrganizationStatus
+  ): Promise<OrganizationModel> {
+    const existing = await this.getOrganizationById(id);
 
-    try {
-      await this.prisma.organization.update({
-        where: { id },
-        data: { status }
-      });
-    } catch {
-      // Handled via local store
-    }
+    const updated = await this.prisma.organization.update({
+      where: { id },
+      data: { status }
+    });
 
-    const saved = this.localStore.saveOrganization(updated);
-    this.localStore.logAudit(`ORGANIZATION_${status}`, 'Organization', id, { previousStatus: org.status, newStatus: status });
-    return saved;
+    await this.prisma.auditLog.create({
+      data: {
+        action: `ORGANIZATION_${status}`,
+        entityType: 'Organization',
+        entityId: id,
+        payload: { previousStatus: existing.status, newStatus: status }
+      }
+    });
+
+    return this.mapOrganization(updated);
   }
 
   async deleteOrganization(id: string): Promise<{ success: boolean; message: string }> {
-    try {
-      await this.prisma.organization.delete({ where: { id } });
-    } catch {
-      // Local store
-    }
-    this.localStore.deleteOrganization(id);
-    this.localStore.logAudit('ORGANIZATION_DELETE', 'Organization', id);
+    await this.getOrganizationById(id);
+    await this.prisma.organization.delete({ where: { id } });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'ORGANIZATION_DELETE',
+        entityType: 'Organization',
+        entityId: id
+      }
+    });
     return { success: true, message: `Organization ${id} deleted successfully` };
   }
 }
-

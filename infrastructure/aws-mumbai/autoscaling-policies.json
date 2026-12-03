@@ -1,0 +1,131 @@
+{
+  "region": "ap-south-1",
+  "clusterName": "talknex-mumbai-prod",
+  "timezoneNote": "TRAI calling window is 09:00-21:00 IST (UTC+05:30). Pre-warm runs at 08:45 IST (03:15 UTC); overnight -80% scale-down runs at 21:15 IST (15:45 UTC).",
+  "scalableTargets": [
+    {
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-voice-engine",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "MinCapacity": 2,
+      "MaxCapacity": 20,
+      "RoleARN": "${ECS_AUTOSCALING_ROLE_ARN}"
+    },
+    {
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-api",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "MinCapacity": 2,
+      "MaxCapacity": 8,
+      "RoleARN": "${ECS_AUTOSCALING_ROLE_ARN}"
+    },
+    {
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-web",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "MinCapacity": 2,
+      "MaxCapacity": 6,
+      "RoleARN": "${ECS_AUTOSCALING_ROLE_ARN}"
+    }
+  ],
+  "targetTrackingPolicies": [
+    {
+      "PolicyName": "talknex-voice-engine-cpu-target-tracking",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-voice-engine",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "TargetValue": 60.0,
+        "PredefinedMetricSpecification": {
+          "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+        },
+        "ScaleOutCooldown": 45,
+        "ScaleInCooldown": 180
+      }
+    },
+    {
+      "PolicyName": "talknex-voice-engine-active-calls-target-tracking",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-voice-engine",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "TargetValue": 15.0,
+        "CustomizedMetricSpecification": {
+          "MetricName": "TalkNexActiveCallsPerWorker",
+          "Namespace": "TalkNex/VoiceEngine",
+          "Statistic": "Average",
+          "Unit": "Count"
+        },
+        "ScaleOutCooldown": 30,
+        "ScaleInCooldown": 180
+      }
+    },
+    {
+      "PolicyName": "talknex-api-cpu-target-tracking",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-api",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "PolicyType": "TargetTrackingScaling",
+      "TargetTrackingScalingPolicyConfiguration": {
+        "TargetValue": 65.0,
+        "PredefinedMetricSpecification": {
+          "PredefinedMetricType": "ECSServiceAverageCPUUtilization"
+        },
+        "ScaleOutCooldown": 60,
+        "ScaleInCooldown": 180
+      }
+    }
+  ],
+  "scheduledActions": [
+    {
+      "ScheduledActionName": "voice-engine-daytime-ist-0845-scale-up",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-voice-engine",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "Schedule": "cron(15 3 * * ? *)",
+      "Timezone": "UTC",
+      "ScalableTargetAction": {
+        "MinCapacity": 10,
+        "MaxCapacity": 20
+      }
+    },
+    {
+      "ScheduledActionName": "voice-engine-overnight-ist-2115-scale-down-80pct",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-voice-engine",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "Schedule": "cron(45 15 * * ? *)",
+      "Timezone": "UTC",
+      "ScalableTargetAction": {
+        "MinCapacity": 2,
+        "MaxCapacity": 4
+      }
+    },
+    {
+      "ScheduledActionName": "api-daytime-ist-0845-scale-up",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-api",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "Schedule": "cron(15 3 * * ? *)",
+      "Timezone": "UTC",
+      "ScalableTargetAction": {
+        "MinCapacity": 4,
+        "MaxCapacity": 8
+      }
+    },
+    {
+      "ScheduledActionName": "api-overnight-ist-2115-scale-down",
+      "ServiceNamespace": "ecs",
+      "ResourceId": "service/talknex-mumbai-prod/talknex-api",
+      "ScalableDimension": "ecs:service:DesiredCount",
+      "Schedule": "cron(45 15 * * ? *)",
+      "Timezone": "UTC",
+      "ScalableTargetAction": {
+        "MinCapacity": 1,
+        "MaxCapacity": 2
+      }
+    }
+  ]
+}

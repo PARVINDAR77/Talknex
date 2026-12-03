@@ -1,0 +1,154 @@
+groups:
+  - name: talknex_telephony_and_trai
+    rules:
+      - alert: TataSipTrunkSaturationHigh
+        expr: |
+          (
+            sum by (pool_id, pool_name) (talknex_sip_trunk_active_channels{provider="TATATELE"})
+            /
+            clamp_min(sum by (pool_id, pool_name) (talknex_sip_trunk_max_channels{provider="TATATELE"}), 1)
+          ) > 0.85
+        for: 2m
+        labels:
+          severity: warning
+          team: telephony
+        annotations:
+          summary: "Tata SIP trunk pool {{ $labels.pool_name }} exceeding 85% capacity"
+          description: "Active channels on Tata SIP pool {{ $labels.pool_name }} ({{ $labels.pool_id }}) are at {{ $value | humanizePercentage }} utilization."
+
+      - alert: TataSipTrunkSaturationCritical
+        expr: |
+          (
+            sum by (pool_id, pool_name) (talknex_sip_trunk_active_channels{provider="TATATELE"})
+            /
+            clamp_min(sum by (pool_id, pool_name) (talknex_sip_trunk_max_channels{provider="TATATELE"}), 1)
+          ) > 0.95
+        for: 1m
+        labels:
+          severity: critical
+          team: telephony
+        annotations:
+          summary: "Tata SIP trunk pool {{ $labels.pool_name }} near exhaustion (>95%)"
+          description: "Provision additional SipTrunkPool capacity immediately; utilization is {{ $value | humanizePercentage }}."
+
+      - alert: TraiWindowViolationAttempt
+        expr: increase(talknex_trai_window_blocked_total[15m]) > 50
+        for: 1m
+        labels:
+          severity: warning
+          team: compliance
+        annotations:
+          summary: "Elevated outbound dial attempts blocked outside TRAI 09:00-21:00 IST window"
+          description: "{{ $value }} outbound PSTN calls were blocked by the TRAI calling window guard in the last 15 minutes."
+
+  - name: talknex_voice_latency_and_providers
+    rules:
+      - alert: VoiceTurnLatencyP95High
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(talknex_turn_latency_ms_bucket{stage="total"}[5m]))
+          ) > 650
+        for: 3m
+        labels:
+          severity: critical
+          team: voice-ai
+        annotations:
+          summary: "Voice turn E2E P95 latency exceeded 650ms SLA"
+          description: "Mouth-to-ear P95 turn latency is {{ printf \"%.0f\" $value }}ms (target <= 550ms, alert > 650ms)."
+
+      - alert: HybridRagLatencyP95High
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(talknex_rag_latency_ms_bucket[5m]))
+          ) > 35
+        for: 5m
+        labels:
+          severity: warning
+          team: voice-ai
+        annotations:
+          summary: "Hybrid RAG P95 retrieval latency exceeded 35ms"
+          description: "pgvector + BM25 RRF retrieval P95 latency is {{ printf \"%.1f\" $value }}ms."
+
+      - alert: ProviderCircuitBreakerOpen
+        expr: talknex_provider_circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: critical
+          team: voice-ai
+        annotations:
+          summary: "AI provider circuit breaker OPEN ({{ $labels.adapter }} / {{ $labels.provider }})"
+          description: "Circuit breaker tripped to OPEN for {{ $labels.adapter }} adapter {{ $labels.provider }}; traffic routed to fallback."
+
+      - alert: ProviderFailoverSpike
+        expr: sum by (category, from_provider) (increase(talknex_provider_failovers_total[5m])) > 15
+        for: 2m
+        labels:
+          severity: warning
+          team: voice-ai
+        annotations:
+          summary: "Spike in provider failovers for {{ $labels.category }} ({{ $labels.from_provider }})"
+          description: "{{ $value }} failovers recorded from {{ $labels.from_provider }} in the last 5 minutes."
+
+  - name: talknex_infrastructure_and_webhooks
+    rules:
+      - alert: TalknexApiUnavailable
+        expr: up{job="talknex-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "TalkNex NestJS API target unreachable"
+          description: "Prometheus cannot scrape talknex-api ({{ $labels.instance }}) for > 1 minute."
+
+      - alert: TalknexVoiceEngineUnavailable
+        expr: up{job="talknex-voice-engine"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: voice-ai
+        annotations:
+          summary: "TalkNex Python Voice Engine target unreachable"
+          description: "Prometheus cannot scrape talknex-voice-engine ({{ $labels.instance }}) for > 1 minute."
+
+      - alert: LiveKitServerUnavailable
+        expr: up{job="livekit"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: telephony
+        annotations:
+          summary: "LiveKit SFU Server unreachable"
+          description: "Prometheus cannot scrape livekit ({{ $labels.instance }}) for > 1 minute."
+
+      - alert: PostgresUnavailable
+        expr: up{job="postgres-exporter"} == 0 or pg_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "PostgreSQL 17 primary database unavailable"
+          description: "postgres-exporter reports database down or unreachable on {{ $labels.instance }}."
+
+      - alert: RedisUnavailable
+        expr: up{job="redis-exporter"} == 0 or redis_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Redis 7 state & semaphore store unavailable"
+          description: "redis-exporter reports Redis unreachable on {{ $labels.instance }}."
+
+      - alert: WebhookDlqBuildup
+        expr: sum(talknex_webhook_dlq_pending) > 25 or sum(increase(talknex_webhook_dlq_total[15m])) > 10
+        for: 5m
+        labels:
+          severity: warning
+          team: integrations
+        annotations:
+          summary: "CRM webhook Dead-Letter Queue (DLQ) buildup detected"
+          description: "Webhook deliveries are failing into DLQ ({{ $value }} entries); check client endpoints and retry worker."

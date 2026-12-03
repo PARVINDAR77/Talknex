@@ -48,14 +48,14 @@ export default function DataProtectionPage() {
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">2. End-to-End Encryption</h2>
             <p>
-              - <strong>In Transit:</strong> All HTTP traffic is enforced over TLS 1.3. Audio SIP signaling and RTP streams are encrypted using SIP-TLS and SRTP.
+              - <strong>In Transit:</strong> All web and voice connections are protected with modern transport encryption across every network hop.
               <br />
-              - <strong>At Rest:</strong> PostgreSQL database records, audio storage volumes, and Redis cache clusters are encrypted with 256-bit AES encryption with hardware-backed KMS key rotation.
+              - <strong>At Rest:</strong> Customer records, audio storage volumes, and workspace files are encrypted at rest with managed key rotation.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">3. Role-Based Access Control (RBAC) & Audit Logs</h2>
+            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">3. Access Controls &amp; Audit Logs</h2>
             <p>
-              Every access to customer call audio, transcript exports, or lead fields is authenticated with fine-grained RBAC and recorded in immutable audit logs for compliance review.
+              Every access to customer call audio, transcript exports, or lead fields is verified by workspace permissions and recorded in tamper-evident audit logs for compliance review.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">4. Zero Audio Retention Option</h2>

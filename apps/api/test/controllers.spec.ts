@@ -9,6 +9,8 @@ import { FaqController } from '../src/modules/faq/faq.controller';
 import { LeadsController } from '../src/modules/leads/leads.controller';
 import { SearchController } from '../src/modules/search/search.controller';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/infrastructure/database/prisma.service';
+import { InMemoryPrismaService } from './helpers/in-memory-prisma';
 
 describe('TalkNex Unit & Domain Logic Test Suite', () => {
   let moduleRef: TestingModule;
@@ -23,9 +25,13 @@ describe('TalkNex Unit & Domain Logic Test Suite', () => {
   let searchController: SearchController;
 
   beforeAll(async () => {
+    process.env.NODE_ENV = 'test';
     moduleRef = await Test.createTestingModule({
       imports: [AppModule]
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(new InMemoryPrismaService())
+      .compile();
 
     healthController = moduleRef.get<HealthController>(HealthController);
     pagesController = moduleRef.get<PagesController>(PagesController);
@@ -70,23 +76,27 @@ describe('TalkNex Unit & Domain Logic Test Suite', () => {
     });
   });
 
-  describe('Pricing Controller', () => {
-    it('getPlans returns all 4 active plans with pricing matching reference', async () => {
+  describe('Pricing Controller (5-Tier Structure)', () => {
+    it('getPlans returns all 5 active plans with updated pricing', async () => {
       const plans = await pricingController.getPlans();
-      expect(plans.length).toBe(4);
+      expect(plans.length).toBe(5);
 
       const starter = plans.find((p) => p.slug === 'starter');
       expect(starter).toBeDefined();
-      expect(starter?.monthlyPriceInr).toBe(1499);
+      expect(starter?.monthlyPriceInr).toBe(2999);
 
       const growth = plans.find((p) => p.slug === 'growth');
       expect(growth).toBeDefined();
-      expect(growth?.monthlyPriceInr).toBe(4999);
+      expect(growth?.monthlyPriceInr).toBe(7999);
       expect(growth?.isPopular).toBe(true);
 
       const business = plans.find((p) => p.slug === 'business');
       expect(business).toBeDefined();
-      expect(business?.monthlyPriceInr).toBe(9999);
+      expect(business?.monthlyPriceInr).toBe(19999);
+
+      const scale = plans.find((p) => p.slug === 'scale');
+      expect(scale).toBeDefined();
+      expect(scale?.monthlyPriceInr).toBe(49999);
 
       const enterprise = plans.find((p) => p.slug === 'enterprise');
       expect(enterprise).toBeDefined();
@@ -191,4 +201,3 @@ describe('TalkNex Unit & Domain Logic Test Suite', () => {
     });
   });
 });
-

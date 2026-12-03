@@ -1,0 +1,68 @@
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Request } from 'express';
+import * as crypto from 'node:crypto';
+import {
+  IS_PUBLIC_KEY,
+  SKIP_CSRF_KEY,
+  AuthenticatedUser
+} from '../../../common/decorators/auth.decorators';
+import { CSRF_COOKIE_NAME } from '../auth.controller';
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+@Injectable()
+export class CsrfGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest<Request>();
+    if (SAFE_METHODS.has(request.method.toUpperCase())) {
+      return true;
+    }
+
+    const skipCsrf = this.reflector.getAllAndOverride<boolean>(SKIP_CSRF_KEY, [
+      context.getHandler(),
+      context.getClass()
+    ]);
+    if (skipCsrf) {
+      return true;
+    }
+
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass()
+    ]);
+    const user = (request as any).user as AuthenticatedUser | undefined;
+
+    if (isPublic && !user) {
+      return true;
+    }
+
+    // Non-browser Bearer token API clients without session cookies skip CSRF double-submit
+    if (user?.authMode === 'bearer' && !request.cookies?.[CSRF_COOKIE_NAME]) {
+      return true;
+    }
+
+    const cookieCsrf = request.cookies?.[CSRF_COOKIE_NAME];
+    const headerCsrf = request.headers['x-csrf-token'];
+    const headerValue = Array.isArray(headerCsrf) ? headerCsrf[0] : headerCsrf;
+
+    if (!cookieCsrf || !headerValue || typeof headerValue !== 'string') {
+      throw new ForbiddenException('Missing CSRF token');
+    }
+
+    const a = Buffer.from(cookieCsrf, 'utf8');
+    const b = Buffer.from(headerValue, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new ForbiddenException('Invalid CSRF token');
+    }
+
+    return true;
+  }
+}

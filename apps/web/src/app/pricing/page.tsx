@@ -8,7 +8,7 @@ import { ScrollReveal } from '../../components/shared/ScrollReveal';
 
 export const metadata = {
   title: 'Pricing Plans — TalkNex Transparent Telephony & AI Voice Pricing',
-  description: 'Explore simple, predictable pricing for TalkNex AI voice agents. Choose from Starter, Growth, Business, and Enterprise plans with zero hidden fees.'
+  description: 'Explore simple, predictable pricing for TalkNex AI voice agents. Choose from Starter, Growth, Business, Scale, and Enterprise plans with zero hidden fees.'
 };
 
 export default function PricingPage() {
@@ -69,7 +69,7 @@ export default function PricingPage() {
                 Need a Detailed Feature-by-Feature Breakdown?
               </h3>
               <p className="text-xs sm:text-sm text-slate-600">
-                Inspect full technical capabilities, concurrency limits, API rates, and SLA guarantees across all plans.
+                Inspect full capabilities, concurrency limits, calling features, and SLA guarantees across all plans.
               </p>
             </div>
             <Link

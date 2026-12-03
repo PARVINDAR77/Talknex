@@ -8,11 +8,12 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { AdminAiProvidersService } from '../services/admin-ai-providers.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { CreateAiProviderDto, UpdateAiProviderDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - AI Providers')
 @Controller('admin/ai-providers')
@@ -38,14 +39,14 @@ export class AdminAiProvidersController {
   @Post()
   @RequirePermissions('providers.configure')
   @ApiOperation({ summary: 'Register and configure a new AI provider adapter' })
-  async create(@Body() body: any) {
+  async create(@Body() body: CreateAiProviderDto) {
     return this.providersService.createProvider(body);
   }
 
   @Patch(':id')
   @RequirePermissions('providers.configure')
   @ApiOperation({ summary: 'Update provider priority, status, or credentials' })
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Param('id') id: string, @Body() body: UpdateAiProviderDto) {
     return this.providersService.updateProvider(id, body);
   }
 
@@ -56,4 +57,3 @@ export class AdminAiProvidersController {
     return this.providersService.testConnection(id);
   }
 }
-

@@ -1,4 +1,4 @@
-// TalkNex Database Schema
+// TalkNex Database Schema (PostgreSQL 17 + pgvector)
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -48,20 +48,209 @@ enum UserRole {
   ADMIN
   EDITOR
   VIEWER
+  CUSTOMER
 }
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+enum AdminRoleType {
+  SUPER_ADMIN
+  PLATFORM_ADMIN
+  FINANCE_ADMIN
+  TECHNICAL_ADMIN
+  SUPPORT_ADMIN
+  CONTENT_ADMIN
+  COMPLIANCE_ADMIN
+  READONLY_AUDITOR
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+  PENDING
+}
+
+enum OrgMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+  BILLING
+}
+
+enum ProviderCategory {
+  STT
+  TTS
+  LLM
+}
+
+enum ProviderHealthStatus {
+  HEALTHY
+  DEGRADED
+  DOWN
+  TESTING
+}
+
+enum TelephonyProviderType {
+  EXOTEL
+  TATATELE
+  AIRTEL
+  TWILIO
+  SIP_CUSTOM
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  SUSPENDED
+  CANCELLED
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum TransactionType {
+  SUBSCRIPTION
+  WALLET_TOPUP
+  USAGE_CHARGE
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum CallStatus {
+  COMPLETED
+  FAILED
+  BUSY
+  NO_ANSWER
+  IN_PROGRESS
+}
+
+enum VoiceChannel {
+  PSTN_SIP
+  WHATSAPP
+  WEB_WEBRTC
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  RUNNING
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum CampaignLeadStatus {
+  PENDING
+  QUEUED
+  DIALING
+  CONNECTED
+  COMPLETED
+  NO_ANSWER
+  BUSY
+  FAILED
+  DND_BLOCKED
+  OPTED_OUT
+}
+
+enum KnowledgeSourceType {
+  PDF
+  DOCX
+  TEXT
+  URL
+  FAQ
+}
+
+enum KnowledgeDocStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum LeadTemperature {
+  HOT
+  WARM
+  COLD
+}
+
+enum LedgerEntryType {
+  TOPUP_CREDIT
+  CALL_DEBIT
+  CALL_RESERVE_HOLD
+  CALL_RESERVE_RELEASE
+  SUBSCRIPTION_CREDIT
+  REFUND_CREDIT
+  MANUAL_ADJUSTMENT
+}
+
+enum WebhookDeliveryStatus {
+  PENDING
+  DELIVERED
+  RETRYING
+  DLQ
+}
+
+// ==========================================
+// AUTHENTICATION & SESSIONS
+// ==========================================
 
 model User {
   id                      String               @id @default(uuid())
   email                   String               @unique
   name                    String
-  password                String
-  role                    UserRole             @default(EDITOR)
+  passwordHash            String               @map("password_hash")
+  role                    UserRole             @default(CUSTOMER)
+  adminRole               AdminRoleType?       @map("admin_role")
+  authProvider            AuthProvider         @default(LOCAL) @map("auth_provider")
+  isActive                Boolean              @default(true) @map("is_active")
+  tokenVersion            Int                  @default(1) @map("token_version")
+  lastLoginAt             DateTime?            @map("last_login_at")
   createdAt               DateTime             @default(now()) @map("created_at")
   updatedAt               DateTime             @updatedAt @map("updated_at")
-  organizationMemberships OrganizationMember[]
 
+  organizationMemberships OrganizationMember[]
+  sessions                UserSession[]
+
+  @@index([role, isActive])
   @@map("users")
 }
+
+model UserSession {
+  id               String    @id @default(uuid())
+  userId           String    @map("user_id")
+  organizationId   String?   @map("organization_id")
+  familyId         String    @map("family_id")
+  refreshTokenHash String    @unique @map("refresh_token_hash")
+  replacedById     String?   @map("replaced_by_id")
+  revokedAt        DateTime? @map("revoked_at")
+  expiresAt        DateTime  @map("expires_at")
+  ipAddress        String?   @map("ip_address")
+  userAgent        String?   @map("user_agent")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("user_sessions")
+}
+
+// ==========================================
+// PUBLIC WEBSITE & CMS MODELS
+// ==========================================
 
 model WebsitePage {
   id              String        @id @default(uuid())
@@ -81,17 +270,17 @@ model WebsitePage {
 }
 
 model PageSection {
-  id          String      @id @default(uuid())
-  pageId      String      @map("page_id")
-  sectionKey  String      @map("section_key")
-  heading     String
-  subheading  String?
-  content     Json
-  orderIndex  Int         @default(0) @map("order_index")
-  isActive    Boolean     @default(true) @map("is_active")
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
-  page        WebsitePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  id         String      @id @default(uuid())
+  pageId     String      @map("page_id")
+  sectionKey String      @map("section_key")
+  heading    String
+  subheading String?
+  content    Json
+  orderIndex Int         @default(0) @map("order_index")
+  isActive   Boolean     @default(true) @map("is_active")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  updatedAt  DateTime    @updatedAt @map("updated_at")
+  page       WebsitePage @relation(fields: [pageId], references: [id], onDelete: Cascade)
 
   @@index([pageId, sectionKey])
   @@map("page_sections")
@@ -125,7 +314,7 @@ model PricingPlan {
   voiceAgentsLimit    Int                     @map("voice_agents_limit")
   isPopular           Boolean                 @default(false) @map("is_popular")
   ctaText             String                  @default("Start Free Trial") @map("cta_text")
-  ctaHref             String                  @default("/book-demo") @map("cta_href")
+  ctaHref             String                  @default("/register") @map("cta_href")
   displayOrder        Int                     @default(0) @map("display_order")
   isActive            Boolean                 @default(true) @map("is_active")
   createdAt           DateTime                @default(now()) @map("created_at")
@@ -151,13 +340,13 @@ model PricingFeature {
 }
 
 model PlanFeatureAssignment {
-  id        String         @id @default(uuid())
-  planId    String         @map("plan_id")
-  featureId String         @map("feature_id")
-  isIncluded Boolean       @default(true) @map("is_included")
-  valueText String?        @map("value_text")
-  plan      PricingPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
-  feature   PricingFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
+  id         String         @id @default(uuid())
+  planId     String         @map("plan_id")
+  featureId  String         @map("feature_id")
+  isIncluded Boolean        @default(true) @map("is_included")
+  valueText  String?        @map("value_text")
+  plan       PricingPlan    @relation(fields: [planId], references: [id], onDelete: Cascade)
+  feature    PricingFeature @relation(fields: [featureId], references: [id], onDelete: Cascade)
 
   @@unique([planId, featureId])
   @@map("plan_feature_assignments")
@@ -346,106 +535,38 @@ model AuditLog {
 }
 
 // ==========================================
-// TALKNEX SUPER ADMIN EXTENSION MODELS
+// MULTI-TENANT SAAS, WALLET & VOICE ENGINE
 // ==========================================
 
-enum OrganizationStatus {
-  ACTIVE
-  SUSPENDED
-  PENDING
-}
-
-enum OrgMemberRole {
-  OWNER
-  ADMIN
-  MEMBER
-  BILLING
-}
-
-enum ProviderCategory {
-  STT
-  TTS
-  LLM
-}
-
-enum ProviderHealthStatus {
-  HEALTHY
-  DEGRADED
-  DOWN
-  TESTING
-}
-
-enum TelephonyProviderType {
-  EXOTEL
-  TATATELE
-  AIRTEL
-  TWILIO
-  SIP_CUSTOM
-}
-
-enum SubscriptionStatus {
-  TRIAL
-  ACTIVE
-  PAST_DUE
-  SUSPENDED
-  CANCELLED
-}
-
-enum BillingCycle {
-  MONTHLY
-  YEARLY
-}
-
-enum TransactionType {
-  SUBSCRIPTION
-  WALLET_TOPUP
-  USAGE_CHARGE
-  REFUND
-}
-
-enum TransactionStatus {
-  PENDING
-  SUCCESS
-  FAILED
-  REFUNDED
-}
-
-enum CallStatus {
-  COMPLETED
-  FAILED
-  BUSY
-  NO_ANSWER
-  IN_PROGRESS
-}
-
-enum AdminRoleType {
-  SUPER_ADMIN
-  PLATFORM_ADMIN
-  FINANCE_ADMIN
-  TECHNICAL_ADMIN
-  SUPPORT_ADMIN
-  CONTENT_ADMIN
-  COMPLIANCE_ADMIN
-  READONLY_AUDITOR
-}
-
 model Organization {
-  id               String             @id @default(uuid())
-  name             String
-  slug             String             @unique
-  businessEmail    String             @map("business_email")
-  phone            String?
-  industry         String
-  status           OrganizationStatus @default(ACTIVE)
-  planId           String?            @map("plan_id")
-  walletBalanceInr Float              @default(0) @map("wallet_balance_inr")
-  createdAt        DateTime           @default(now()) @map("created_at")
-  updatedAt        DateTime           @updatedAt @map("updated_at")
+  id                 String             @id @default(uuid())
+  name               String
+  slug               String             @unique
+  businessEmail      String             @map("business_email")
+  phone              String?
+  industry           String
+  status             OrganizationStatus @default(ACTIVE)
+  planId             String?            @map("plan_id")
+  walletBalancePaise BigInt             @default(0) @map("wallet_balance_paise")
+  reservedPaise      BigInt             @default(0) @map("reserved_paise")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
 
-  members          OrganizationMember[]
-  subscriptions    Subscription[]
-  transactions     Transaction[]
-  callRecords      CallRecord[]
+  members             OrganizationMember[]
+  subscriptions       Subscription[]
+  transactions        Transaction[]
+  callRecords         CallRecord[]
+  walletLedgerEntries WalletLedgerEntry[]
+  voiceAgents         VoiceAgent[]
+  knowledgeDocuments  KnowledgeDocument[]
+  knowledgeChunks     KnowledgeChunk[]
+  sipTrunkPools       SipTrunkPool[]
+  whatsAppConfig      WhatsAppChannelConfig?
+  campaigns           Campaign[]
+  campaignLeads       CampaignLead[]
+  leadQualifications  LeadQualification[]
+  webhookEndpoints    WebhookEndpoint[]
+  webhookDeliveries   WebhookDelivery[]
 
   @@index([status])
   @@index([slug])
@@ -460,8 +581,8 @@ model OrganizationMember {
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, userId])
   @@map("organization_members")
@@ -518,8 +639,8 @@ model Subscription {
   createdAt          DateTime           @default(now()) @map("created_at")
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
-  organization       Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  plan               PricingPlan        @relation(fields: [planId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         PricingPlan  @relation(fields: [planId], references: [id])
 
   @@index([organizationId, status])
   @@map("subscriptions")
@@ -529,7 +650,7 @@ model Transaction {
   id             String            @id @default(uuid())
   organizationId String            @map("organization_id")
   referenceId    String            @unique @map("reference_id")
-  amountInr      Float             @map("amount_inr")
+  amountPaise    BigInt            @map("amount_paise")
   type           TransactionType
   status         TransactionStatus @default(SUCCESS)
   paymentMethod  String            @map("payment_method")
@@ -537,30 +658,331 @@ model Transaction {
   invoiceUrl     String?           @map("invoice_url")
   createdAt      DateTime          @default(now()) @map("created_at")
 
-  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
   @@map("transactions")
 }
 
+model WalletLedgerEntry {
+  id                String          @id @default(uuid())
+  organizationId    String          @map("organization_id")
+  journalGroupId    String          @map("journal_group_id")
+  accountCode       String          @map("account_code")
+  idempotencyKey    String          @map("idempotency_key")
+  entryType         LedgerEntryType @map("entry_type")
+  deltaPaise        BigInt          @map("delta_paise")
+  balanceAfterPaise BigInt          @map("balance_after_paise")
+  callRecordId      String?         @map("call_record_id")
+  transactionId     String?         @map("transaction_id")
+  multiplierBps     Int             @default(100) @map("multiplier_bps")
+  description       String
+  createdAt         DateTime        @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([journalGroupId, accountCode])
+  @@unique([idempotencyKey, accountCode])
+  @@index([organizationId, createdAt])
+  @@index([journalGroupId])
+  @@map("wallet_ledger_entries")
+}
+
+model VoiceAgent {
+  id                    String   @id @default(uuid())
+  organizationId        String   @map("organization_id")
+  name                  String
+  industry              String
+  languagePrimary       String   @default("hi-IN") @map("language_primary")
+  supportedLanguages    Json     @map("supported_languages")
+  systemPrompt          String   @map("system_prompt")
+  greetingMessage       String   @map("greeting_message")
+  sttProvider           String   @default("sarvam") @map("stt_provider")
+  llmProvider           String   @default("gemini_flash") @map("llm_provider")
+  ttsProvider           String   @default("azure_neural") @map("tts_provider")
+  voiceId               String   @default("hi-IN-SwaraNeural") @map("voice_id")
+  creditMultiplierBps   Int      @default(100) @map("credit_multiplier_bps")
+  allowWhatsAppTransfer Boolean  @default(true) @map("allow_whatsapp_transfer")
+  transferPhoneNumber   String?  @map("transfer_phone_number")
+  isActive              Boolean  @default(true) @map("is_active")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  organization       Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  knowledgeDocuments KnowledgeDocument[]
+  knowledgeChunks    KnowledgeChunk[]
+  campaigns          Campaign[]
+  callRecords        CallRecord[]
+
+  @@index([organizationId, isActive])
+  @@map("voice_agents")
+}
+
+model KnowledgeDocument {
+  id           String              @id @default(uuid())
+  organizationId String            @map("organization_id")
+  agentId      String?             @map("agent_id")
+  title        String
+  sourceType   KnowledgeSourceType @map("source_type")
+  sourceUrl    String?             @map("source_url")
+  storageKey   String?             @map("storage_key")
+  status       KnowledgeDocStatus  @default(PENDING)
+  chunkCount   Int                 @default(0) @map("chunk_count")
+  errorMessage String?             @map("error_message")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent?      @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  chunks       KnowledgeChunk[]
+
+  @@index([organizationId, status])
+  @@map("knowledge_documents")
+}
+
+model KnowledgeChunk {
+  id             String                      @id @default(uuid())
+  organizationId String                      @map("organization_id")
+  agentId        String?                     @map("agent_id")
+  documentId     String                      @map("document_id")
+  chunkIndex     Int                         @map("chunk_index")
+  content        String
+  metadata       Json?
+  embedding      Unsupported("vector(1536)")?
+  createdAt      DateTime                    @default(now()) @map("created_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent?       @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  document     KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, agentId])
+  @@index([documentId, chunkIndex])
+  @@map("knowledge_chunks")
+}
+
+model SipTrunkPool {
+  id             String                @id @default(uuid())
+  name           String
+  providerType   TelephonyProviderType @map("provider_type")
+  livekitTrunkId String?               @map("livekit_trunk_id")
+  sipHost        String                @map("sip_host")
+  sipPort        Int                   @default(5060) @map("sip_port")
+  callerIdPrefix String                @default("140") @map("caller_id_prefix")
+  phoneNumbers   Json                  @map("phone_numbers")
+  maxChannels    Int                   @default(30) @map("max_channels")
+  priority       Int                   @default(1)
+  isActive       Boolean               @default(true) @map("is_active")
+  organizationId String?               @map("organization_id")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([isActive, priority])
+  @@map("sip_trunk_pools")
+}
+
+model WhatsAppChannelConfig {
+  id                         String   @id @default(uuid())
+  organizationId             String   @unique @map("organization_id")
+  wabaId                     String   @map("waba_id")
+  phoneNumberId              String   @map("phone_number_id")
+  displayPhoneNumber         String   @map("display_phone_number")
+  accessTokenEncrypted       String   @map("access_token_encrypted")
+  appSecretEncrypted         String   @map("app_secret_encrypted")
+  verifyTokenHash            String   @map("verify_token_hash")
+  callPermissionTemplateName String?  @map("call_permission_template_name")
+  missedCallTemplateName     String?  @map("missed_call_template_name")
+  callingEnabled             Boolean  @default(false) @map("calling_enabled")
+  livekitSipTrunkId          String?  @map("livekit_sip_trunk_id")
+  isActive                   Boolean  @default(true) @map("is_active")
+  createdAt                  DateTime @default(now()) @map("created_at")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("whatsapp_channel_configs")
+}
+
+model Campaign {
+  id                     String         @id @default(uuid())
+  organizationId         String         @map("organization_id")
+  agentId                String         @map("agent_id")
+  name                   String
+  channel                VoiceChannel   @default(PSTN_SIP)
+  enableWhatsAppFallback Boolean        @default(true) @map("enable_whatsapp_fallback")
+  status                 CampaignStatus @default(DRAFT)
+  traiWindowStartIst     String         @default("09:00") @map("trai_window_start_ist")
+  traiWindowEndIst       String         @default("21:00") @map("trai_window_end_ist")
+  maxConcurrency         Int            @default(10) @map("max_concurrency")
+  maxRetries             Int            @default(2) @map("max_retries")
+  totalLeads             Int            @default(0) @map("total_leads")
+  completedLeads         Int            @default(0) @map("completed_leads")
+  scheduledAt            DateTime?      @map("scheduled_at")
+  createdAt              DateTime       @default(now()) @map("created_at")
+  updatedAt              DateTime       @updatedAt @map("updated_at")
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent     @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  leads        CampaignLead[]
+  callRecords  CallRecord[]
+
+  @@index([organizationId, status])
+  @@map("campaigns")
+}
+
+model CampaignLead {
+  id             String             @id @default(uuid())
+  organizationId String             @map("organization_id")
+  campaignId     String             @map("campaign_id")
+  name           String
+  phoneNumber    String             @map("phone_number")
+  email          String?
+  customFields   Json?              @map("custom_fields")
+  dndChecked     Boolean            @default(false) @map("dnd_checked")
+  isDndBlocked   Boolean            @default(false) @map("is_dnd_blocked")
+  optedOut       Boolean            @default(false) @map("opted_out")
+  status         CampaignLeadStatus @default(PENDING)
+  attempts       Int                @default(0)
+  lastAttemptAt  DateTime?          @map("last_attempt_at")
+  nextRetryAt    DateTime?          @map("next_retry_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  organization   Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  campaign       Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  callRecords    CallRecord[]
+  qualifications LeadQualification[]
+
+  @@index([campaignId, status])
+  @@index([organizationId, phoneNumber])
+  @@map("campaign_leads")
+}
+
 model CallRecord {
   id              String       @id @default(uuid())
   organizationId  String       @map("organization_id")
+  agentId         String?      @map("agent_id")
+  campaignId      String?      @map("campaign_id")
+  campaignLeadId  String?      @map("campaign_lead_id")
+  livekitRoomName String?      @map("livekit_room_name")
   callerNumber    String       @map("caller_number")
   agentName       String       @map("agent_name")
   direction       String       @default("outbound")
+  channel         VoiceChannel @default(PSTN_SIP)
   durationSeconds Int          @default(0) @map("duration_seconds")
   status          CallStatus   @default(COMPLETED)
   sttProvider     String?      @map("stt_provider")
   ttsProvider     String?      @map("tts_provider")
   llmProvider     String?      @map("llm_provider")
-  costInr         Float        @default(0.0) @map("cost_inr")
+  recordingS3Key  String?      @map("recording_s3_key")
+  recordingUrl    String?      @map("recording_url")
+  amdResult       String?      @map("amd_result")
+  endedReason     String?      @map("ended_reason")
+  latencyP50Ms    Int?         @map("latency_p50_ms")
+  costPaise       BigInt       @default(0) @map("cost_paise")
+  billedPaise     BigInt       @default(0) @map("billed_paise")
+  startedAt       DateTime?    @map("started_at")
+  endedAt         DateTime?    @map("ended_at")
   createdAt       DateTime     @default(now()) @map("created_at")
 
-  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization  Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent         VoiceAgent?          @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  campaign      Campaign?            @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  campaignLead  CampaignLead?        @relation(fields: [campaignLeadId], references: [id], onDelete: SetNull)
+  turns         CallTranscriptTurn[]
+  qualification LeadQualification?
 
   @@index([organizationId, createdAt])
+  @@index([livekitRoomName])
   @@map("call_records")
+}
+
+model CallTranscriptTurn {
+  id             String   @id @default(uuid())
+  callRecordId   String   @map("call_record_id")
+  organizationId String   @map("organization_id")
+  turnIndex      Int      @map("turn_index")
+  speaker        String
+  text           String
+  language       String?
+  vadMs          Int?     @map("vad_ms")
+  sttMs          Int?     @map("stt_ms")
+  ragMs          Int?     @map("rag_ms")
+  llmTtftMs      Int?     @map("llm_ttft_ms")
+  ttsTtfbMs      Int?     @map("tts_ttfb_ms")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  callRecord CallRecord @relation(fields: [callRecordId], references: [id], onDelete: Cascade)
+
+  @@index([callRecordId, turnIndex])
+  @@map("call_transcript_turns")
+}
+
+model LeadQualification {
+  id               String          @id @default(uuid())
+  organizationId   String          @map("organization_id")
+  callRecordId     String          @unique @map("call_record_id")
+  campaignLeadId   String?         @map("campaign_lead_id")
+  temperature      LeadTemperature
+  score            Int
+  budget           String?
+  authority        String?
+  need             String?
+  timeline         String?
+  languageDetected String?         @map("language_detected")
+  summary          String
+  nextAction       String          @map("next_action")
+  extractedData    Json            @map("extracted_data")
+  crmSyncStatus    String          @default("PENDING") @map("crm_sync_status")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  callRecord   CallRecord    @relation(fields: [callRecordId], references: [id], onDelete: Cascade)
+  campaignLead CampaignLead? @relation(fields: [campaignLeadId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, temperature, createdAt])
+  @@map("lead_qualifications")
+}
+
+model WebhookEndpoint {
+  id              String   @id @default(uuid())
+  organizationId  String   @map("organization_id")
+  name            String
+  url             String
+  secretEncrypted String   @map("secret_encrypted")
+  events          Json
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId, isActive])
+  @@map("webhook_endpoints")
+}
+
+model WebhookDelivery {
+  id             String                @id @default(uuid())
+  organizationId String                @map("organization_id")
+  endpointId     String                @map("endpoint_id")
+  eventType      String                @map("event_type")
+  payload        Json
+  status         WebhookDeliveryStatus @default(PENDING)
+  attempts       Int                   @default(0)
+  lastHttpStatus Int?                  @map("last_http_status")
+  lastError      String?               @map("last_error")
+  nextRetryAt    DateTime?             @map("next_retry_at")
+  deliveredAt    DateTime?             @map("delivered_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  endpoint     WebhookEndpoint @relation(fields: [endpointId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@map("webhook_deliveries")
 }
 
 model UsageMetric {
@@ -571,10 +993,9 @@ model UsageMetric {
   sttMinutes    Int      @default(0) @map("stt_minutes")
   ttsCharacters BigInt   @default(0) @map("tts_characters")
   llmTokens     BigInt   @default(0) @map("llm_tokens")
-  revenueInr    Float    @default(0.0) @map("revenue_inr")
+  revenuePaise  BigInt   @default(0) @map("revenue_paise")
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@unique([date])
   @@map("usage_metrics")
 }
-

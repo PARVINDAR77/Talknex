@@ -19,11 +19,11 @@ export default function CareersPage() {
       tags: ['PyTorch', 'C++', 'Streaming TTS', 'WebRTC']
     },
     {
-      title: 'Senior Full Stack Engineer (Next.js & NestJS)',
+      title: 'Senior Full Stack Engineer',
       location: 'Ahmedabad / Hybrid',
       team: 'Platform Engineering',
-      description: 'Scale our multi-tenant monorepo architecture, BullMQ background jobs, Redis caching layers, and real-time CRM webhook pipelines.',
-      tags: ['TypeScript', 'Next.js 15', 'NestJS', 'PostgreSQL']
+      description: 'Scale our multi-tenant cloud architecture, background job queues, and real-time CRM webhook pipelines.',
+      tags: ['TypeScript', 'Next.js 15', 'Node.js', 'Cloud']
     },
     {
       title: 'Principal Telephony Architect',

@@ -37,14 +37,16 @@ export function AdminAreaChart({ data }: AdminAreaChartProps) {
   const paddingY = 20;
 
   const pointsCalls = chartData.map((d, i) => {
-    const x = paddingX + (i / (chartData.length - 1)) * (width - 2 * paddingX);
-    const y = height - paddingY - (d.totalCalls / maxY) * (height - 2 * paddingY);
+    const xRatio = chartData.length <= 1 ? 0.5 : i / (chartData.length - 1);
+    const x = paddingX + xRatio * (width - 2 * paddingX);
+    const y = height - paddingY - (Number(d.totalCalls || 0) / maxY) * (height - 2 * paddingY);
     return { x, y, ...d };
   });
 
   const pointsMinutes = chartData.map((d, i) => {
-    const x = paddingX + (i / (chartData.length - 1)) * (width - 2 * paddingX);
-    const y = height - paddingY - (d.callMinutes / maxY) * (height - 2 * paddingY);
+    const xRatio = chartData.length <= 1 ? 0.5 : i / (chartData.length - 1);
+    const x = paddingX + xRatio * (width - 2 * paddingX);
+    const y = height - paddingY - (Number(d.callMinutes || 0) / maxY) * (height - 2 * paddingY);
     return { x, y, ...d };
   });
 
@@ -166,7 +168,7 @@ export function AdminAreaChart({ data }: AdminAreaChartProps) {
           {hoveredIdx !== null && (
             <div
               className="absolute z-20 bg-[#060b18]/95 border border-slate-700/80 text-white rounded-xl p-2.5 text-[11px] pointer-events-none shadow-2xl -translate-x-1/2 -top-12 transition-all backdrop-blur-md"
-              style={{ left: `${(hoveredIdx / (chartData.length - 1)) * 100}%` }}
+              style={{ left: `${chartData.length <= 1 ? 50 : (hoveredIdx / (chartData.length - 1)) * 100}%` }}
             >
               <p className="font-bold text-slate-300">{chartData[hoveredIdx].date}</p>
               <p className="text-[#00f59b] font-semibold">Minutes: {chartData[hoveredIdx].callMinutes.toLocaleString('en-IN')}</p>

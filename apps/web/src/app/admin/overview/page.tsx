@@ -18,6 +18,7 @@ import { AdminActivitiesList } from '../../../components/admin/AdminActivitiesLi
 import { AdminQuickActions } from '../../../components/admin/AdminQuickActions';
 import { AdminUsageSummary } from '../../../components/admin/AdminUsageSummary';
 import { AdminTopProviders } from '../../../components/admin/AdminTopProviders';
+import { apiFetch } from '../../../services/client';
 
 export default function PlatformOverviewPage() {
   const [timeRange, setTimeRange] = useState('Last 30 Days');
@@ -30,17 +31,13 @@ export default function PlatformOverviewPage() {
     async function fetchOverview() {
       setLoading(true);
       try {
-        const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-        const res = await fetch(`${apiUrl}/admin/overview?timeRange=${encodeURIComponent(timeRange)}`, {
-          headers: { 'x-admin-key': 'talknex_super_admin_secret_2026' }
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json.data) {
-            setData(json.data);
-          }
+        const resData = await apiFetch<any>(
+          `/admin/overview?timeRange=${encodeURIComponent(timeRange)}`
+        );
+        if (resData) {
+          setData(resData);
         }
-      } catch (err) {
+      } catch {
         // Fallback gracefully to default snapshot
       } finally {
         setLoading(false);

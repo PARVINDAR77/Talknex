@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app.agent_worker import AgentRuntimeConfig, VoiceSessionRunner
+from app.config import Settings
+from app.main import create_app
+from app.rag.hybrid_retriever import HybridRetriever
+from app.tools.voice_tools import VoiceCallContext, VoiceToolRegistry
+
+
+class SpySIPClient:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    async def transfer_sip_participant(
+        self,
+        *,
+        room_name: str,
+        participant_identity: str,
+        transfer_to: str,
+        play_dialtone: bool = True,
+    ) -> dict[str, Any]:
+        call = {
+            "room_name": room_name,
+            "participant_identity": participant_identity,
+            "transfer_to": transfer_to,
+            "play_dialtone": play_dialtone,
+        }
+        self.calls.append(call)
+        return {"status": "transferred", "transferTo": transfer_to}
+
+
+def _make_mock_http_client(recorded: list[tuple[str, dict[str, str], dict[str, Any]]]) -> httpx.AsyncClient:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        body = json.loads(request.content.decode("utf-8")) if request.content else {}
+        recorded.append((str(request.url), dict(request.headers), body))
+        return httpx.Response(200, json={"ok": True, "received": True})
+
+    return httpx.AsyncClient(transport=httpx.MockTransport(handler))
+
+
+@pytest.mark.asyncio
+async def test_transfer_to_human_pstn_uses_sip_refer() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+    )
+    sip_spy = SpySIPClient()
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+
+    tools = VoiceToolRegistry(
+        settings=settings,
+        retriever=HybridRetriever(settings=settings),
+        sip_client=sip_spy,
+        http_client=http_client,
+    )
+    ctx = VoiceCallContext(
+        call_record_id="call-pstn-1",
+        organization_id="org-1",
+        agent_id="agent-1",
+        room_name="room-pstn-1",
+        channel="PSTN_SIP",
+        caller_number="+919820012345",
+        transfer_phone_number="+919811122233",
+    )
+
+    result = await tools.transfer_to_human(ctx, reason="Caller wants senior sales advisor")
+
+    assert result.ok is True
+    assert result.data["transferMode"] == "SIP_REFER"
+    assert len(sip_spy.calls) == 1
+    assert sip_spy.calls[0]["transfer_to"] == "tel:+919811122233"
+    assert len(http_calls) == 1
+    assert http_calls[0][0].endswith("/api/v1/internal/voice/tools/transfer-human")
+    assert http_calls[0][2]["transferMode"] == "SIP_REFER"
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_transfer_to_human_whatsapp_never_bridges_pstn() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+    )
+    sip_spy = SpySIPClient()
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+
+    tools = VoiceToolRegistry(
+        settings=settings,
+        retriever=HybridRetriever(settings=settings),
+        sip_client=sip_spy,
+        http_client=http_client,
+    )
+    ctx = VoiceCallContext(
+        call_record_id="call-wa-1",
+        organization_id="org-1",
+        agent_id="agent-1",
+        room_name="room-wa-1",
+        channel="WHATSAPP",
+        caller_number="+919820012345",
+        transfer_phone_number="+919811122233",  # Must STILL NOT be bridged via SIP!
+    )
+
+    result = await tools.transfer_to_human(ctx, reason="WhatsApp caller requested live agent")
+
+    assert result.ok is True
+    assert result.data["transferMode"] == "WEBRTC_INBOX"
+    # Meta policy guardrail: zero SIP REFER / PSTN bridge calls allowed on WhatsApp channel
+    assert len(sip_spy.calls) == 0
+    assert len(http_calls) == 1
+    assert http_calls[0][0].endswith("/api/v1/internal/voice/tools/transfer-human")
+    assert http_calls[0][2]["channel"] == "WHATSAPP"
+    assert http_calls[0][2]["transferMode"] == "WEBRTC_INBOX"
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_full_sandbox_turn_and_finalize_call() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+    )
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever, http_client=http_client)
+    ctx = VoiceCallContext(
+        call_record_id="call-sandbox-1",
+        organization_id="org-1",
+        agent_id="agent-1",
+        room_name="room-sandbox-1",
+        channel="WEB_WEBRTC",
+        caller_number="+919820012345",
+    )
+    cfg = AgentRuntimeConfig(
+        agent_id="agent-1",
+        organization_id="org-1",
+        stt_provider="sandbox",
+        llm_provider="sandbox",
+        tts_provider="sandbox",
+    )
+    runner = VoiceSessionRunner(
+        settings=settings,
+        call_ctx=ctx,
+        agent_config=cfg,
+        retriever=retriever,
+        tools=tools,
+        http_client=http_client,
+    )
+
+    await runner.mark_started()
+    turn = await runner.run_turn(
+        b"TEXT:Mujhe 2 BHK ka price batao, mera budget 1.5 crore hai aur kal site visit book karna hai.",
+        vad_ms=48,
+    )
+    assert turn.stt_provider == "sandbox"
+    assert turn.llm_provider == "sandbox"
+    assert turn.tts_provider == "sandbox"
+    assert turn.vad_ms == 48
+    assert len(turn.audio_frames) >= 1
+
+    # Barge-in immediately interrupts TTS loop
+    runner.trigger_barge_in()
+    assert runner._barge_in_event.is_set() is True
+
+    completed_payload = await runner.finalize_call()
+    assert completed_payload["qualification"]["temperature"] == "HOT"
+    assert completed_payload["qualification"]["languageDetected"] == "hinglish"
+    assert any(url.endswith("/api/v1/internal/voice/calls/started") for url, _, _ in http_calls)
+    assert any(url.endswith("/api/v1/internal/voice/calls/completed") for url, _, _ in http_calls)
+    await http_client.aclose()
+
+
+def test_internal_dispatch_requires_secret_and_metrics_endpoint() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        INTERNAL_SERVICE_SECRET="super_secret_token_for_tests_32ch",
+    )
+    app = create_app(settings=settings)
+    client = TestClient(app)
+
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json()["sandboxMode"] is True
+
+    metrics_resp = client.get("/metrics")
+    assert metrics_resp.status_code == 200
+    assert "talknex_turn_latency_ms" in metrics_resp.text
+    assert "talknex_rag_latency_ms" in metrics_resp.text
+
+    unauth_resp = client.post(
+        "/internal/dispatch",
+        json={
+            "callRecordId": "c1",
+            "organizationId": "o1",
+            "roomName": "r1",
+            "channel": "PSTN_SIP",
+        },
+        headers={"X-TalkNex-Internal-Secret": "wrong-secret"},
+    )
+    assert unauth_resp.status_code == 401
+
+    auth_resp = client.post(
+        "/internal/dispatch",
+        json={
+            "callRecordId": "c1",
+            "organizationId": "o1",
+            "roomName": "r1",
+            "channel": "PSTN_SIP",
+        },
+        headers={"X-TalkNex-Internal-Secret": "super_secret_token_for_tests_32ch"},
+    )
+    assert auth_resp.status_code == 200
+    assert auth_resp.json()["dispatched"] is True

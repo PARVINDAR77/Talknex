@@ -5,11 +5,12 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { AdminCmsService } from '../services/admin-cms.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { CreateBlogPostDto, CreateFaqDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - Content Management System')
 @Controller('admin/cms')
@@ -34,7 +35,7 @@ export class AdminCmsController {
   @Post('blog')
   @RequirePermissions('cms.publish')
   @ApiOperation({ summary: 'Draft or publish a new article' })
-  async createBlogPost(@Body() body: any) {
+  async createBlogPost(@Body() body: CreateBlogPostDto) {
     return this.cmsService.createBlogPost(body);
   }
 
@@ -48,7 +49,7 @@ export class AdminCmsController {
   @Post('faqs')
   @RequirePermissions('cms.publish')
   @ApiOperation({ summary: 'Add a new FAQ entry' })
-  async createFaq(@Body() body: any) {
+  async createFaq(@Body() body: CreateFaqDto) {
     return this.cmsService.createFaq(body);
   }
 
@@ -66,4 +67,3 @@ export class AdminCmsController {
     return this.cmsService.revalidateWebsiteCache();
   }
 }
-

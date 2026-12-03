@@ -16,6 +16,7 @@ export enum PlanSlug {
   STARTER = 'starter',
   GROWTH = 'growth',
   BUSINESS = 'business',
+  SCALE = 'scale',
   ENTERPRISE = 'enterprise'
 }
 
@@ -53,7 +54,13 @@ export enum UserRole {
   SUPER_ADMIN = 'SUPER_ADMIN',
   ADMIN = 'ADMIN',
   EDITOR = 'EDITOR',
-  VIEWER = 'VIEWER'
+  VIEWER = 'VIEWER',
+  CUSTOMER = 'CUSTOMER'
+}
+
+export enum AuthProvider {
+  LOCAL = 'LOCAL',
+  GOOGLE = 'GOOGLE'
 }
 
 export enum OrganizationStatus {
@@ -136,3 +143,68 @@ export enum AdminRoleType {
   READONLY_AUDITOR = 'READONLY_AUDITOR'
 }
 
+export enum VoiceChannel {
+  PSTN_SIP = 'PSTN_SIP',
+  WHATSAPP = 'WHATSAPP',
+  WEB_WEBRTC = 'WEB_WEBRTC'
+}
+
+export enum CampaignStatus {
+  DRAFT = 'DRAFT',
+  SCHEDULED = 'SCHEDULED',
+  RUNNING = 'RUNNING',
+  PAUSED = 'PAUSED',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED'
+}
+
+export enum CampaignLeadStatus {
+  PENDING = 'PENDING',
+  QUEUED = 'QUEUED',
+  DIALING = 'DIALING',
+  CONNECTED = 'CONNECTED',
+  COMPLETED = 'COMPLETED',
+  NO_ANSWER = 'NO_ANSWER',
+  BUSY = 'BUSY',
+  FAILED = 'FAILED',
+  DND_BLOCKED = 'DND_BLOCKED',
+  OPTED_OUT = 'OPTED_OUT'
+}
+
+export enum KnowledgeSourceType {
+  PDF = 'PDF',
+  DOCX = 'DOCX',
+  TEXT = 'TEXT',
+  URL = 'URL',
+  FAQ = 'FAQ'
+}
+
+export enum KnowledgeDocStatus {
+  PENDING = 'PENDING',
+  PROCESSING = 'PROCESSING',
+  READY = 'READY',
+  FAILED = 'FAILED'
+}
+
+export enum LeadTemperature {
+  HOT = 'HOT',
+  WARM = 'WARM',
+  COLD = 'COLD'
+}
+
+export enum LedgerEntryType {
+  TOPUP_CREDIT = 'TOPUP_CREDIT',
+  CALL_DEBIT = 'CALL_DEBIT',
+  CALL_RESERVE_HOLD = 'CALL_RESERVE_HOLD',
+  CALL_RESERVE_RELEASE = 'CALL_RESERVE_RELEASE',
+  SUBSCRIPTION_CREDIT = 'SUBSCRIPTION_CREDIT',
+  REFUND_CREDIT = 'REFUND_CREDIT',
+  MANUAL_ADJUSTMENT = 'MANUAL_ADJUSTMENT'
+}
+
+export enum WebhookDeliveryStatus {
+  PENDING = 'PENDING',
+  DELIVERED = 'DELIVERED',
+  RETRYING = 'RETRYING',
+  DLQ = 'DLQ'
+}

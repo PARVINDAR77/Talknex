@@ -23,7 +23,7 @@ interface SubscriptionRecord {
   id: string;
   org: string;
   industry: string;
-  plan: 'Starter' | 'Growth' | 'Business' | 'Enterprise';
+  plan: 'Starter' | 'Growth' | 'Business' | 'Scale' | 'Enterprise';
   amount: number;
   cycle: 'Monthly' | 'Yearly';
   renewsAt: string;
@@ -46,27 +46,27 @@ export default function SubscriptionsAdminPage() {
       org: 'RealVista Properties Ltd',
       industry: 'Real Estate',
       plan: 'Growth',
-      amount: 4999,
+      amount: 7999,
       cycle: 'Monthly',
       renewsAt: '2026-12-15',
       status: 'ACTIVE',
       autoRenew: true,
-      minutesUsed: 4210,
-      minutesLimit: 5000,
+      minutesUsed: 2110,
+      minutesLimit: 2500,
       agentsActive: 5
     },
     {
       id: 'sub_2',
       org: 'Medicare Health Super-Specialty',
       industry: 'Healthcare',
-      plan: 'Business',
+      plan: 'Scale',
       amount: 49999,
-      cycle: 'Yearly',
+      cycle: 'Monthly',
       renewsAt: '2027-07-20',
       status: 'ACTIVE',
       autoRenew: true,
       minutesUsed: 12400,
-      minutesLimit: 25000,
+      minutesLimit: 22000,
       agentsActive: 12
     },
     {
@@ -74,13 +74,13 @@ export default function SubscriptionsAdminPage() {
       org: 'EduSmart EdTech Academy',
       industry: 'Education',
       plan: 'Starter',
-      amount: 1499,
+      amount: 2999,
       cycle: 'Monthly',
       renewsAt: '2026-12-01',
       status: 'ACTIVE',
       autoRenew: true,
-      minutesUsed: 890,
-      minutesLimit: 1200,
+      minutesUsed: 620,
+      minutesLimit: 750,
       agentsActive: 2
     },
     {
@@ -88,13 +88,13 @@ export default function SubscriptionsAdminPage() {
       org: 'AutoDrive Motors India',
       industry: 'Automotive',
       plan: 'Growth',
-      amount: 4999,
+      amount: 7999,
       cycle: 'Monthly',
       renewsAt: '2026-12-15',
       status: 'ACTIVE',
       autoRenew: true,
-      minutesUsed: 3120,
-      minutesLimit: 5000,
+      minutesUsed: 1920,
+      minutesLimit: 2500,
       agentsActive: 4
     },
     {
@@ -102,13 +102,13 @@ export default function SubscriptionsAdminPage() {
       org: 'ShopKart E-Commerce Retail',
       industry: 'E-commerce',
       plan: 'Business',
-      amount: 9999,
+      amount: 19999,
       cycle: 'Monthly',
       renewsAt: '2026-12-10',
       status: 'ACTIVE',
       autoRenew: true,
-      minutesUsed: 18450,
-      minutesLimit: 25000,
+      minutesUsed: 5450,
+      minutesLimit: 7500,
       agentsActive: 14
     },
     {
@@ -130,13 +130,13 @@ export default function SubscriptionsAdminPage() {
       org: 'FinWealth Financial Advisory',
       industry: 'BFSI',
       plan: 'Business',
-      amount: 9999,
+      amount: 19999,
       cycle: 'Monthly',
       renewsAt: '2026-12-18',
       status: 'ACTIVE',
       autoRenew: true,
-      minutesUsed: 9800,
-      minutesLimit: 25000,
+      minutesUsed: 5800,
+      minutesLimit: 7500,
       agentsActive: 8
     }
   ]);
@@ -244,7 +244,7 @@ export default function SubscriptionsAdminPage() {
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-xl">
         {/* Plan Filter Pills */}
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar max-w-full">
-          {['ALL', 'Starter', 'Growth', 'Business', 'Enterprise'].map((tier) => (
+          {['ALL', 'Starter', 'Growth', 'Business', 'Scale', 'Enterprise'].map((tier) => (
             <button
               key={tier}
               onClick={() => setPlanFilter(tier)}

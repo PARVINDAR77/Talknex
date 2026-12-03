@@ -1,8 +1,10 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { PricingService } from './pricing.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Pricing')
+@Public()
 @Controller('pricing')
 export class PricingController {
   constructor(private readonly pricingService: PricingService) {}
@@ -16,7 +18,7 @@ export class PricingController {
 
   @Get('plans/:slug')
   @ApiOperation({ summary: 'Get details for a specific plan' })
-  @ApiParam({ name: 'slug', description: 'Plan slug (e.g. starter, growth, business, enterprise)' })
+  @ApiParam({ name: 'slug', description: 'Plan slug (e.g. starter, growth, business, scale, enterprise)' })
   @ApiResponse({ status: 200, description: 'Single pricing plan' })
   async getPlan(@Param('slug') slug: string) {
     return this.pricingService.getPlanBySlug(slug);
@@ -29,4 +31,3 @@ export class PricingController {
     return this.pricingService.getComparisonMatrix();
   }
 }
-

@@ -11,39 +11,61 @@ export class AdminHealthService {
 
   async getHealthStatus() {
     const memUsage = process.memoryUsage();
+
+    let dbStatus: 'operational' | 'degraded' | 'down' = 'down';
+    let dbLatencyMs: number | null = null;
+    try {
+      const start = Date.now();
+      await this.prisma.$queryRaw`SELECT 1`;
+      dbLatencyMs = Date.now() - start;
+      dbStatus = dbLatencyMs > 1000 ? 'degraded' : 'operational';
+    } catch {
+      dbStatus = 'down';
+    }
+
+    const redisActive = this.cache.isRedisActive();
+    let redisStatus: 'operational' | 'degraded' = redisActive ? 'operational' : 'degraded';
+    let redisLatencyMs: number | null = null;
+    const redisClient = this.cache.getClient();
+    if (redisClient) {
+      try {
+        const rStart = Date.now();
+        await redisClient.ping();
+        redisLatencyMs = Date.now() - rStart;
+      } catch {
+        redisStatus = 'degraded';
+      }
+    }
+
+    const overallStatus =
+      dbStatus === 'operational' && redisStatus === 'operational'
+        ? 'healthy'
+        : dbStatus === 'down'
+        ? 'unhealthy'
+        : 'degraded';
+
     return {
-      status: 'healthy',
+      status: overallStatus,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       services: [
         {
-          name: 'API Gateway',
+          name: 'API Control Plane',
           status: 'operational',
-          uptime: '100%',
-          latencyMs: 12,
+          latencyMs: 0,
           version: '1.0.0'
         },
         {
           name: 'PostgreSQL Database Engine',
-          status: 'operational',
-          uptime: '100%',
-          connections: 18,
-          maxConnections: 100
+          status: dbStatus,
+          latencyMs: dbLatencyMs
         },
         {
-          name: 'Redis Cache & PubSub',
-          status: 'operational',
-          uptime: '100%',
-          memoryUsedKb: 2450,
-          hitRatePercent: 94.2
-        },
-        {
-          name: 'BullMQ Voice Dispatch Workers',
-          status: 'operational',
-          uptime: '100%',
-          activeWorkers: 4,
-          jobsWaiting: 0,
-          jobsProcessing: 3
+          name: 'Redis Cache & Rate Limiter',
+          status: redisStatus,
+          mode: redisActive ? 'redis' : 'bounded_lru_fallback',
+          latencyMs: redisLatencyMs,
+          memoryEntries: this.cache.getMemorySize()
         }
       ],
       system: {
@@ -55,4 +77,3 @@ export class AdminHealthService {
     };
   }
 }
-

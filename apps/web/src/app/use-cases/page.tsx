@@ -39,7 +39,7 @@ export default async function UseCasesPage() {
     'real-estate': 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=600&auto=format&fit=crop',
     'healthcare': 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=600&auto=format&fit=crop',
     'education': 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=600&auto=format&fit=crop',
-    'ecommerce': 'https://images.unsplash.com/photo-1556742049-0a67c5574f73?q=80&w=600&auto=format&fit=crop',
+    'ecommerce': '/images/usecase-ecommerce.svg',
     'automotive': 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=600&auto=format&fit=crop',
     'manufacturing': 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=600&auto=format&fit=crop'
   };

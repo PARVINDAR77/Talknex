@@ -1,8 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { SearchService } from './search.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Search')
+@Public()
 @Controller('search')
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}
@@ -15,4 +17,3 @@ export class SearchController {
     return this.searchService.search(query);
   }
 }
-

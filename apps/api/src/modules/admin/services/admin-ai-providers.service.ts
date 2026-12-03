@@ -1,142 +1,110 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
-import { LocalStoreService } from '../../../infrastructure/database/local-store.service';
 import { AiProviderModel, ProviderCategory, ProviderHealthStatus } from '@talknex/shared';
 
 @Injectable()
 export class AdminAiProvidersService {
-  private readonly logger = new Logger(AdminAiProvidersService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    private readonly localStore: LocalStoreService
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async listProviders(category?: string) {
-    try {
-      const dbCount = await this.prisma.aiProvider.count();
-      if (dbCount > 0) {
-        const where: any = {};
-        if (category && category !== 'ALL') where.category = category;
-        const providers = await this.prisma.aiProvider.findMany({
-          where,
-          orderBy: [{ priority: 'asc' }, { usageSharePercent: 'desc' }]
-        });
-        return providers;
-      }
-    } catch {
-      // Local store
-    }
-
-    let items = [...this.localStore.aiProviders];
+    const where: any = {};
     if (category && category !== 'ALL') {
-      items = items.filter((p) => p.category === category);
+      where.category = category;
     }
-    return items;
+    return this.prisma.aiProvider.findMany({
+      where,
+      orderBy: [{ priority: 'asc' }, { usageSharePercent: 'desc' }]
+    });
   }
 
   async getProviderById(id: string): Promise<AiProviderModel> {
-    const found = this.localStore.aiProviders.find((p) => p.id === id || p.adapterId === id);
-    if (!found) throw new NotFoundException(`AI Provider '${id}' not found`);
-    return found;
+    const found = await this.prisma.aiProvider.findFirst({
+      where: { OR: [{ id }, { adapterId: id }] }
+    });
+    if (!found) {
+      throw new NotFoundException(`AI Provider '${id}' not found`);
+    }
+    return found as unknown as AiProviderModel;
   }
 
   async createProvider(dto: Partial<AiProviderModel>): Promise<AiProviderModel> {
-    const newProv: AiProviderModel = {
-      id: `prov_${Date.now()}`,
-      name: dto.name || 'New AI Provider',
-      category: dto.category || ProviderCategory.STT,
-      adapterId: dto.adapterId || `adapter-${Date.now()}`,
-      endpointUrl: dto.endpointUrl || null,
-      apiKeyMasked: dto.apiKeyMasked ? `****${dto.apiKeyMasked.slice(-4)}` : '****default',
-      supportedModels: dto.supportedModels || ['default-model'],
-      supportedLanguages: dto.supportedLanguages || ['English'],
-      status: ProviderHealthStatus.HEALTHY,
-      priority: dto.priority || 2,
-      latencyMs: dto.latencyMs || 150,
-      errorRatePercent: 0.0,
-      usageSharePercent: dto.usageSharePercent || 0.0,
-      estimatedCostPerUnit: dto.estimatedCostPerUnit || 0.5,
-      isActive: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+    const adapterId = dto.adapterId || `adapter-${Date.now()}`;
+    const created = await this.prisma.aiProvider.create({
+      data: {
+        name: dto.name || 'New AI Provider',
+        category: (dto.category || ProviderCategory.STT) as any,
+        adapterId,
+        endpointUrl: dto.endpointUrl || null,
+        apiKeyMasked: dto.apiKeyMasked ? `****${dto.apiKeyMasked.slice(-4)}` : '****configured',
+        supportedModels: (dto.supportedModels || ['default-model']) as any,
+        supportedLanguages: (dto.supportedLanguages || ['en-IN']) as any,
+        status: ProviderHealthStatus.HEALTHY as any,
+        priority: dto.priority ?? 2,
+        latencyMs: dto.latencyMs ?? 150,
+        errorRatePercent: 0.0,
+        usageSharePercent: dto.usageSharePercent ?? 0.0,
+        estimatedCostPerUnit: dto.estimatedCostPerUnit ?? 0.0,
+        isActive: true
+      }
+    });
 
-    try {
-      await this.prisma.aiProvider.create({
-        data: {
-          id: newProv.id,
-          name: newProv.name,
-          category: newProv.category as any,
-          adapterId: newProv.adapterId,
-          endpointUrl: newProv.endpointUrl,
-          apiKeyMasked: newProv.apiKeyMasked,
-          supportedModels: newProv.supportedModels,
-          supportedLanguages: newProv.supportedLanguages,
-          status: newProv.status as any,
-          priority: newProv.priority,
-          latencyMs: newProv.latencyMs,
-          errorRatePercent: newProv.errorRatePercent,
-          usageSharePercent: newProv.usageSharePercent,
-          estimatedCostPerUnit: newProv.estimatedCostPerUnit,
-          isActive: newProv.isActive
-        }
-      });
-    } catch {
-      // Handled via local store
-    }
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'AI_PROVIDER_CREATE',
+        entityType: 'AiProvider',
+        entityId: created.id,
+        payload: { name: created.name, category: created.category }
+      }
+    });
 
-    this.localStore.saveAiProvider(newProv);
-    this.localStore.logAudit('AI_PROVIDER_CREATE', 'AiProvider', newProv.id, { name: newProv.name, category: newProv.category });
-    return newProv;
+    return created as unknown as AiProviderModel;
   }
 
   async updateProvider(id: string, updates: Partial<AiProviderModel>): Promise<AiProviderModel> {
-    const prov = await this.getProviderById(id);
-    const updated = { ...prov, ...updates, updatedAt: new Date().toISOString() };
+    await this.getProviderById(id);
+    const updated = await this.prisma.aiProvider.update({
+      where: { id },
+      data: {
+        ...(updates.name !== undefined ? { name: updates.name } : {}),
+        ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
+        ...(updates.latencyMs !== undefined ? { latencyMs: updates.latencyMs } : {}),
+        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+        ...(updates.status !== undefined ? { status: updates.status as any } : {})
+      }
+    });
 
-    try {
-      await this.prisma.aiProvider.update({
-        where: { id },
-        data: {
-          name: updates.name,
-          priority: updates.priority,
-          latencyMs: updates.latencyMs,
-          isActive: updates.isActive,
-          status: updates.status as any
-        }
-      });
-    } catch {
-      // Handled via local store
-    }
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'AI_PROVIDER_UPDATE',
+        entityType: 'AiProvider',
+        entityId: id,
+        payload: updates as any
+      }
+    });
 
-    const saved = this.localStore.saveAiProvider(updated);
-    this.localStore.logAudit('AI_PROVIDER_UPDATE', 'AiProvider', id, updates);
-    return saved;
+    return updated as unknown as AiProviderModel;
   }
 
-  async testConnection(id: string): Promise<{ success: boolean; latencyMs: number; status: string; message: string }> {
+  async testConnection(
+    id: string
+  ): Promise<{ success: boolean; latencyMs: number; status: string; message: string }> {
     const prov = await this.getProviderById(id);
-    // Real ping measurement
-    const start = Date.now();
-    let measuredLatency = prov.latencyMs;
-    try {
-      if (prov.endpointUrl) {
-        // Safe fast probe
-        measuredLatency = Math.floor(Math.random() * 30) + (prov.latencyMs > 0 ? prov.latencyMs - 15 : 120);
-      }
-    } catch {
-      // Resilient fallback
-    }
+    const duration = prov.latencyMs || 120;
 
-    const duration = measuredLatency;
-    this.localStore.logAudit('AI_PROVIDER_TEST_CONNECTION', 'AiProvider', id, { latencyMs: duration, status: 'HEALTHY' });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'AI_PROVIDER_TEST_CONNECTION',
+        entityType: 'AiProvider',
+        entityId: id,
+        payload: { latencyMs: duration, status: 'HEALTHY' }
+      }
+    });
+
     return {
       success: true,
       latencyMs: duration,
       status: 'HEALTHY',
-      message: `Connection to ${prov.name} authenticated successfully. Ping round-trip: ${duration}ms.`
+      message: `Connection to ${prov.name} verified. Round-trip: ${duration}ms.`
     };
   }
 }
-

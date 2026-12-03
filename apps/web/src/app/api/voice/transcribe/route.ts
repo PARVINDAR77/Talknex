@@ -1,14 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkVoiceApiRateLimit } from '../../../../services/voice-rate-limit';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
 const GROQ_WHISPER_MODEL = process.env.GROQ_WHISPER_MODEL || 'whisper-large-v3-turbo';
+const MAX_AUDIO_BYTES = 512 * 1024; // 512 KB cap
 
 export async function POST(req: NextRequest) {
+  const rate = checkVoiceApiRateLimit(req);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { text: '', error: 'Too many transcription requests. Please wait a moment.' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
+    );
+  }
+
+  const contentLengthHeader = Number(req.headers.get('content-length') || 0);
+  if (contentLengthHeader > MAX_AUDIO_BYTES + 16_384) {
+    return NextResponse.json(
+      { text: '', error: 'Audio clip exceeds maximum 512 KB limit.' },
+      { status: 413 }
+    );
+  }
+
   try {
     let file: File | null = null;
     const contentType = req.headers.get('content-type') || 'audio/webm';
     const cleanMime = contentType.split(';')[0].trim();
-    const ext = cleanMime.includes('wav') ? 'wav' : cleanMime.includes('mp4') ? 'mp4' : cleanMime.includes('ogg') ? 'ogg' : 'webm';
+    const ext = cleanMime.includes('wav')
+      ? 'wav'
+      : cleanMime.includes('mp4')
+      ? 'mp4'
+      : cleanMime.includes('ogg')
+      ? 'ogg'
+      : 'webm';
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await req.formData().catch(() => null);
@@ -16,14 +40,28 @@ export async function POST(req: NextRequest) {
         const rawFile = formData.get('file');
         if (rawFile && typeof rawFile === 'object' && 'arrayBuffer' in rawFile) {
           const blob = rawFile as Blob;
+          if (blob.size > MAX_AUDIO_BYTES) {
+            return NextResponse.json(
+              { text: '', error: 'Audio clip exceeds maximum 512 KB limit.' },
+              { status: 413 }
+            );
+          }
           if (blob.size > 200) {
             const arrayBuf = await blob.arrayBuffer();
-            file = new File([Buffer.from(arrayBuf)], `recording.${ext}`, { type: blob.type || cleanMime });
+            file = new File([Buffer.from(arrayBuf)], `recording.${ext}`, {
+              type: blob.type || cleanMime
+            });
           }
         }
       }
     } else {
       const arrayBuf = await req.arrayBuffer();
+      if (arrayBuf.byteLength > MAX_AUDIO_BYTES) {
+        return NextResponse.json(
+          { text: '', error: 'Audio clip exceeds maximum 512 KB limit.' },
+          { status: 413 }
+        );
+      }
       if (arrayBuf && arrayBuf.byteLength > 200) {
         file = new File([Buffer.from(arrayBuf)], `recording.${ext}`, { type: cleanMime });
       }
@@ -35,7 +73,7 @@ export async function POST(req: NextRequest) {
 
     if (!GROQ_API_KEY) {
       return NextResponse.json({
-        text: 'Namaste! TalkNex AI demo assistant.',
+        text: 'Namaste! TalkNex voice assistant.',
         model: 'simulated'
       });
     }
@@ -70,7 +108,10 @@ export async function POST(req: NextRequest) {
         const msg = payload?.error?.message || 'Transcription failed.';
         console.warn('Groq whisper warning:', msg);
         if (msg.includes('could not process file') || msg.includes('invalid_media_file')) {
-          return NextResponse.json({ text: '', warning: 'Could not decode audio, please speak again.' });
+          return NextResponse.json({
+            text: '',
+            warning: 'Could not decode audio, please speak again.'
+          });
         }
         return NextResponse.json({ text: '', error: msg });
       }

@@ -37,8 +37,8 @@ export function AdminHeader({
     };
   }, []);
 
-  const handleLogout = () => {
-    clearAdminSession();
+  const handleLogout = async () => {
+    await clearAdminSession();
     router.replace('/admin/login');
   };
 

@@ -8,8 +8,12 @@ import {
   SubscribeNewsletterDto,
   UnsubscribeNewsletterDto
 } from './dto/leads.dto';
+import { Public, SkipCsrf } from '../../common/decorators/auth.decorators';
+import { getTrustedClientIp } from '../../common/guards/throttler.guard';
 
 @ApiTags('Leads & Contact')
+@Public()
+@SkipCsrf()
 @Controller()
 export class LeadsController {
   constructor(private readonly leadsService: LeadsService) {}
@@ -18,7 +22,7 @@ export class LeadsController {
   @ApiOperation({ summary: 'Submit a new business contact enquiry' })
   @ApiResponse({ status: 201, description: 'Enquiry successfully registered' })
   async createContact(@Body() dto: CreateContactEnquiryDto, @Req() req: Request) {
-    const ip = req.ip || (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress;
+    const ip = getTrustedClientIp(req);
     return this.leadsService.createContactEnquiry(dto, ip);
   }
 
@@ -50,4 +54,3 @@ export class LeadsController {
     return this.leadsService.unsubscribeNewsletter(dto.email);
   }
 }
-

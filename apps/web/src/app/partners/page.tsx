@@ -14,14 +14,14 @@ export default function PartnersPage() {
     {
       name: 'Agency Partner',
       badge: 'Marketing Agencies',
-      desc: 'Offer voice qualification to clients as a high-margin service to boost client conversion rates.',
+      desc: 'Offer voice qualification to clients as a scalable service to boost client conversion rates.',
       benefits: ['20% recurring monthly revenue share', 'Client sub-account management', 'Dedicated onboarding support']
     },
     {
       name: 'System Integrator',
       badge: 'CRM & Cloud Consultants',
       desc: 'Implement custom telephony integrations for enterprise clients using Salesforce, HubSpot, and Zoho.',
-      benefits: ['30% enterprise revenue share', 'Direct developer API access & sandbox', 'Co-marketing & client lead referrals']
+      benefits: ['30% enterprise revenue share', 'Direct developer integration access', 'Co-marketing & client lead referrals']
     }
   ];
 

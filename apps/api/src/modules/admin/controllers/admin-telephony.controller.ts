@@ -7,11 +7,12 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { AdminTelephonyService } from '../services/admin-telephony.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { UpdateTelephonyProviderDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - Telephony Providers')
 @Controller('admin/telephony-providers')
@@ -36,7 +37,7 @@ export class AdminTelephonyController {
   @Patch(':id')
   @RequirePermissions('telephony.configure')
   @ApiOperation({ summary: 'Update telephony concurrency limit, channels, or SIP endpoint' })
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Param('id') id: string, @Body() body: UpdateTelephonyProviderDto) {
     return this.telephonyService.updateProvider(id, body);
   }
 
@@ -47,4 +48,3 @@ export class AdminTelephonyController {
     return this.telephonyService.testSipHandshake(id);
   }
 }
-

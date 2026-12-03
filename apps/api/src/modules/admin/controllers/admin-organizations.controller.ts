@@ -9,12 +9,16 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { AdminOrganizationsService } from '../services/admin-organizations.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
-import { OrganizationStatus } from '@talknex/shared';
+import {
+  CreateOrganizationDto,
+  UpdateOrganizationDto,
+  UpdateOrganizationStatusDto
+} from '../dto/admin.dto';
 
 @ApiTags('Admin - Organizations')
 @Controller('admin/organizations')
@@ -50,22 +54,25 @@ export class AdminOrganizationsController {
   @Post()
   @RequirePermissions('organizations.create')
   @ApiOperation({ summary: 'Create a new customer organization' })
-  async create(@Body() body: any) {
+  async create(@Body() body: CreateOrganizationDto) {
     return this.orgsService.createOrganization(body);
   }
 
   @Patch(':id')
   @RequirePermissions('organizations.update')
   @ApiOperation({ summary: 'Update organization details' })
-  async update(@Param('id') id: string, @Body() body: any) {
+  async update(@Param('id') id: string, @Body() body: UpdateOrganizationDto) {
     return this.orgsService.updateOrganization(id, body);
   }
 
   @Patch(':id/status')
   @RequirePermissions('organizations.suspend')
   @ApiOperation({ summary: 'Activate, suspend, or reactivate organization' })
-  async updateStatus(@Param('id') id: string, @Body('status') status: OrganizationStatus) {
-    return this.orgsService.updateStatus(id, status);
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() body: UpdateOrganizationStatusDto
+  ) {
+    return this.orgsService.updateStatus(id, body.status);
   }
 
   @Delete(':id')
@@ -75,4 +82,3 @@ export class AdminOrganizationsController {
     return this.orgsService.deleteOrganization(id);
   }
 }
-

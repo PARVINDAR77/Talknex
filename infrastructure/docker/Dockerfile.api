@@ -7,11 +7,8 @@ COPY tsconfig.base.json ./
 COPY packages/ ./packages/
 COPY apps/api/ ./apps/api/
 
-RUN npm install
-RUN npm run build --workspace=@talknex/shared
-RUN npm run build --workspace=@talknex/contracts
-RUN npm run build --workspace=@talknex/validation
-RUN npm run build --workspace=@talknex/config
+RUN npm ci --ignore-scripts || npm install
+RUN npm run build:packages
 RUN npm run prisma:generate --workspace=@talknex/api
 RUN npm run build --workspace=@talknex/api
 
@@ -28,7 +25,9 @@ COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/apps/api/prisma ./apps/api/prisma
 COPY --from=builder /app/apps/api/package.json ./apps/api/package.json
 
+RUN chown -R node:node /app
+USER node
+
 EXPOSE 4000
 
 CMD ["node", "apps/api/dist/main"]
-

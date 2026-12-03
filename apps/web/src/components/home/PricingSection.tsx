@@ -28,69 +28,91 @@ export function PricingSection({ initialPlans, compact = false }: PricingSection
       id: '1',
       slug: 'starter',
       name: 'Starter',
-      monthlyPriceInr: 1499,
-      yearlyPriceInr: 14390,
-      callMinutesIncluded: 500,
-      voiceAgentsLimit: 1,
+      monthlyPriceInr: 2999,
+      yearlyPriceInr: 28790,
+      callMinutesIncluded: 750,
+      voiceAgentsLimit: 2,
       isPopular: false,
       ctaText: 'Get Started',
-      ctaHref: '/book-demo?plan=starter',
+      ctaHref: '/login?tab=register&plan=starter',
       displayOrder: 1,
       isActive: true,
       tagline: 'Ideal for small businesses starting with voice automation.',
       features: [
-        { id: '1', planId: '1', featureId: 'f1', isIncluded: true, valueText: 'Up to 500 call minutes' },
-        { id: '2', planId: '1', featureId: 'f2', isIncluded: true, valueText: '1 AI Voice Agent' },
-        { id: '3', planId: '1', featureId: 'f3', isIncluded: true, valueText: 'Basic Campaigns' },
-        { id: '4', planId: '1', featureId: 'f4', isIncluded: true, valueText: 'Call Recordings' }
+        { id: '1', planId: '1', featureId: 'f1', isIncluded: true, valueText: 'Up to 750 call minutes' },
+        { id: '2', planId: '1', featureId: 'f2', isIncluded: true, valueText: '2 AI Voice Agents' },
+        { id: '3', planId: '1', featureId: 'f3', isIncluded: true, valueText: 'Inbound & Outbound Campaigns' },
+        { id: '4', planId: '1', featureId: 'f4', isIncluded: true, valueText: 'Call Recordings & Transcripts' }
       ]
     },
     {
       id: '2',
       slug: 'growth',
       name: 'Growth',
-      monthlyPriceInr: 4999,
-      yearlyPriceInr: 47990,
+      monthlyPriceInr: 7999,
+      yearlyPriceInr: 76790,
       callMinutesIncluded: 2500,
       voiceAgentsLimit: 5,
       isPopular: true,
       ctaText: 'Start Free Trial',
-      ctaHref: '/book-demo?plan=growth',
+      ctaHref: '/login?tab=register&plan=growth',
       displayOrder: 2,
       isActive: true,
       tagline: 'Most popular plan for growing businesses scaling outreach.',
       features: [
         { id: '5', planId: '2', featureId: 'f1', isIncluded: true, valueText: 'Up to 2,500 call minutes' },
         { id: '6', planId: '2', featureId: 'f2', isIncluded: true, valueText: '5 AI Voice Agents' },
-        { id: '7', planId: '2', featureId: 'f3', isIncluded: true, valueText: 'Advanced Campaigns' },
-        { id: '8', planId: '2', featureId: 'f4', isIncluded: true, valueText: 'Lead & CRM' },
-        { id: '9', planId: '2', featureId: 'f5', isIncluded: true, valueText: 'Analytics & Reports' }
+        { id: '7', planId: '2', featureId: 'f3', isIncluded: true, valueText: 'Tata SIP & WhatsApp Calling' },
+        { id: '8', planId: '2', featureId: 'f4', isIncluded: true, valueText: 'Lead Scoring & CRM Sync' },
+        { id: '9', planId: '2', featureId: 'f5', isIncluded: true, valueText: 'Knowledge Base Search' }
       ]
     },
     {
       id: '3',
       slug: 'business',
       name: 'Business',
-      monthlyPriceInr: 9999,
-      yearlyPriceInr: 95990,
-      callMinutesIncluded: 10000,
-      voiceAgentsLimit: 10,
+      monthlyPriceInr: 19999,
+      yearlyPriceInr: 191990,
+      callMinutesIncluded: 7500,
+      voiceAgentsLimit: 15,
       isPopular: false,
       ctaText: 'Get Started',
-      ctaHref: '/book-demo?plan=business',
+      ctaHref: '/login?tab=register&plan=business',
       displayOrder: 3,
       isActive: true,
       tagline: 'Comprehensive capabilities for high-volume sales and operations teams.',
       features: [
-        { id: '10', planId: '3', featureId: 'f1', isIncluded: true, valueText: 'Up to 10,000 call minutes' },
-        { id: '11', planId: '3', featureId: 'f2', isIncluded: true, valueText: '10 AI Voice Agents' },
-        { id: '12', planId: '3', featureId: 'f3', isIncluded: true, valueText: 'Team Collaboration' },
-        { id: '13', planId: '3', featureId: 'f4', isIncluded: true, valueText: 'Integrations (CRM, Calendar)' },
+        { id: '10', planId: '3', featureId: 'f1', isIncluded: true, valueText: 'Up to 7,500 call minutes' },
+        { id: '11', planId: '3', featureId: 'f2', isIncluded: true, valueText: '15 AI Voice Agents' },
+        { id: '12', planId: '3', featureId: 'f3', isIncluded: true, valueText: 'Dual-Channel Routing' },
+        { id: '13', planId: '3', featureId: 'f4', isIncluded: true, valueText: 'CRM Webhooks & Calendar Sync' },
         { id: '14', planId: '3', featureId: 'f5', isIncluded: true, valueText: 'Priority Support' }
       ]
     },
     {
       id: '4',
+      slug: 'scale',
+      name: 'Scale',
+      monthlyPriceInr: 49999,
+      yearlyPriceInr: 479990,
+      callMinutesIncluded: 22000,
+      voiceAgentsLimit: 100,
+      isPopular: false,
+      ctaText: 'Get Started',
+      ctaHref: '/login?tab=register&plan=scale',
+      displayOrder: 4,
+      isActive: true,
+      tagline: 'High-concurrency voice operations for national teams.',
+      features: [
+        { id: '15', planId: '4', featureId: 'f1', isIncluded: true, valueText: 'Up to 22,000 call minutes' },
+        { id: '16', planId: '4', featureId: 'f2', isIncluded: true, valueText: 'Unlimited AI Voice Agents' },
+        { id: '17', planId: '4', featureId: 'f3', isIncluded: true, valueText: 'Dedicated Trunk Routing' },
+        { id: '18', planId: '4', featureId: 'f4', isIncluded: true, valueText: 'All 12+ Indian Languages' },
+        { id: '19', planId: '4', featureId: 'f5', isIncluded: true, valueText: 'Dedicated Account Manager' }
+      ]
+    },
+    {
+      id: '5',
       slug: 'enterprise',
       name: 'Enterprise',
       monthlyPriceInr: 0,
@@ -100,15 +122,15 @@ export function PricingSection({ initialPlans, compact = false }: PricingSection
       isPopular: false,
       ctaText: 'Talk to Sales',
       ctaHref: '/contact?subject=Enterprise+Inquiry',
-      displayOrder: 4,
+      displayOrder: 5,
       isActive: true,
       tagline: 'Dedicated infrastructure, custom integrations and guaranteed SLAs.',
       features: [
-        { id: '15', planId: '4', featureId: 'f1', isIncluded: true, valueText: 'High-volume & custom needs' },
-        { id: '16', planId: '4', featureId: 'f2', isIncluded: true, valueText: 'Unlimited Agents' },
-        { id: '17', planId: '4', featureId: 'f3', isIncluded: true, valueText: 'Dedicated Infrastructure' },
-        { id: '18', planId: '4', featureId: 'f4', isIncluded: true, valueText: 'Custom Integrations' },
-        { id: '19', planId: '4', featureId: 'f5', isIncluded: true, valueText: 'SLA & Priority Support' }
+        { id: '20', planId: '5', featureId: 'f1', isIncluded: true, valueText: 'Custom high-volume minutes' },
+        { id: '21', planId: '5', featureId: 'f2', isIncluded: true, valueText: 'Unlimited Agents' },
+        { id: '22', planId: '5', featureId: 'f3', isIncluded: true, valueText: 'Dedicated India Cloud' },
+        { id: '23', planId: '5', featureId: 'f4', isIncluded: true, valueText: 'Custom Integrations' },
+        { id: '24', planId: '5', featureId: 'f5', isIncluded: true, valueText: '24/7 SLA & Priority Support' }
       ]
     }
   ];
@@ -161,8 +183,8 @@ export function PricingSection({ initialPlans, compact = false }: PricingSection
         </div>
       </div>
 
-      {/* 4-Column Horizontal Grid Strictly Matching the Approved Design */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch">
+      {/* 5-Tier Responsive Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-stretch">
         {plans.map((p) => {
           const isGrowth = !!p.isPopular;
           const monthlyPrice = Number(p.monthlyPriceInr) || 0;

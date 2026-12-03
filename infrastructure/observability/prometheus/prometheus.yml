@@ -1,0 +1,77 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  scrape_timeout: 10s
+  external_labels:
+    environment: production
+    region: ap-south-1
+    platform: talknex
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost:9090
+
+  - job_name: talknex-api
+    metrics_path: /api/v1/health/metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - api:4000
+        labels:
+          service: api
+          plane: control
+
+  - job_name: talknex-voice-engine
+    metrics_path: /metrics
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - voice-engine:8081
+        labels:
+          service: voice-engine
+          plane: media-ai
+
+  - job_name: livekit
+    metrics_path: /metrics
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - livekit:6789
+        labels:
+          service: livekit
+          plane: media-sfu
+
+  - job_name: livekit-sip
+    metrics_path: /metrics
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+          - livekit-sip:6790
+        labels:
+          service: livekit-sip
+          plane: telephony-bridge
+
+  - job_name: redis-exporter
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - redis-exporter:9121
+        labels:
+          service: redis
+          plane: state
+
+  - job_name: postgres-exporter
+    metrics_path: /metrics
+    scrape_interval: 15s
+    static_configs:
+      - targets:
+          - postgres-exporter:9187
+        labels:
+          service: postgres
+          plane: database

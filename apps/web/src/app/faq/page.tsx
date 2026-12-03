@@ -43,7 +43,7 @@ export default function FaqPage() {
       category: 'architecture',
       question: 'What is the end-to-end voice latency of a TalkNex agent?',
       answer:
-        'TalkNex delivers sub-450ms end-to-end latency across Indian telecommunications networks. Our streaming pipeline processes audio in continuous acoustic phoneme chunks: edge speech-to-text converts speech in ~120ms, low-latency reasoning engines query vectorized RAG in ~150ms, and streaming neural text-to-speech begins playing audio back to the caller before the full sentence is finished generating.'
+        'TalkNex delivers sub-450ms end-to-end latency across Indian telecommunications networks. Our streaming pipeline processes audio in continuous speech segments: instant voice recognition converts speech in ~120ms, our knowledge engine retrieves your exact business answers in ~150ms, and natural voice synthesis begins playing audio back to the caller before the full sentence is finished.'
     },
     {
       category: 'languages',
@@ -85,7 +85,7 @@ export default function FaqPage() {
       category: 'security',
       question: 'How does TalkNex protect customer audio recordings and confidential transcripts?',
       answer:
-        'All audio streams, call recordings, and transcripts are encrypted in transit using TLS 1.3 and at rest using AES-256 encryption. We adhere strictly to the Digital Personal Data Protection (DPDP) Act of India, hosting data within Indian cloud availability zones and providing automated data redaction tools for PII and payment data.'
+        'All audio streams, call recordings, and transcripts are encrypted in transit and at rest. We adhere strictly to the Digital Personal Data Protection (DPDP) Act of India, hosting data within Indian cloud availability zones and providing automated redaction tools for sensitive personal and payment details.'
     },
     {
       category: 'security',

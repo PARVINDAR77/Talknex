@@ -1,8 +1,10 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery, ApiParam } from '@nestjs/swagger';
 import { BlogService } from './blog.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Blog & Resources')
+@Public()
 @Controller('blog')
 export class BlogController {
   constructor(private readonly blogService: BlogService) {}
@@ -46,4 +48,3 @@ export class BlogController {
     return this.blogService.getPostBySlug(slug);
   }
 }
-

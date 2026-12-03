@@ -17,7 +17,16 @@ import {
   TransactionStatus,
   CallStatus,
   AdminRoleType,
-  UserRole
+  UserRole,
+  AuthProvider,
+  VoiceChannel,
+  CampaignStatus,
+  CampaignLeadStatus,
+  KnowledgeSourceType,
+  KnowledgeDocStatus,
+  LeadTemperature,
+  LedgerEntryType,
+  WebhookDeliveryStatus
 } from './enums';
 
 export interface WebsitePageModel {
@@ -38,7 +47,7 @@ export interface PageSectionModel {
   sectionKey: string;
   heading: string;
   subheading?: string | null;
-  content: Record<string, any>;
+  content: Record<string, unknown>;
   orderIndex: number;
   isActive: boolean;
 }
@@ -215,7 +224,7 @@ export interface WebsiteSettingModel {
 }
 
 // ==========================================
-// TALKNEX SUPER ADMIN PLATFORM MODELS
+// TALKNEX MULTI-TENANT & SUPER ADMIN MODELS
 // ==========================================
 
 export interface UserModel {
@@ -223,7 +232,9 @@ export interface UserModel {
   email: string;
   name: string;
   role: UserRole | string;
-  adminRole?: AdminRoleType | string;
+  adminRole?: AdminRoleType | string | null;
+  authProvider?: AuthProvider | string;
+  isActive?: boolean;
   createdAt: Date | string;
   updatedAt: Date | string;
   status?: 'ACTIVE' | 'INACTIVE' | 'LOCKED';
@@ -240,6 +251,8 @@ export interface OrganizationModel {
   status: OrganizationStatus;
   planId?: string | null;
   planName?: string;
+  walletBalancePaise?: string;
+  reservedPaise?: string;
   walletBalanceInr: number;
   usersCount?: number;
   calls30d?: number;
@@ -312,6 +325,7 @@ export interface TransactionModel {
   organizationId: string;
   organizationName?: string;
   referenceId: string;
+  amountPaise?: string;
   amountInr: number;
   type: TransactionType;
   status: TransactionStatus;
@@ -329,7 +343,7 @@ export interface AuditLogModel {
   actorId?: string | null;
   actorName?: string | null;
   actorEmail?: string | null;
-  payload?: any;
+  payload?: unknown;
   createdAt: Date | string;
 }
 
@@ -406,4 +420,225 @@ export interface OverviewDashboardData {
   }>;
 }
 
+// ==========================================
+// TALKNEX VOICE AI, RAG & TELEPHONY MODELS
+// ==========================================
 
+export interface VoiceAgentModel {
+  id: string;
+  organizationId: string;
+  name: string;
+  industry: string;
+  languagePrimary: string;
+  supportedLanguages: string[];
+  systemPrompt: string;
+  greetingMessage: string;
+  sttProvider: string;
+  llmProvider: string;
+  ttsProvider: string;
+  voiceId: string;
+  creditMultiplierBps: number;
+  allowWhatsAppTransfer: boolean;
+  transferPhoneNumber?: string | null;
+  isActive: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface KnowledgeDocumentModel {
+  id: string;
+  organizationId: string;
+  agentId?: string | null;
+  title: string;
+  sourceType: KnowledgeSourceType;
+  sourceUrl?: string | null;
+  storageKey?: string | null;
+  status: KnowledgeDocStatus;
+  chunkCount: number;
+  errorMessage?: string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface SipTrunkPoolModel {
+  id: string;
+  name: string;
+  providerType: TelephonyProviderType;
+  livekitTrunkId?: string | null;
+  sipHost: string;
+  sipPort: number;
+  callerIdPrefix: string;
+  phoneNumbers: string[];
+  maxChannels: number;
+  priority: number;
+  isActive: boolean;
+  organizationId?: string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface WhatsAppChannelConfigModel {
+  id: string;
+  organizationId: string;
+  wabaId: string;
+  phoneNumberId: string;
+  displayPhoneNumber: string;
+  callPermissionTemplateName?: string | null;
+  missedCallTemplateName?: string | null;
+  callingEnabled: boolean;
+  livekitSipTrunkId?: string | null;
+  isActive: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface CampaignModel {
+  id: string;
+  organizationId: string;
+  agentId: string;
+  agentName?: string;
+  name: string;
+  channel: VoiceChannel;
+  enableWhatsAppFallback: boolean;
+  status: CampaignStatus;
+  traiWindowStartIst: string;
+  traiWindowEndIst: string;
+  maxConcurrency: number;
+  maxRetries: number;
+  totalLeads: number;
+  completedLeads: number;
+  scheduledAt?: Date | string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface CampaignLeadModel {
+  id: string;
+  organizationId: string;
+  campaignId: string;
+  name: string;
+  phoneNumber: string;
+  email?: string | null;
+  customFields?: Record<string, unknown> | null;
+  dndChecked: boolean;
+  isDndBlocked: boolean;
+  optedOut: boolean;
+  status: CampaignLeadStatus;
+  attempts: number;
+  lastAttemptAt?: Date | string | null;
+  nextRetryAt?: Date | string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface CallTranscriptTurnModel {
+  id: string;
+  callRecordId: string;
+  organizationId: string;
+  turnIndex: number;
+  speaker: 'USER' | 'AGENT' | 'SYSTEM' | string;
+  text: string;
+  language?: string | null;
+  vadMs?: number | null;
+  sttMs?: number | null;
+  ragMs?: number | null;
+  llmTtftMs?: number | null;
+  ttsTtfbMs?: number | null;
+  createdAt: Date | string;
+}
+
+export interface LeadQualificationModel {
+  id: string;
+  organizationId: string;
+  callRecordId: string;
+  campaignLeadId?: string | null;
+  temperature: LeadTemperature;
+  score: number;
+  budget?: string | null;
+  authority?: string | null;
+  need?: string | null;
+  timeline?: string | null;
+  languageDetected?: string | null;
+  summary: string;
+  nextAction: string;
+  extractedData: Record<string, unknown>;
+  crmSyncStatus: string;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface CallRecordModel {
+  id: string;
+  organizationId: string;
+  agentId?: string | null;
+  campaignId?: string | null;
+  campaignLeadId?: string | null;
+  livekitRoomName?: string | null;
+  callerNumber: string;
+  agentName: string;
+  direction: string;
+  channel: VoiceChannel;
+  durationSeconds: number;
+  status: CallStatus;
+  sttProvider?: string | null;
+  ttsProvider?: string | null;
+  llmProvider?: string | null;
+  recordingS3Key?: string | null;
+  recordingUrl?: string | null;
+  amdResult?: string | null;
+  endedReason?: string | null;
+  latencyP50Ms?: number | null;
+  costPaise: string;
+  billedPaise: string;
+  costInr: number;
+  billedInr: number;
+  startedAt?: Date | string | null;
+  endedAt?: Date | string | null;
+  createdAt: Date | string;
+  turns?: CallTranscriptTurnModel[];
+  qualification?: LeadQualificationModel | null;
+}
+
+export interface WalletLedgerEntryModel {
+  id: string;
+  organizationId: string;
+  journalGroupId: string;
+  accountCode: string;
+  idempotencyKey: string;
+  entryType: LedgerEntryType;
+  deltaPaise: string;
+  balanceAfterPaise: string;
+  deltaInr: number;
+  balanceAfterInr: number;
+  callRecordId?: string | null;
+  transactionId?: string | null;
+  multiplierBps: number;
+  description: string;
+  createdAt: Date | string;
+}
+
+export interface WebhookEndpointModel {
+  id: string;
+  organizationId: string;
+  name: string;
+  url: string;
+  events: string[];
+  isActive: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface WebhookDeliveryModel {
+  id: string;
+  organizationId: string;
+  endpointId: string;
+  eventType: string;
+  payload: Record<string, unknown>;
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  lastHttpStatus?: number | null;
+  lastError?: string | null;
+  nextRetryAt?: Date | string | null;
+  deliveredAt?: Date | string | null;
+  createdAt: Date | string;
+}

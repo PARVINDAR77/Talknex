@@ -1,29 +1,26 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { TransformInterceptor } from '../src/common/interceptors/transform.interceptor';
-import { AllExceptionsFilter } from '../src/common/filters/http-exception.filter';
+import { PrismaService } from '../src/infrastructure/database/prisma.service';
+import { configureApp } from '../src/common/app-config';
+import { InMemoryPrismaService } from './helpers/in-memory-prisma';
 
 describe('TalkNex API Integration Test Suite', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
+    process.env.NODE_ENV = 'test';
+    process.env.RATE_LIMIT_MAX = '500';
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule]
-    }).compile();
+    })
+      .overrideProvider(PrismaService)
+      .useValue(new InMemoryPrismaService())
+      .compile();
 
-    app = moduleFixture.createNestApplication();
-    app.setGlobalPrefix('api/v1');
-    app.useGlobalPipes(
-      new ValidationPipe({
-        whitelist: true,
-        transform: true
-      })
-    );
-    app.useGlobalFilters(new AllExceptionsFilter());
-    app.useGlobalInterceptors(new TransformInterceptor());
-
+    app = moduleFixture.createNestApplication({ rawBody: true });
+    configureApp(app);
     await app.init();
   });
 
@@ -49,6 +46,7 @@ describe('TalkNex API Integration Test Suite', () => {
         .expect((res) => {
           expect(res.body.success).toBe(true);
           expect(res.body.data.status).toBe('ready');
+          expect(res.body.data.database).toBe('connected');
         });
     });
   });
@@ -78,18 +76,25 @@ describe('TalkNex API Integration Test Suite', () => {
     });
   });
 
-  describe('Pricing APIs', () => {
-    it('/api/v1/pricing/plans (GET) returns all 4 active plans', () => {
+  describe('Pricing APIs (5-Tier Structure)', () => {
+    it('/api/v1/pricing/plans (GET) returns all 5 active plans', () => {
       return request(app.getHttpServer())
         .get('/api/v1/pricing/plans')
         .expect(200)
         .expect((res) => {
           expect(res.body.success).toBe(true);
-          expect(res.body.data.length).toBeGreaterThanOrEqual(4);
+          expect(res.body.data.length).toBe(5);
           const starter = res.body.data.find((p: any) => p.slug === 'starter');
-          expect(starter.monthlyPriceInr).toBe(1499);
+          expect(starter.monthlyPriceInr).toBe(2999);
           const growth = res.body.data.find((p: any) => p.slug === 'growth');
+          expect(growth.monthlyPriceInr).toBe(7999);
           expect(growth.isPopular).toBe(true);
+          const business = res.body.data.find((p: any) => p.slug === 'business');
+          expect(business.monthlyPriceInr).toBe(19999);
+          const scale = res.body.data.find((p: any) => p.slug === 'scale');
+          expect(scale.monthlyPriceInr).toBe(49999);
+          const enterprise = res.body.data.find((p: any) => p.slug === 'enterprise');
+          expect(enterprise.monthlyPriceInr).toBe(0);
         });
     });
 
@@ -101,6 +106,7 @@ describe('TalkNex API Integration Test Suite', () => {
           expect(res.body.success).toBe(true);
           expect(res.body.data).toHaveProperty('plans');
           expect(res.body.data).toHaveProperty('categories');
+          expect(res.body.data.plans.length).toBe(5);
         });
     });
   });

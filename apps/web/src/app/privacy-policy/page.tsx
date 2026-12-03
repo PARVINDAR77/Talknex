@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">3. Data Security & Storage</h2>
             <p>
-              All customer database records and voice transcripts are encrypted in transit via TLS 1.3 and encrypted at rest using industry-standard AES-256 protocols.
+              All customer records and voice transcripts are protected both in transit and at rest using modern industry-standard encryption and strict access controls.
             </p>
 
             <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">4. Contact Our Data Protection Officer</h2>

@@ -1,8 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
 import { FaqService } from './faq.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Frequently Asked Questions')
+@Public()
 @Controller('faqs')
 export class FaqController {
   constructor(private readonly faqService: FaqService) {}
@@ -15,4 +17,3 @@ export class FaqController {
     return this.faqService.getAll(category);
   }
 }
-

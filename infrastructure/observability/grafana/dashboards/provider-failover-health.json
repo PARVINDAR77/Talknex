@@ -1,0 +1,145 @@
+{
+  "uid": "talknex-provider-health",
+  "title": "TalkNex — AI Provider Circuit Breakers & Failover Health",
+  "tags": ["talknex", "providers", "circuit-breaker", "resilience"],
+  "timezone": "Asia/Kolkata",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "editable": false,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Open Circuit Breakers",
+      "gridPos": { "h": 4, "w": 8, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(talknex_provider_circuit_breaker_state == 2) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total Failovers (Last 1h)",
+      "gridPos": { "h": 4, "w": 8, "x": 8, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(talknex_provider_failovers_total[1h])) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Webhook DLQ Pending",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(talknex_webhook_dlq_pending) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 25 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Circuit Breaker State by Provider (0=CLOSED, 1=HALF_OPEN, 2=OPEN)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "talknex_provider_circuit_breaker_state",
+          "legendFormat": "{{adapter}}/{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "min": 0, "max": 2 }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Provider Failovers per Minute (STT / LLM / TTS)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (category, from_provider, to_provider) (rate(talknex_provider_failovers_total[5m])) * 60",
+          "legendFormat": "{{category}}: {{from_provider}} -> {{to_provider}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Provider Request Latency P95 by Adapter",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, role, provider) (rate(talknex_provider_request_latency_ms_bucket[5m])))",
+          "legendFormat": "{{role}}/{{provider}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ms" }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Provider Error Rate by Adapter",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (error_type, provider) (rate(talknex_provider_errors_total[5m])) * 60",
+          "legendFormat": "{{provider}} ({{error_type}}) errors/min"
+        }
+      ]
+    }
+  ]
+}

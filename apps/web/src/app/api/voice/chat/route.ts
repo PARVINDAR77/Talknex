@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkVoiceApiRateLimit } from '../../../../services/voice-rate-limit';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
-// High-speed conversational voice model available on Groq
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const MAX_MESSAGES = 10;
+const MAX_CHARS_PER_MESSAGE = 1000;
+const MAX_CHAT_BODY_BYTES = 32_768;
 
 const SYSTEM_PROMPT = `You are the friendly, professional, and highly capable Enterprise Voice Representative for TalkNex (developed by Emperor Smart Solutions Pvt Ltd).
 You are speaking live on a phone call with a prospective client, business owner, or candidate.
@@ -40,23 +43,24 @@ CONVERSATIONAL INTELLIGENCE & SHORT-TERM MEMORY:
 
 VERIFIED TALKNEX WEBSITE DATA & KNOWLEDGE BASE:
 1. Core Pricing Plans:
-   - Starter Plan: ₹1,499/month (500 call minutes, 1 voice agent, basic campaigns, call recording).
-   - Growth Plan (Most Popular): ₹4,999/month (2,500 call minutes, 5 voice agents, CRM & Lead sync, analytics).
-   - Business Plan: ₹9,999/month (10,000 call minutes, 10 voice agents, calendar & CRM integrations, priority support).
-   - Enterprise Plan: Custom volume pricing with dedicated SIP trunks, unlimited minutes, custom voice cloning, and 24/7 SLA.
+   - Starter Plan: ₹2,999/month (750 call minutes, 2 voice agents, inbound and outbound campaigns, call recording).
+   - Growth Plan (Most Popular): ₹7,999/month (2,500 call minutes, 5 voice agents, Tata SIP and WhatsApp calling, CRM sync).
+   - Business Plan: ₹19,999/month (7,500 call minutes, 15 voice agents, dual-channel routing, live inbox, priority support).
+   - Scale Plan: ₹49,999/month (22,000 call minutes, unlimited voice agents, dedicated trunk routing).
+   - Enterprise Plan: Custom volume pricing with dedicated SIP trunks, unlimited minutes, and 24/7 SLA.
 2. Business ROI & Benefits:
-   - 70% cost reduction compared to human telecallers.
-   - 24/7 zero-wait availability, zero employee turnover, zero hiring or training costs.
-   - Handle 10,000+ concurrent calls simultaneously without queue delays.
+   - Up to 70% cost reduction compared to manual telecalling teams.
+   - 24/7 zero-wait availability, zero hiring or training bottlenecks.
+   - Handle high concurrent calls simultaneously without queue delays.
 3. Telephony & Latency:
-   - Ultra-fast sub-400ms conversational turn-taking latency.
-   - Full barge-in: If the customer interrupts while AI speaks, AI stops within 100ms and listens.
-   - Direct SIP Trunking with Tata Tele Business Services, Airtel, and Exotel.
+   - Ultra-fast sub-500ms conversational turn-taking latency.
+   - Full barge-in: If the caller interrupts while AI speaks, AI stops naturally and listens.
+   - Direct SIP Trunking with Tata Tele Business Services, Airtel, and Exotel, plus Meta WhatsApp Business Calling.
 4. Regulatory & TRAI 140 Compliance:
    - 100% compliant with TRAI TCCCPR guidelines using official 140-series commercial headers.
    - Real-time NDNC DND registry scrubbing.
-   - Compliant with lawful Indian telemarketing windows (9 AM to 9 PM).
-   - DPDP Act 2023 certified with 256-bit TLS 1.3 encryption.
+   - Compliant with lawful Indian telemarketing windows (9 AM to 9 PM IST).
+   - DPDP Act 2023 aligned with India data residency.
 5. CRM & Messaging Integrations:
    - Bi-directional sync with HubSpot, Salesforce, Zoho CRM, LeadSquared, and Google Sheets.
    - Meta WhatsApp Business API integration: dispatches call summaries, payment links, and PDFs immediately after call.
@@ -196,12 +200,12 @@ function getTalkNexFallbackResponse(userText: string): string {
     lower.includes('bhav')
   ) {
     if (lang === 'gujarati') {
-      return 'ટોકનેક્સના પ્લાન્સ દર મહિને ₹1,499 થી શરૂ થાય છે જેમાં 500 કૉલિંગ મિનિટ્સ મળે છે. અમારો સૌથી પોપ્યુલર ગ્રોથ પ્લાન ₹4,999 નો છે જેમાં 2,500 મિનિટ્સ અને CRM ઇન્ટિગ્રેશન ઉપલબ્ધ છે.';
+      return 'ટોકનેક્સના પ્લાન્સ દર મહિને ₹2,999 થી શરૂ થાય છે જેમાં 750 કૉલિંગ મિનિટ્સ મળે છે. અમારો સૌથી પોપ્યુલર ગ્રોથ પ્લાન ₹7,999 નો છે જેમાં 2,500 મિનિટ્સ અને WhatsApp તથા CRM ઇન્ટિગ્રેશન ઉપલબ્ધ છે.';
     }
     if (lang === 'hindi') {
-      return 'TalkNex ke plans ₹1,499 per month se shuru hote hain jisme 500 calling minutes milti hain. Sabse popular Growth plan ₹4,999 ka hai jisme 2,500 minutes aur CRM integration milta hai. Aapko kaunsa plan suit karega?';
+      return 'TalkNex ke plans ₹2,999 per month se shuru hote hain jisme 750 calling minutes milti hain. Sabse popular Growth plan ₹7,999 ka hai jisme 2,500 minutes aur WhatsApp va CRM integration milta hai. Aapko kaunsa plan suit karega?';
     }
-    return 'TalkNex plans start at ₹1,499 per month for 500 minutes. Our most popular Growth plan is ₹4,999 per month, which includes 2,500 minutes, 5 voice personas, and full CRM integration. Would you like details on Starter or Growth?';
+    return 'TalkNex plans start at ₹2,999 per month for 750 minutes. Our most popular Growth plan is ₹7,999 per month with 2,500 minutes, 5 voice agents, WhatsApp calling, and CRM sync, alongside Business at ₹19,999 and Scale at ₹49,999.';
   }
 
   // 5. Demo / Trial query
@@ -252,8 +256,36 @@ function getTalkNexFallbackResponse(userText: string): string {
 }
 
 export async function POST(req: NextRequest) {
+  const rate = checkVoiceApiRateLimit(req);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please slow down.' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
+    );
+  }
+
+  const contentLengthHeader = Number(req.headers.get('content-length') || 0);
+  if (contentLengthHeader > MAX_CHAT_BODY_BYTES) {
+    return NextResponse.json(
+      { error: 'Request payload exceeds maximum 32 KB limit.' },
+      { status: 413 }
+    );
+  }
+
   try {
-    const body = await req.json().catch(() => ({}));
+    const rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_CHAT_BODY_BYTES) {
+      return NextResponse.json(
+        { error: 'Request payload exceeds maximum 32 KB limit.' },
+        { status: 413 }
+      );
+    }
+    let body: { messages?: Array<{ role?: string; content?: string }> } = {};
+    try {
+      body = rawBody ? (JSON.parse(rawBody) as { messages?: Array<{ role?: string; content?: string }> }) : {};
+    } catch {
+      body = {};
+    }
     const messages = body.messages || [];
 
     if (!Array.isArray(messages) || messages.length === 0) {
@@ -261,6 +293,22 @@ export async function POST(req: NextRequest) {
         { error: 'Messages array is required' },
         { status: 400 }
       );
+    }
+
+    if (messages.length > MAX_MESSAGES) {
+      return NextResponse.json(
+        { error: `Maximum ${MAX_MESSAGES} messages allowed per request` },
+        { status: 413 }
+      );
+    }
+
+    for (const msg of messages) {
+      if (typeof msg?.content === 'string' && msg.content.length > MAX_CHARS_PER_MESSAGE) {
+        return NextResponse.json(
+          { error: `Each message must be at most ${MAX_CHARS_PER_MESSAGE} characters` },
+          { status: 413 }
+        );
+      }
     }
 
     const lastUserMessage = [...messages].reverse().find((m) => m.role === 'user')?.content || '';
@@ -273,9 +321,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const sanitizedMessages = messages.slice(-10).map((m: { role?: string; content?: string }) => ({
+    const sanitizedMessages = messages.slice(-MAX_MESSAGES).map((m: { role?: string; content?: string }) => ({
       role: m.role === 'assistant' ? 'assistant' : 'user',
-      content: String(m.content || '').slice(0, 2000)
+      content: String(m.content || '').slice(0, MAX_CHARS_PER_MESSAGE)
     }));
 
     if (!GROQ_API_KEY) {

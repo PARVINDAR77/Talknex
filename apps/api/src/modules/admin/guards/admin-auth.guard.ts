@@ -2,56 +2,109 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  UnauthorizedException
+  UnauthorizedException,
+  ForbiddenException
 } from '@nestjs/common';
 import { Request } from 'express';
+import { AdminRoleType, UserRole } from '@talknex/shared';
+import { AuthenticatedUser } from '../../../common/decorators/auth.decorators';
 
 export interface AdminUserSession {
   id: string;
   email: string;
   name: string;
   role: string;
-  adminRole: string;
+  adminRole: AdminRoleType;
   permissions: string[];
 }
+
+export const ADMIN_ROLE_PERMISSIONS: Record<AdminRoleType, string[]> = {
+  [AdminRoleType.SUPER_ADMIN]: ['*'],
+  [AdminRoleType.PLATFORM_ADMIN]: [
+    'overview.*',
+    'organizations.*',
+    'users.*',
+    'leads.*',
+    'pricing.*',
+    'cms.*',
+    'providers.*',
+    'telephony.*',
+    'audit.*',
+    'system.*',
+    'settings.*'
+  ],
+  [AdminRoleType.FINANCE_ADMIN]: [
+    'overview.read',
+    'billing.*',
+    'pricing.read',
+    'organizations.read',
+    'audit.read'
+  ],
+  [AdminRoleType.TECHNICAL_ADMIN]: [
+    'overview.read',
+    'providers.*',
+    'telephony.*',
+    'system.*',
+    'audit.read'
+  ],
+  [AdminRoleType.SUPPORT_ADMIN]: [
+    'overview.read',
+    'organizations.read',
+    'users.read',
+    'leads.*',
+    'audit.read'
+  ],
+  [AdminRoleType.CONTENT_ADMIN]: ['overview.read', 'cms.*'],
+  [AdminRoleType.COMPLIANCE_ADMIN]: [
+    'overview.read',
+    'audit.read',
+    'leads.read',
+    'organizations.read'
+  ],
+  [AdminRoleType.READONLY_AUDITOR]: [
+    'overview.read',
+    'organizations.read',
+    'users.read',
+    'billing.read',
+    'pricing.read',
+    'providers.read',
+    'telephony.read',
+    'leads.read',
+    'cms.read',
+    'audit.read',
+    'system.read',
+    'settings.read'
+  ]
+};
 
 @Injectable()
 export class AdminAuthGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<Request>();
-    const authHeader = request.headers['authorization'];
-    const adminApiKey = request.headers['x-admin-key'] as string;
+    const user = (request as any).user as AuthenticatedUser | undefined;
 
-    // Default Super Admin Session for operations
-    const defaultSuperAdmin: AdminUserSession = {
-      id: 'user_super_admin',
-      email: 'admin@talknex.com',
-      name: 'Admin',
-      role: 'SUPER_ADMIN',
-      adminRole: 'SUPER_ADMIN',
-      permissions: ['*'] // Full wildcard access
-    };
-
-    // If an authorization token or API key is passed, or running locally
-    if (adminApiKey) {
-      if (adminApiKey === (process.env.ADMIN_API_KEY || 'talknex_super_admin_secret_2026')) {
-        (request as any).adminUser = defaultSuperAdmin;
-        return true;
-      }
+    if (!user?.id) {
+      throw new UnauthorizedException('Admin authentication required');
     }
 
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.substring(7);
-      // Validate token structure or standard admin token
-      if (token === 'admin_token' || token.length > 10) {
-        (request as any).adminUser = defaultSuperAdmin;
-        return true;
-      }
+    if (user.role !== UserRole.SUPER_ADMIN && user.role !== UserRole.ADMIN) {
+      throw new ForbiddenException('Administrative role required');
     }
 
-    // Allow default authorized super admin in development/production with fallback
-    (request as any).adminUser = defaultSuperAdmin;
+    const adminRole = user.adminRole as AdminRoleType | null;
+    if (!adminRole || !ADMIN_ROLE_PERMISSIONS[adminRole]) {
+      throw new ForbiddenException('Valid administrative role assignment required');
+    }
+
+    (request as any).adminUser = {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      adminRole,
+      permissions: ADMIN_ROLE_PERMISSIONS[adminRole]
+    } satisfies AdminUserSession;
+
     return true;
   }
 }
-

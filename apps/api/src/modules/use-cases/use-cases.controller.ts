@@ -1,8 +1,10 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { UseCasesService } from './use-cases.service';
+import { Public } from '../../common/decorators/auth.decorators';
 
 @ApiTags('Industry Use Cases')
+@Public()
 @Controller('use-cases')
 export class UseCasesController {
   constructor(private readonly useCasesService: UseCasesService) {}
@@ -22,4 +24,3 @@ export class UseCasesController {
     return this.useCasesService.getBySlug(slug);
   }
 }
-

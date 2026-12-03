@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Environment-driven configuration for the TalkNex Voice Engine."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    port: int = Field(default=8081, alias="PORT")
+    log_level: str = Field(default="info", alias="LOG_LEVEL")
+    voice_sandbox_mode: bool = Field(default=True, alias="VOICE_SANDBOX_MODE")
+
+    # PostgreSQL 17 + pgvector & Redis 7
+    database_url: str = Field(
+        default="postgresql://talknex_user:talknex_dev_secret@localhost:5432/talknex_db",
+        alias="DATABASE_URL",
+    )
+    redis_url: str = Field(default="redis://localhost:6379/0", alias="REDIS_URL")
+
+    # LiveKit Server v1.13.11 + LiveKit SIP v1.25
+    livekit_url: str = Field(default="ws://localhost:7880", alias="LIVEKIT_URL")
+    livekit_api_key: str = Field(default="talknex_lk_dev_key", alias="LIVEKIT_API_KEY")
+    livekit_api_secret: str = Field(
+        default="change_me_livekit_secret_min_32_chars", alias="LIVEKIT_API_SECRET"
+    )
+
+    # NestJS Control Plane Internal Hooks
+    internal_api_url: str = Field(default="http://localhost:4000", alias="INTERNAL_API_URL")
+    internal_service_secret: str = Field(
+        default="change_me_internal_service_secret_min_32_chars",
+        alias="INTERNAL_SERVICE_SECRET",
+    )
+
+    # Default Pluggable Provider IDs
+    stt_provider: str = Field(default="sarvam", alias="STT_PROVIDER")
+    llm_provider: str = Field(default="gemini_flash", alias="LLM_PROVIDER")
+    tts_provider: str = Field(default="azure_neural", alias="TTS_PROVIDER")
+
+    # Provider API Keys
+    sarvam_api_key: str = Field(default="", alias="SARVAM_API_KEY")
+    deepgram_api_key: str = Field(default="", alias="DEEPGRAM_API_KEY")
+    groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
+    gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
+    openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")
+    azure_speech_key: str = Field(default="", alias="AZURE_SPEECH_KEY")
+    azure_speech_region: str = Field(default="centralindia", alias="AZURE_SPEECH_REGION")
+    cartesia_api_key: str = Field(default="", alias="CARTESIA_API_KEY")
+    elevenlabs_api_key: str = Field(default="", alias="ELEVENLABS_API_KEY")
+
+    # RAG & Circuit Breaker tuning
+    rag_top_k: int = Field(default=4, alias="RAG_TOP_K")
+    rag_candidate_limit: int = Field(default=10, alias="RAG_CANDIDATE_LIMIT")
+    rag_hotfacts_ttl_s: int = Field(default=300, alias="RAG_HOTFACTS_TTL_S")
+    circuit_breaker_failure_threshold: int = Field(
+        default=3, alias="CIRCUIT_BREAKER_FAILURE_THRESHOLD"
+    )
+    circuit_breaker_recovery_timeout_s: float = Field(
+        default=30.0, alias="CIRCUIT_BREAKER_RECOVERY_TIMEOUT_S"
+    )
+    vad_min_silence_ms: int = Field(default=90, alias="VAD_MIN_SILENCE_MS")
+
+    @property
+    def asyncpg_dsn(self) -> str:
+        """Return a PostgreSQL DSN stripped of Prisma-only query parameters like ?schema=public."""
+        parsed = urlparse(self.database_url)
+        filtered_params = [
+            (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True) if k != "schema"
+        ]
+        return urlunparse(parsed._replace(query=urlencode(filtered_params)))
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()

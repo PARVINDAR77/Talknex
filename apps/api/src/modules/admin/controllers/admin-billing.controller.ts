@@ -5,13 +5,44 @@ import {
   Param,
   Query,
   Body,
-  UseGuards
+  UseGuards,
+  Req
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsString,
+  Length,
+  Matches
+} from 'class-validator';
+import { Request } from 'express';
 import { AdminBillingService } from '../services/admin-billing.service';
-import { AdminAuthGuard } from '../guards/admin-auth.guard';
+import { AdminAuthGuard, AdminUserSession } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { LedgerEntryType } from '@talknex/shared';
+
+export class AdminWalletAdjustmentRequestDto {
+  @IsString()
+  @IsNotEmpty()
+  organizationId: string;
+
+  @IsString()
+  @Matches(/^-?\d+$/, { message: 'deltaPaise must be a signed integer string' })
+  deltaPaise: string;
+
+  @IsEnum(LedgerEntryType)
+  entryType: LedgerEntryType;
+
+  @IsString()
+  @Length(8, 128)
+  idempotencyKey: string;
+
+  @IsString()
+  @Length(3, 240)
+  description: string;
+}
 
 @ApiTags('Admin - Billing & Revenue')
 @Controller('admin/billing')
@@ -48,5 +79,19 @@ export class AdminBillingController {
   async refund(@Param('id') id: string, @Body('reason') reason?: string) {
     return this.billingService.processRefund(id, reason);
   }
-}
 
+  @Post('adjust')
+  @RequirePermissions('billing.adjust')
+  @ApiOperation({ summary: 'Execute audited double-entry wallet adjustment for an organization' })
+  async adjustWallet(
+    @Body() dto: AdminWalletAdjustmentRequestDto,
+    @Req() req: Request
+  ) {
+    const adminUser = (req as any).adminUser as AdminUserSession | undefined;
+    return this.billingService.adjustOrganizationWallet({
+      ...dto,
+      actorId: adminUser?.id,
+      actorEmail: adminUser?.email
+    });
+  }
+}

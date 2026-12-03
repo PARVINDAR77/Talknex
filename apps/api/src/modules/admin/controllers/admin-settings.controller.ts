@@ -10,6 +10,7 @@ import { AdminSettingsService } from '../services/admin-settings.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
 import { RequirePermissions } from '../guards/permissions.decorator';
+import { UpdateWebsiteSettingsDto } from '../dto/admin.dto';
 
 @ApiTags('Admin - Global Settings')
 @Controller('admin/settings')
@@ -27,8 +28,7 @@ export class AdminSettingsController {
   @Patch()
   @RequirePermissions('settings.update')
   @ApiOperation({ summary: 'Update platform brand details and support channels' })
-  async updateSettings(@Body() body: any) {
+  async updateSettings(@Body() body: UpdateWebsiteSettingsDto) {
     return this.settingsService.updateSettings(body);
   }
 }
-

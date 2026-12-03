@@ -1,10 +1,57 @@
-import { PrismaClient, ContentStatus, MenuLocation, IntegrationStatus, LeadStatus, BookingStatus, UserRole } from '@prisma/client';
+import {
+  PrismaClient,
+  ContentStatus,
+  MenuLocation,
+  IntegrationStatus,
+  LeadStatus,
+  BookingStatus,
+  UserRole,
+  AdminRoleType,
+  AuthProvider,
+  OrganizationStatus,
+  OrgMemberRole,
+  ProviderCategory,
+  ProviderHealthStatus,
+  TelephonyProviderType,
+  SubscriptionStatus,
+  BillingCycle,
+  TransactionType,
+  TransactionStatus,
+  LedgerEntryType,
+  KnowledgeSourceType,
+  KnowledgeDocStatus,
+  VoiceChannel,
+  CampaignStatus,
+  CampaignLeadStatus,
+  CallStatus,
+  LeadTemperature
+} from '@prisma/client';
+import * as argon2 from 'argon2';
 import { IntegrationCategory } from '@talknex/shared';
 
 const prisma = new PrismaClient();
 
+function buildDeterministicSandboxVectorLiteral(text: string, dims = 1536): string {
+  const vec = new Float64Array(dims);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    const idx = (code * 31 + i * 17) % dims;
+    vec[idx] += ((code % 23) + 1) / 23;
+  }
+  let norm = 0;
+  for (let i = 0; i < dims; i += 1) {
+    norm += vec[i] * vec[i];
+  }
+  const mag = Math.sqrt(norm) || 1;
+  const parts: string[] = new Array(dims);
+  for (let i = 0; i < dims; i += 1) {
+    parts[i] = (vec[i] / mag).toFixed(6);
+  }
+  return `[${parts.join(',')}]`;
+}
+
 async function main() {
-  console.log('Seeding TalkNex database...');
+  console.log('Seeding TalkNex production database...');
 
   // 1. Website Settings
   await prisma.websiteSetting.upsert({
@@ -18,7 +65,7 @@ async function main() {
       supportEmail: 'support@talknex.com',
       salesEmail: 'sales@talknex.com',
       contactPhone: '+91 98765 43210',
-      address: 'Emperor Smart Solutions, High-Tech Business District, India',
+      address: 'Emperor Smart Solutions, Mumbai, Maharashtra, India',
       socialLinks: {
         twitter: 'https://twitter.com/talknex',
         linkedin: 'https://linkedin.com/company/talknex',
@@ -30,14 +77,12 @@ async function main() {
 
   // 2. Navigation Items
   const navItems = [
-    // Header Navigation
     { label: 'Product', href: '/product', menuLocation: MenuLocation.HEADER, orderIndex: 1 },
     { label: 'Use Cases', href: '/use-cases', menuLocation: MenuLocation.HEADER, orderIndex: 2 },
     { label: 'Pricing', href: '/pricing', menuLocation: MenuLocation.HEADER, orderIndex: 3 },
     { label: 'Resources', href: '/resources', menuLocation: MenuLocation.HEADER, orderIndex: 4 },
     { label: 'Company', href: '/about', menuLocation: MenuLocation.HEADER, orderIndex: 5 },
 
-    // Footer - Product
     { label: 'AI Voice Agents', href: '/product/ai-voice-agents', menuLocation: MenuLocation.FOOTER_PRODUCT, orderIndex: 1 },
     { label: 'Outbound Calling', href: '/product/outbound-calling', menuLocation: MenuLocation.FOOTER_PRODUCT, orderIndex: 2 },
     { label: 'Inbound Calling', href: '/product/inbound-calling', menuLocation: MenuLocation.FOOTER_PRODUCT, orderIndex: 3 },
@@ -46,7 +91,6 @@ async function main() {
     { label: 'Analytics & Reports', href: '/product/analytics', menuLocation: MenuLocation.FOOTER_PRODUCT, orderIndex: 6 },
     { label: 'Integrations', href: '/product/integrations', menuLocation: MenuLocation.FOOTER_PRODUCT, orderIndex: 7 },
 
-    // Footer - Use Cases
     { label: 'Real Estate', href: '/use-cases/real-estate', menuLocation: MenuLocation.FOOTER_USE_CASES, orderIndex: 1 },
     { label: 'Healthcare', href: '/use-cases/healthcare', menuLocation: MenuLocation.FOOTER_USE_CASES, orderIndex: 2 },
     { label: 'Education', href: '/use-cases/education', menuLocation: MenuLocation.FOOTER_USE_CASES, orderIndex: 3 },
@@ -54,14 +98,12 @@ async function main() {
     { label: 'Manufacturing', href: '/use-cases/manufacturing', menuLocation: MenuLocation.FOOTER_USE_CASES, orderIndex: 5 },
     { label: 'Automotive', href: '/use-cases/automotive', menuLocation: MenuLocation.FOOTER_USE_CASES, orderIndex: 6 },
 
-    // Footer - Resources
     { label: 'Blog & Articles', href: '/blog', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 1 },
     { label: 'How It Works', href: '/how-it-works', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 2 },
     { label: 'Guides & Manuals', href: '/guides', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 3 },
     { label: 'Compare Plans', href: '/pricing/compare', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 4 },
     { label: 'Frequently Asked Questions', href: '/#faq', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 5 },
 
-    // Footer - Company
     { label: 'About Emperor Smart Solutions', href: '/about', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 1 },
     { label: 'Contact Us', href: '/contact', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 2 },
     { label: 'Book a Demonstration', href: '/book-demo', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 3 },
@@ -81,51 +123,64 @@ async function main() {
     }
   }
 
-  // 3. Pricing Plans
+  // 3. Pricing Plans (Starter ₹2,999 | Growth ₹7,999 | Business ₹19,999 | Scale ₹49,999 | Enterprise Custom)
   const plans = [
     {
       slug: 'starter',
       name: 'Starter',
-      tagline: 'Ideal for small businesses starting with voice automation.',
-      monthlyPriceInr: 1499,
-      yearlyPriceInr: 14390,
-      callMinutesIncluded: 500,
-      voiceAgentsLimit: 1,
+      tagline: 'Ideal for growing teams launching automated voice outreach.',
+      monthlyPriceInr: 2999,
+      yearlyPriceInr: 28790,
+      callMinutesIncluded: 750,
+      voiceAgentsLimit: 2,
       isPopular: false,
       ctaText: 'Get Started',
-      ctaHref: '/book-demo?plan=starter',
+      ctaHref: '/register?plan=starter',
       displayOrder: 1
     },
     {
       slug: 'growth',
       name: 'Growth',
-      tagline: 'Most popular plan for growing businesses scaling outreach.',
-      monthlyPriceInr: 4999,
-      yearlyPriceInr: 47990,
+      tagline: 'Most popular plan for scaling PSTN & WhatsApp voice operations.',
+      monthlyPriceInr: 7999,
+      yearlyPriceInr: 76790,
       callMinutesIncluded: 2500,
       voiceAgentsLimit: 5,
       isPopular: true,
       ctaText: 'Start Free Trial',
-      ctaHref: '/book-demo?plan=growth',
+      ctaHref: '/register?plan=growth',
       displayOrder: 2
     },
     {
       slug: 'business',
       name: 'Business',
-      tagline: 'Comprehensive capabilities for high-volume sales and operations teams.',
-      monthlyPriceInr: 9999,
-      yearlyPriceInr: 95990,
-      callMinutesIncluded: 10000,
-      voiceAgentsLimit: 10,
+      tagline: 'Priority concurrency, human handoff, and custom CRM webhooks.',
+      monthlyPriceInr: 19999,
+      yearlyPriceInr: 191990,
+      callMinutesIncluded: 7500,
+      voiceAgentsLimit: 15,
       isPopular: false,
       ctaText: 'Get Started',
-      ctaHref: '/book-demo?plan=business',
+      ctaHref: '/register?plan=business',
       displayOrder: 3
+    },
+    {
+      slug: 'scale',
+      name: 'Scale',
+      tagline: 'High-volume multi-workspace outreach with dedicated SIP capacity.',
+      monthlyPriceInr: 49999,
+      yearlyPriceInr: 479990,
+      callMinutesIncluded: 22000,
+      voiceAgentsLimit: 100,
+      isPopular: false,
+      ctaText: 'Scale Now',
+      ctaHref: '/register?plan=scale',
+      displayOrder: 4
     },
     {
       slug: 'enterprise',
       name: 'Enterprise',
-      tagline: 'Dedicated infrastructure, custom integrations and guaranteed SLAs.',
+      tagline: 'Dedicated SIP trunk pools, custom voices, and guaranteed SLAs.',
       monthlyPriceInr: 0,
       yearlyPriceInr: 0,
       callMinutesIncluded: 0,
@@ -133,7 +188,7 @@ async function main() {
       isPopular: false,
       ctaText: 'Talk to Sales',
       ctaHref: '/contact?subject=Enterprise+Inquiry',
-      displayOrder: 4
+      displayOrder: 5
     }
   ];
 
@@ -145,50 +200,50 @@ async function main() {
     });
   }
 
-  // 4. Pricing Features and Feature Matrix
+  // 4. Pricing Features & Matrix
   const features = [
     { category: 'Calling & Capacity', name: 'Included Call Minutes', orderIndex: 1 },
     { category: 'Calling & Capacity', name: 'Active AI Voice Agents', orderIndex: 2 },
     { category: 'Calling & Capacity', name: 'Concurrent Calls', orderIndex: 3 },
     { category: 'Languages & Voice', name: 'Indian Languages (Hindi, Gujarati, etc.)', orderIndex: 4 },
     { category: 'Languages & Voice', name: 'Human-like Voice Synthesizer', orderIndex: 5 },
-    { category: 'Features', name: 'Outbound Calling Campaigns', orderIndex: 6 },
-    { category: 'Features', name: 'Inbound Call Reception', orderIndex: 7 },
-    { category: 'Features', name: 'Lead Qualification & CRM Push', orderIndex: 8 },
-    { category: 'Features', name: 'Automated Calendar Appointment Booking', orderIndex: 9 },
-    { category: 'Features', name: 'Call Recording & Bilingual Transcription', orderIndex: 10 },
-    { category: 'Features', name: 'Analytics, Sentiment & Reports', orderIndex: 11 },
-    { category: 'Support & Infrastructure', name: 'API & Webhook Access', orderIndex: 12 },
-    { category: 'Support & Infrastructure', name: 'Dedicated Account Manager & SLA', orderIndex: 13 }
+    { category: 'Features', name: 'Outbound & Inbound SIP Calling', orderIndex: 6 },
+    { category: 'Features', name: 'WhatsApp Business Voice Calling', orderIndex: 7 },
+    { category: 'Features', name: 'Knowledge Base Training (PDF, URL, FAQ)', orderIndex: 8 },
+    { category: 'Features', name: 'Lead Qualification & CRM Push', orderIndex: 9 },
+    { category: 'Features', name: 'Automated Calendar Appointment Booking', orderIndex: 10 },
+    { category: 'Features', name: 'Call Recording & Bilingual Transcription', orderIndex: 11 },
+    { category: 'Support & Infrastructure', name: 'Live Human Call Transfer', orderIndex: 12 },
+    { category: 'Support & Infrastructure', name: 'Custom Webhooks & Team Roles', orderIndex: 13 },
+    { category: 'Support & Infrastructure', name: 'Dedicated Account Manager & SLA', orderIndex: 14 }
   ];
 
   for (const feat of features) {
-    const existing = await prisma.pricingFeature.findFirst({
-      where: { name: feat.name }
-    });
+    const existing = await prisma.pricingFeature.findFirst({ where: { name: feat.name } });
     if (!existing) {
       await prisma.pricingFeature.create({ data: feat });
     }
   }
 
-  // Assign features to plans
   const starterPlan = await prisma.pricingPlan.findUnique({ where: { slug: 'starter' } });
   const growthPlan = await prisma.pricingPlan.findUnique({ where: { slug: 'growth' } });
   const businessPlan = await prisma.pricingPlan.findUnique({ where: { slug: 'business' } });
+  const scalePlan = await prisma.pricingPlan.findUnique({ where: { slug: 'scale' } });
   const enterprisePlan = await prisma.pricingPlan.findUnique({ where: { slug: 'enterprise' } });
   const allFeatures = await prisma.pricingFeature.findMany();
 
-  if (starterPlan && growthPlan && businessPlan && enterprisePlan) {
+  if (starterPlan && growthPlan && businessPlan && scalePlan && enterprisePlan) {
     for (const feat of allFeatures) {
       // Starter
       let starterIncluded = false;
       let starterVal: string | null = null;
-      if (feat.name === 'Included Call Minutes') { starterIncluded = true; starterVal = 'Up to 500 mins/mo'; }
-      else if (feat.name === 'Active AI Voice Agents') { starterIncluded = true; starterVal = '1 Agent'; }
+      if (feat.name === 'Included Call Minutes') { starterIncluded = true; starterVal = '750 mins/mo'; }
+      else if (feat.name === 'Active AI Voice Agents') { starterIncluded = true; starterVal = '2 Agents'; }
       else if (feat.name === 'Concurrent Calls') { starterIncluded = true; starterVal = '5 Concurrent'; }
       else if (feat.name === 'Indian Languages (Hindi, Gujarati, etc.)') { starterIncluded = true; starterVal = 'Hindi & English'; }
-      else if (feat.name === 'Human-like Voice Synthesizer') { starterIncluded = true; }
-      else if (feat.name === 'Outbound Calling Campaigns') { starterIncluded = true; starterVal = 'Basic'; }
+      else if (feat.name === 'Human-like Voice Synthesizer') { starterIncluded = true; starterVal = 'Standard Voices'; }
+      else if (feat.name === 'Outbound & Inbound SIP Calling') { starterIncluded = true; }
+      else if (feat.name === 'Knowledge Base Training (PDF, URL, FAQ)') { starterIncluded = true; starterVal = 'FAQ & Text'; }
       else if (feat.name === 'Call Recording & Bilingual Transcription') { starterIncluded = true; }
 
       await prisma.planFeatureAssignment.upsert({
@@ -200,11 +255,12 @@ async function main() {
       // Growth
       let growthIncluded = true;
       let growthVal: string | null = null;
-      if (feat.name === 'Included Call Minutes') growthVal = 'Up to 2,500 mins/mo';
+      if (feat.name === 'Included Call Minutes') growthVal = '2,500 mins/mo';
       else if (feat.name === 'Active AI Voice Agents') growthVal = '5 Agents';
-      else if (feat.name === 'Concurrent Calls') growthVal = '25 Concurrent';
-      else if (feat.name === 'Indian Languages (Hindi, Gujarati, etc.)') growthVal = 'Hindi, Gujarati, English + 4 more';
+      else if (feat.name === 'Concurrent Calls') growthVal = '20 Concurrent';
+      else if (feat.name === 'Indian Languages (Hindi, Gujarati, etc.)') growthVal = 'Hindi, Gujarati, English + 5 more';
       else if (feat.name === 'Dedicated Account Manager & SLA') growthIncluded = false;
+      else if (feat.name === 'Custom Webhooks & Team Roles') growthIncluded = false;
 
       await prisma.planFeatureAssignment.upsert({
         where: { planId_featureId: { planId: growthPlan.id, featureId: feat.id } },
@@ -215,16 +271,30 @@ async function main() {
       // Business
       let bizIncluded = true;
       let bizVal: string | null = null;
-      if (feat.name === 'Included Call Minutes') bizVal = 'Up to 10,000 mins/mo';
-      else if (feat.name === 'Active AI Voice Agents') bizVal = '10 Agents';
-      else if (feat.name === 'Concurrent Calls') bizVal = '100 Concurrent';
+      if (feat.name === 'Included Call Minutes') bizVal = '7,500 mins/mo';
+      else if (feat.name === 'Active AI Voice Agents') bizVal = '15 Agents';
+      else if (feat.name === 'Concurrent Calls') bizVal = '50 Concurrent';
       else if (feat.name === 'Indian Languages (Hindi, Gujarati, etc.)') bizVal = 'All 12+ Indian Languages';
-      else if (feat.name === 'Dedicated Account Manager & SLA') bizVal = 'Priority 24/7 Support';
+      else if (feat.name === 'Dedicated Account Manager & SLA') bizVal = 'Priority Support';
 
       await prisma.planFeatureAssignment.upsert({
         where: { planId_featureId: { planId: businessPlan.id, featureId: feat.id } },
         update: { isIncluded: bizIncluded, valueText: bizVal },
         create: { planId: businessPlan.id, featureId: feat.id, isIncluded: bizIncluded, valueText: bizVal }
+      });
+
+      // Scale
+      let scaleVal: string | null = null;
+      if (feat.name === 'Included Call Minutes') scaleVal = '22,000 mins/mo';
+      else if (feat.name === 'Active AI Voice Agents') scaleVal = 'Unlimited Agents';
+      else if (feat.name === 'Concurrent Calls') scaleVal = '150 Concurrent';
+      else if (feat.name === 'Indian Languages (Hindi, Gujarati, etc.)') scaleVal = 'All 12+ Indian Languages';
+      else if (feat.name === 'Dedicated Account Manager & SLA') scaleVal = '24/7 Priority SLA';
+
+      await prisma.planFeatureAssignment.upsert({
+        where: { planId_featureId: { planId: scalePlan.id, featureId: feat.id } },
+        update: { isIncluded: true, valueText: scaleVal },
+        create: { planId: scalePlan.id, featureId: feat.id, isIncluded: true, valueText: scaleVal }
       });
 
       // Enterprise
@@ -342,7 +412,7 @@ async function main() {
       industry: 'Manufacturing',
       summary: 'Handle B2B dealer inquiries, dispatch status notifications, and supplier order confirmations reliably.',
       problemStatement: 'Manufacturers spend excessive manual staff hours answering routine dealer inventory and dispatch queries.',
-      solutionOverview: 'TalkNex connects to ERP systems to provide automated, 24/7 status updates and dispatch timelines to authorized distributors.',
+      solutionOverview: 'TalkNex provides automated, 24/7 status updates and dispatch timelines to authorized distributors.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:05', text: 'हमारे पिछले हफ्ते के 500 यूनिट्स का डिस्पैच कब होगा?', language: 'Hindi' },
         { speaker: 'AI Agent', time: '00:00:10', text: 'आपकी कंसाइनमेंट कल शाम पुणे वेयरहाउस से रवाना हो चुकी है और कल दोपहर तक आपके डिपो पहुंचेगी।', language: 'Hindi' }
@@ -413,7 +483,7 @@ async function main() {
       description: 'Native connection with Zoho CRM for seamless lead intake, notes attachment, and sales pipeline updates across India.',
       status: IntegrationStatus.AVAILABLE,
       capabilities: ['Instant Lead Capture', 'Module Field Mapping', 'Call Status Webhooks', 'Blueprint Automation'],
-      connectionGuide: 'Authenticate with Zoho API tokens and select target modules for contact and deal synchronization.',
+      connectionGuide: 'Authenticate with Zoho credentials and select target modules for contact and deal synchronization.',
       orderIndex: 3
     },
     {
@@ -423,7 +493,7 @@ async function main() {
       description: 'Allow your AI voice agent to query real-time availability and schedule meetings directly into Google Calendars.',
       status: IntegrationStatus.AVAILABLE,
       capabilities: ['Real-time Conflict Checking', 'Instant Invite Dispatch', 'Timezone Conversion', 'Google Meet Link Generation'],
-      connectionGuide: 'Sign in with your Google Workspace admin or personal calendar account and set availability windows.',
+      connectionGuide: 'Sign in with your Google Workspace account and set availability windows.',
       orderIndex: 4
     },
     {
@@ -433,17 +503,17 @@ async function main() {
       description: 'Leverage your existing Calendly event types to let AI agents lock meetings without double-booking.',
       status: IntegrationStatus.AVAILABLE,
       capabilities: ['Event Type Routing', 'Availability Checking', 'Invitee Question Answering', 'Rescheduling Automation'],
-      connectionGuide: 'Paste your Calendly Personal Access Token and select your default event type.',
+      connectionGuide: 'Paste your Calendly token and select your default event type.',
       orderIndex: 5
     },
     {
       slug: 'whatsapp-business',
-      name: 'WhatsApp Business API',
+      name: 'WhatsApp Business Calling & Messaging',
       category: IntegrationCategory.MESSAGING,
-      description: 'Send instant follow-up brochures, appointment confirmations, and location pins via official WhatsApp templates immediately after a call.',
+      description: 'Handle free inbound WhatsApp voice calls, trigger missed-call WhatsApp callbacks, and dispatch brochures right after a call.',
       status: IntegrationStatus.AVAILABLE,
-      capabilities: ['Template Messaging', 'Document & Location Dispatch', 'Opt-in Verification', 'Status Webhooks'],
-      connectionGuide: 'Configure your Meta WhatsApp Cloud API credentials and verify your approved notification templates.',
+      capabilities: ['WhatsApp Voice Calling', 'Template Messaging', 'Document & Location Dispatch', 'Opt-in Verification'],
+      connectionGuide: 'Configure your Meta WhatsApp Cloud credentials and verify your approved notification templates.',
       orderIndex: 6
     },
     {
@@ -468,12 +538,12 @@ async function main() {
     },
     {
       slug: 'webhooks',
-      name: 'Custom REST Webhooks',
+      name: 'Custom Webhooks',
       category: IntegrationCategory.WEBHOOKS,
-      description: 'Send real-time JSON payloads to your custom backend API, Zapier, or Make.com whenever calls conclude.',
+      description: 'Send signed real-time call summaries to your custom backend, Zapier, or Make.com whenever calls conclude.',
       status: IntegrationStatus.AVAILABLE,
-      capabilities: ['Custom HMAC Signatures', 'Retry Logic with Exponential Backoff', 'Full Transcript Payload', 'Configurable Event Triggers'],
-      connectionGuide: 'Enter your HTTPS webhook endpoint URL and select the call events you wish to receive.',
+      capabilities: ['Signed Payloads', 'Automatic Retries', 'Full Transcript & Score Delivery', 'Configurable Event Triggers'],
+      connectionGuide: 'Enter your HTTPS endpoint URL and select the call events you wish to receive.',
       orderIndex: 9
     }
   ];
@@ -486,53 +556,53 @@ async function main() {
     });
   }
 
-  // 7. Frequently Asked Questions
+  // 7. FAQs
   const faqs = [
     {
       question: 'What is TalkNex?',
-      answer: 'TalkNex is an enterprise-grade AI voice platform built by Emperor Smart Solutions that enables businesses to deploy human-like conversational voice agents. TalkNex agents handle both inbound customer support and high-volume outbound calling campaigns, qualifying leads, booking calendar appointments, and answering customer queries in natural human speech.',
+      answer: 'TalkNex is an enterprise AI voice platform built by Emperor Smart Solutions that enables businesses to deploy human-like conversational voice agents across regular phone lines and WhatsApp Business Calling.',
       category: 'General',
       isFeatured: true,
       orderIndex: 1
     },
     {
       question: 'Does it support Indian languages like Hindi and Gujarati?',
-      answer: 'Yes! TalkNex is engineered from the ground up for the Indian market, supporting Hindi, Gujarati, Indian English, Marathi, Tamil, Telugu, Kannada, Bengali, and code-mixed speech (Hinglish/Gujlish). Our voice models comprehend regional accents and nuances with high transcription accuracy.',
+      answer: 'Yes! TalkNex is engineered from the ground up for India, supporting Hindi, Gujarati, Indian English, Marathi, Tamil, Telugu, Kannada, Bengali, and natural Hinglish code-mixing.',
       category: 'General',
       isFeatured: true,
       orderIndex: 2
     },
     {
-      question: 'Can I use my existing phone number?',
-      answer: 'Yes. TalkNex supports Bring-Your-Own-Carrier (BYOC) through SIP trunking, as well as call forwarding from your existing business landline, mobile, or cloud telephony numbers (such as Exotel, Tata Tele, Airtel, or Twilio). Incoming calls can seamlessly ring your AI voice agent.',
+      question: 'Can I use my existing phone number or WhatsApp Business number?',
+      answer: 'Yes. TalkNex supports direct Indian SIP trunks (Tata Tele, Airtel, Jio), Bring-Your-Own-Carrier (BYOC), and official Meta WhatsApp Business Voice Calling.',
       category: 'Technical',
       isFeatured: true,
       orderIndex: 3
     },
     {
       question: 'How is it different from a call center or IVR?',
-      answer: 'Traditional IVRs force callers through rigid, frustrating keypad trees ("Press 1 for Sales, Press 2 for Support"). TalkNex provides dynamic, two-way conversational AI that listens, understands intent, interrupts naturally if the user speaks, and answers questions intelligently without rigid menus.',
+      answer: 'Traditional IVRs force callers through rigid keypad trees. TalkNex conducts dynamic, natural two-way conversations, handles interruptions smoothly, and qualifies leads automatically.',
       category: 'General',
       isFeatured: true,
       orderIndex: 4
     },
     {
       question: 'Is it compliant with TRAI and Indian regulations?',
-      answer: 'Yes. TalkNex strictly complies with Telecom Regulatory Authority of India (TRAI) guidelines and TCCCPR regulations. We support DND (Do-Not-Disturb) scrubbing, authorized 140-series commercial calling prefixes, consent management, calling time-window enforcement (9 AM to 9 PM), and transparent caller identification.',
+      answer: 'Yes. TalkNex enforces DND scrubbing, approved 140-series commercial calling prefixes, opt-out tracking, and strict 9:00 AM to 9:00 PM IST calling windows.',
       category: 'Compliance',
       isFeatured: true,
       orderIndex: 5
     },
     {
       question: 'How does TalkNex integrate with our existing CRM?',
-      answer: 'TalkNex provides one-click native integrations for popular CRMs including Zoho CRM, Salesforce, and HubSpot, as well as webhook triggers for Zapier and custom database systems. Every call transcript, audio recording, and qualified lead status is synchronized automatically.',
+      answer: 'TalkNex connects directly to Zoho CRM, Salesforce, HubSpot, Google Calendar, and custom endpoints so every recording, transcript, and qualified lead syncs automatically.',
       category: 'Technical',
       isFeatured: false,
       orderIndex: 6
     },
     {
-      question: 'What happens if a caller asks a question the AI does not know?',
-      answer: 'TalkNex can be configured with graceful escalation paths. When a conversation exceeds the agent’s knowledge boundaries or requires human intervention, the AI agent can seamlessly transfer the live call to your human team or schedule an immediate callback with notes.',
+      question: 'What happens if a caller asks to speak with a human representative?',
+      answer: 'TalkNex supports instant live handoff—phone calls transfer directly to your sales team mobile or desk number, and WhatsApp calls ring your team inside the TalkNex Live Inbox.',
       category: 'Technical',
       isFeatured: false,
       orderIndex: 7
@@ -546,7 +616,7 @@ async function main() {
     }
   }
 
-  // 8. Blog Categories, Authors, and Posts
+  // 8. Blog Categories, Author & Posts
   const author = await prisma.author.upsert({
     where: { slug: 'emperor-ai-research' },
     update: {},
@@ -561,7 +631,7 @@ async function main() {
   const catTech = await prisma.blogCategory.upsert({
     where: { slug: 'technology' },
     update: {},
-    create: { slug: 'technology', name: 'Technology & AI', description: 'Deep dives into voice AI, low-latency LLMs, and speech recognition.' }
+    create: { slug: 'technology', name: 'Technology & AI', description: 'Deep dives into voice AI and regional speech recognition.' }
   });
 
   const catBusiness = await prisma.blogCategory.upsert({
@@ -573,31 +643,15 @@ async function main() {
   const catCompliance = await prisma.blogCategory.upsert({
     where: { slug: 'compliance' },
     update: {},
-    create: { slug: 'compliance', name: 'Compliance & Regulations', description: 'TRAI regulations, consumer consent, and ethical telecommunication standards.' }
+    create: { slug: 'compliance', name: 'Compliance & Regulations', description: 'TRAI regulations, consumer consent, and ethical calling standards.' }
   });
 
   const blogPosts = [
     {
       slug: 'what-are-ai-voice-agents-and-how-do-they-work',
       title: 'What Are AI Voice Agents and How Do They Work?',
-      excerpt: 'Explore the underlying architecture of human-like AI voice agents: automatic speech recognition, ultra-low latency LLMs, and expressive neural speech synthesis.',
-      content: `## The Evolution of Automated Business Conversations
-
-For decades, automated telephone interactions were synonymous with rigid Interactive Voice Response (IVR) systems. Customers were forced to endure robotic menus ("Press 1 for Support, Press 2 for Billing") that offered no contextual comprehension.
-
-With the advent of high-throughput Large Language Models (LLMs) and sub-500ms neural voice synthesis, a new paradigm has emerged: **Autonomous AI Voice Agents**.
-
-### The Core Technology Stack
-
-A modern AI Voice Agent operating on the TalkNex platform consists of three tightly coupled real-time pipelines:
-
-1. **Automatic Speech Recognition (ASR)**: Transcribing spoken Hindi, English, Gujarati, and regional dialects into textual tokens within under 150 milliseconds.
-2. **Contextual Intelligence Engine (LLM)**: Interpreting intent, recalling conversation history, consulting enterprise knowledge bases via RAG (Retrieval-Augmented Generation), and formulating concise, natural responses.
-3. **Neural Text-to-Speech (TTS)**: Synthesizing expressive, human-like voice with natural pauses, breathing, and prosody that responds in real time.
-
-### Real-Time Interruption Handling (Full-Duplex Audio)
-
-Unlike turn-based walkie-talkie bots, TalkNex agents support **Full-Duplex Audio**. If a customer speaks while the AI agent is mid-sentence, the agent immediately stops speaking, listens to the user's interruption, and pivots its answer accordingly.`,
+      excerpt: 'Explore how modern AI voice agents combine real-time speech understanding, knowledge retrieval, and expressive voices for sub-500ms calls.',
+      content: `## The Evolution of Automated Business Conversations\n\nModern AI Voice Agents replace rigid keypad menus with natural, sub-500ms two-way speech across phone lines and WhatsApp Business Calling.\n\n### Full-Duplex Interruption Handling\n\nIf a customer speaks mid-sentence, TalkNex listens immediately and adapts its answer without forcing them to wait.`,
       readingTimeMinutes: 6,
       authorId: author.id,
       categoryId: catTech.id,
@@ -607,23 +661,7 @@ Unlike turn-based walkie-talkie bots, TalkNex agents support **Full-Duplex Audio
       slug: '10-real-business-use-cases-for-ai-voice-calling-in-india',
       title: '10 Real Business Use Cases for AI Voice Calling in India',
       excerpt: 'Discover practical, high-ROI applications of autonomous voice calling across real estate, healthcare, education, retail, and financial services.',
-      content: `## Transforming High-Touch Industries Across India
-
-In India, voice is the undisputed primary channel of commerce. Whether booking a doctor's appointment, verifying a property site visit, or confirming an e-commerce delivery, Indian consumers strongly prefer speaking over typing.
-
-Here are 10 concrete, production-proven business use cases where TalkNex AI Voice Agents drive measurable revenue growth and cost efficiency.
-
-### 1. Instant Real Estate Lead Qualification
-When prospective home buyers submit an inquiry on portals like 99acres or MagicBricks, speed-to-lead is critical. An automated call triggered within 30 seconds can qualify budget, preferred configuration (2 BHK / 3 BHK), and book a physical site visit before the lead cools down.
-
-### 2. E-commerce Cash-on-Delivery (COD) Address Verification
-Fake COD orders cost Indian e-commerce merchants crores of rupees in return freight (RTO). An automated conversational check immediately confirms customer intent and pin code accuracy.
-
-### 3. Patient Appointment Scheduling & Care Reminders
-Specialty hospitals and dental clinics prevent costly 25% no-show rates with courteous automated confirmation calls in the patient's preferred mother tongue.
-
-### 4. EdTech Course Enrollment & Counseling Calls
-EdTech platforms engage thousands of entrance exam aspirants with automated syllabus explanations and scholarship counseling.`,
+      content: `## Transforming High-Touch Industries Across India\n\nIn India, voice is the primary channel of commerce. Automated follow-ups within 30 seconds of a lead enquiry dramatically raise site visit and appointment conversion rates.`,
       readingTimeMinutes: 8,
       authorId: author.id,
       categoryId: catBusiness.id,
@@ -633,21 +671,7 @@ EdTech platforms engage thousands of entrance exam aspirants with automated syll
       slug: 'ai-calling-in-india-compliance-trai-rules-and-best-practices',
       title: 'AI Calling in India: Compliance, TRAI Rules and Best Practices',
       excerpt: 'A comprehensive operational guide to navigating TRAI regulations, DND scrubbing, DLT registration, and lawful voice automation in India.',
-      content: `## Operating Lawfully and Ethically in the Indian Telecommunications Landscape
-
-Automated calling offers tremendous leverage for businesses, but it must be conducted with rigorous compliance with Indian regulatory bodies, specifically the **Telecom Regulatory Authority of India (TRAI)** and the **Telecom Commercial Communications Customer Preference Regulations (TCCCPR)**.
-
-### 1. The 140-Series Calling Prefix Requirement
-Under TRAI mandates, all commercial promotional and transactional calls originating from automated systems must utilize approved telecom headers and prefixes (such as the 140-series allocated for telemarketing and commercial communications).
-
-### 2. Do-Not-Disturb (DND) scrubbing
-Before initiating any outbound promotional campaign, phone numbers must be scrubbed in real-time against the National Customer Preference Register (NCPR). TalkNex builds automated DND verification directly into campaign launch workflows.
-
-### 3. Time Windows for Commercial Calls
-TRAI strictly prohibits promotional calling outside the 9:00 AM to 9:00 PM IST window. TalkNex includes hard policy enforcement that prevents automated outbound campaigns from executing outside legal calling hours.
-
-### 4. Explicit Consent Management
-Under the Digital Personal Data Protection (DPDP) Act, businesses must maintain demonstrable proof of customer opt-in consent for promotional follow-ups.`,
+      content: `## Operating Lawfully in Indian Telecommunications\n\nTalkNex enforces DND scrubbing, 140-series headers, consent logs, and strict 9:00 AM to 9:00 PM IST calling windows out of the box.`,
       readingTimeMinutes: 7,
       authorId: author.id,
       categoryId: catCompliance.id,
@@ -663,22 +687,539 @@ Under the Digital Personal Data Protection (DPDP) Act, businesses must maintain 
     });
   }
 
-  // 9. Website Pages
   await prisma.websitePage.upsert({
     where: { slug: 'home' },
     update: {
       title: 'Turn Conversations into Business Growth with AI Voice Agents',
       metaTitle: 'TalkNex — AI Voice Calling & Conversation Automation Platform',
-      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, provide support and automate business conversations at scale.'
+      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, and automate conversations at scale.'
     },
     create: {
       slug: 'home',
       title: 'Turn Conversations into Business Growth with AI Voice Agents',
       metaTitle: 'TalkNex — AI Voice Calling & Conversation Automation Platform',
-      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, provide support and automate business conversations at scale.',
+      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, and automate conversations at scale.',
       status: ContentStatus.PUBLISHED
     }
   });
+
+  // 9. Argon2id Users (Super Admin + Demo Client)
+  const isProd = process.env.NODE_ENV === 'production';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || (isProd ? '' : 'TalkNexAdmin#2026!');
+  const clientPassword = process.env.SEED_CLIENT_PASSWORD || (isProd ? '' : 'TalkNexClient#2026!');
+  if (!adminPassword || !clientPassword) {
+    throw new Error(
+      'SEED_ADMIN_PASSWORD and SEED_CLIENT_PASSWORD must be explicitly set when NODE_ENV=production'
+    );
+  }
+  const adminHash = await argon2.hash(adminPassword, { type: argon2.argon2id });
+  const clientHash = await argon2.hash(clientPassword, { type: argon2.argon2id });
+
+  const superAdmin = await prisma.user.upsert({
+    where: { email: 'admin@talknex.com' },
+    update: {
+      name: 'Parvindar Singh (Super Admin)',
+      role: UserRole.SUPER_ADMIN,
+      adminRole: AdminRoleType.SUPER_ADMIN,
+      isActive: true
+    },
+    create: {
+      email: 'admin@talknex.com',
+      name: 'Parvindar Singh (Super Admin)',
+      passwordHash: adminHash,
+      role: UserRole.SUPER_ADMIN,
+      adminRole: AdminRoleType.SUPER_ADMIN,
+      authProvider: AuthProvider.LOCAL,
+      isActive: true
+    }
+  });
+
+  const clientUser = await prisma.user.upsert({
+    where: { email: 'client@talknex.com' },
+    update: {
+      name: 'Aarav Mehta',
+      role: UserRole.CUSTOMER,
+      isActive: true
+    },
+    create: {
+      email: 'client@talknex.com',
+      name: 'Aarav Mehta',
+      passwordHash: clientHash,
+      role: UserRole.CUSTOMER,
+      authProvider: AuthProvider.LOCAL,
+      isActive: true
+    }
+  });
+
+  // 10. Demo Organization, Membership, Subscription & Double-Entry Wallet Credit (₹5,000.00 = 500000n paise)
+  const demoOrg = await prisma.organization.upsert({
+    where: { slug: 'emperor-demo-realty' },
+    update: {},
+    create: {
+      name: 'Emperor Demo Realty',
+      slug: 'emperor-demo-realty',
+      businessEmail: 'client@talknex.com',
+      phone: '+919876543210',
+      industry: 'Real Estate',
+      status: OrganizationStatus.ACTIVE,
+      planId: growthPlan?.id ?? null,
+      walletBalancePaise: 500000n,
+      reservedPaise: 0n
+    }
+  });
+
+  await prisma.organizationMember.upsert({
+    where: { organizationId_userId: { organizationId: demoOrg.id, userId: clientUser.id } },
+    update: { role: OrgMemberRole.OWNER },
+    create: {
+      organizationId: demoOrg.id,
+      userId: clientUser.id,
+      role: OrgMemberRole.OWNER
+    }
+  });
+
+  await prisma.organizationMember.upsert({
+    where: { organizationId_userId: { organizationId: demoOrg.id, userId: superAdmin.id } },
+    update: { role: OrgMemberRole.ADMIN },
+    create: {
+      organizationId: demoOrg.id,
+      userId: superAdmin.id,
+      role: OrgMemberRole.ADMIN
+    }
+  });
+
+  if (growthPlan) {
+    const existingSub = await prisma.subscription.findFirst({ where: { organizationId: demoOrg.id } });
+    if (!existingSub) {
+      const now = new Date();
+      const end = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+      await prisma.subscription.create({
+        data: {
+          organizationId: demoOrg.id,
+          planId: growthPlan.id,
+          status: SubscriptionStatus.ACTIVE,
+          billingCycle: BillingCycle.MONTHLY,
+          currentPeriodStart: now,
+          currentPeriodEnd: end,
+          autoRenew: true
+        }
+      });
+    }
+  }
+
+  const seedTx = await prisma.transaction.upsert({
+    where: { referenceId: 'SEED_WALLET_CREDIT_001' },
+    update: {},
+    create: {
+      organizationId: demoOrg.id,
+      referenceId: 'SEED_WALLET_CREDIT_001',
+      amountPaise: 500000n,
+      type: TransactionType.WALLET_TOPUP,
+      status: TransactionStatus.SUCCESS,
+      paymentMethod: 'SANDBOX_SEED',
+      description: 'Initial workspace wallet credit (₹5,000.00)'
+    }
+  });
+
+  const seedJournalId = `seed-journal-${demoOrg.id}`;
+  const orgAccount = `ORG_WALLET:${demoOrg.id}`;
+  await prisma.walletLedgerEntry.upsert({
+    where: { idempotencyKey_accountCode: { idempotencyKey: 'seed-initial-credit-v1', accountCode: orgAccount } },
+    update: {},
+    create: {
+      organizationId: demoOrg.id,
+      journalGroupId: seedJournalId,
+      accountCode: orgAccount,
+      idempotencyKey: 'seed-initial-credit-v1',
+      entryType: LedgerEntryType.TOPUP_CREDIT,
+      deltaPaise: 500000n,
+      balanceAfterPaise: 500000n,
+      transactionId: seedTx.id,
+      multiplierBps: 100,
+      description: 'Initial workspace wallet credit (₹5,000.00)'
+    }
+  });
+  await prisma.walletLedgerEntry.upsert({
+    where: { idempotencyKey_accountCode: { idempotencyKey: 'seed-initial-credit-v1', accountCode: 'GATEWAY_CLEARING' } },
+    update: {},
+    create: {
+      organizationId: demoOrg.id,
+      journalGroupId: seedJournalId,
+      accountCode: 'GATEWAY_CLEARING',
+      idempotencyKey: 'seed-initial-credit-v1',
+      entryType: LedgerEntryType.TOPUP_CREDIT,
+      deltaPaise: -500000n,
+      balanceAfterPaise: 0n,
+      transactionId: seedTx.id,
+      multiplierBps: 100,
+      description: 'Counter-entry for initial workspace wallet credit'
+    }
+  });
+
+  // 11. Default AI Providers (STT / LLM / TTS)
+  const aiProviders = [
+    {
+      adapterId: 'sarvam',
+      name: 'Sarvam Saaras STT',
+      category: ProviderCategory.STT,
+      endpointUrl: 'https://api.sarvam.ai/speech-to-text',
+      apiKeyMasked: 'env:SARVAM_API_KEY',
+      supportedModels: ['saaras:v2', 'saarika:v2'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 1,
+      latencyMs: 135,
+      estimatedCostPerUnit: 0.45
+    },
+    {
+      adapterId: 'deepgram',
+      name: 'Deepgram Nova-3 STT',
+      category: ProviderCategory.STT,
+      endpointUrl: 'wss://api.deepgram.com/v1/listen',
+      apiKeyMasked: 'env:DEEPGRAM_API_KEY',
+      supportedModels: ['nova-3', 'nova-2-general'],
+      supportedLanguages: ['en-IN', 'hi-IN', 'en-US'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 2,
+      latencyMs: 120,
+      estimatedCostPerUnit: 0.50
+    },
+    {
+      adapterId: 'groq_whisper',
+      name: 'Groq Whisper Large v3 Turbo',
+      category: ProviderCategory.STT,
+      endpointUrl: 'https://api.groq.com/openai/v1/audio/transcriptions',
+      apiKeyMasked: 'env:GROQ_API_KEY',
+      supportedModels: ['whisper-large-v3-turbo'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 3,
+      latencyMs: 165,
+      estimatedCostPerUnit: 0.35
+    },
+    {
+      adapterId: 'groq',
+      name: 'Groq Llama 3.3 70B',
+      category: ProviderCategory.LLM,
+      endpointUrl: 'https://api.groq.com/openai/v1/chat/completions',
+      apiKeyMasked: 'env:GROQ_API_KEY',
+      supportedModels: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 1,
+      latencyMs: 140,
+      estimatedCostPerUnit: 0.08
+    },
+    {
+      adapterId: 'gemini_flash',
+      name: 'Google Gemini 2.5 Flash',
+      category: ProviderCategory.LLM,
+      endpointUrl: 'https://generativelanguage.googleapis.com',
+      apiKeyMasked: 'env:GEMINI_API_KEY',
+      supportedModels: ['gemini-2.5-flash'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 2,
+      latencyMs: 160,
+      estimatedCostPerUnit: 0.10
+    },
+    {
+      adapterId: 'openai_gpt4o_mini',
+      name: 'OpenAI GPT-4o Mini',
+      category: ProviderCategory.LLM,
+      endpointUrl: 'https://api.openai.com/v1/chat/completions',
+      apiKeyMasked: 'env:OPENAI_API_KEY',
+      supportedModels: ['gpt-4o-mini'],
+      supportedLanguages: ['en-IN', 'hi-IN', 'en-US'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 3,
+      latencyMs: 190,
+      estimatedCostPerUnit: 0.14
+    },
+    {
+      adapterId: 'azure_neural',
+      name: 'Azure AI Speech Neural TTS',
+      category: ProviderCategory.TTS,
+      endpointUrl: 'https://centralindia.tts.speech.microsoft.com',
+      apiKeyMasked: 'env:AZURE_SPEECH_KEY',
+      supportedModels: ['hi-IN-SwaraNeural', 'gu-IN-DhwaniNeural', 'en-IN-NeerjaNeural'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 1,
+      latencyMs: 110,
+      estimatedCostPerUnit: 0.40
+    },
+    {
+      adapterId: 'sarvam_bulbul',
+      name: 'Sarvam Bulbul Flash TTS',
+      category: ProviderCategory.TTS,
+      endpointUrl: 'https://api.sarvam.ai/text-to-speech',
+      apiKeyMasked: 'env:SARVAM_API_KEY',
+      supportedModels: ['bulbul:v2'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 2,
+      latencyMs: 125,
+      estimatedCostPerUnit: 0.72
+    },
+    {
+      adapterId: 'cartesia',
+      name: 'Cartesia Sonic TTS',
+      category: ProviderCategory.TTS,
+      endpointUrl: 'https://api.cartesia.ai/tts/bytes',
+      apiKeyMasked: 'env:CARTESIA_API_KEY',
+      supportedModels: ['sonic-2'],
+      supportedLanguages: ['en-IN', 'hi-IN', 'en-US'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 3,
+      latencyMs: 90,
+      estimatedCostPerUnit: 1.30
+    },
+    {
+      adapterId: 'elevenlabs',
+      name: 'ElevenLabs Flash v2.5 / v2',
+      category: ProviderCategory.TTS,
+      endpointUrl: 'https://api.elevenlabs.io/v1/text-to-speech',
+      apiKeyMasked: 'env:ELEVENLABS_API_KEY',
+      supportedModels: ['eleven_flash_v2_5', 'eleven_multilingual_v2'],
+      supportedLanguages: ['en-IN', 'hi-IN', 'en-US'],
+      status: ProviderHealthStatus.HEALTHY,
+      priority: 4,
+      latencyMs: 150,
+      estimatedCostPerUnit: 1.70
+    }
+  ];
+
+  for (const prov of aiProviders) {
+    await prisma.aiProvider.upsert({
+      where: { adapterId: prov.adapterId },
+      update: prov,
+      create: prov
+    });
+  }
+
+  // 12. Default Tata Tele 30-Ch SIP Trunk Pool
+  const existingPool = await prisma.sipTrunkPool.findFirst({
+    where: { name: 'Tata Tele 30-Ch Mumbai' }
+  });
+  if (!existingPool) {
+    await prisma.sipTrunkPool.create({
+      data: {
+        name: 'Tata Tele 30-Ch Mumbai',
+        providerType: TelephonyProviderType.TATATELE,
+        sipHost: 'sip.tatatelebusiness.com',
+        sipPort: 5060,
+        callerIdPrefix: '140',
+        phoneNumbers: ['+911408800100', '+912248900100'],
+        maxChannels: 30,
+        priority: 1,
+        isActive: true
+      }
+    });
+  }
+
+  // 13. Sample VoiceAgent, KnowledgeDocument, Campaign & Qualified Lead
+  let sampleAgent = await prisma.voiceAgent.findFirst({
+    where: { organizationId: demoOrg.id, name: 'Aarohi — Real Estate Qualifier' }
+  });
+
+  if (!sampleAgent) {
+    sampleAgent = await prisma.voiceAgent.create({
+      data: {
+        organizationId: demoOrg.id,
+        name: 'Aarohi — Real Estate Qualifier',
+        industry: 'Real Estate',
+        languagePrimary: 'hi-IN',
+        supportedLanguages: ['hi-IN', 'en-IN', 'gu-IN'],
+        systemPrompt:
+          'You are Aarohi, a polite and concise property advisor for Emperor Demo Realty in Mumbai. Greet callers warmly in Hindi or English matching their language, qualify 2 BHK or 3 BHK interest, budget, timeline, and offer to schedule a site visit.',
+        greetingMessage:
+          'नमस्ते! मैं आरोही बोल रही हूँ Emperor Demo Realty से। क्या आप हमारे नए रेजिडेंशियल प्रोजेक्ट के बारे में जानकारी लेना चाहेंगे?',
+        sttProvider: 'sarvam',
+        llmProvider: 'gemini_flash',
+        ttsProvider: 'azure_neural',
+        voiceId: 'hi-IN-SwaraNeural',
+        creditMultiplierBps: 100,
+        allowWhatsAppTransfer: true,
+        transferPhoneNumber: '+919876543210',
+        isActive: true
+      }
+    });
+  }
+
+  let sampleDoc = await prisma.knowledgeDocument.findFirst({
+    where: { organizationId: demoOrg.id, title: 'Emperor Skyline Residences — Project Brochure' }
+  });
+
+  if (!sampleDoc) {
+    sampleDoc = await prisma.knowledgeDocument.create({
+      data: {
+        organizationId: demoOrg.id,
+        agentId: sampleAgent.id,
+        title: 'Emperor Skyline Residences — Project Brochure',
+        sourceType: KnowledgeSourceType.TEXT,
+        status: KnowledgeDocStatus.READY,
+        chunkCount: 3
+      }
+    });
+
+    const sampleChunks = [
+      'Emperor Skyline Residences in Powai, Mumbai offers spacious 2 BHK (840 sq ft, starting ₹1.45 Cr) and 3 BHK (1,180 sq ft, starting ₹2.10 Cr) luxury apartments with lake view.',
+      'Site visits are available daily between 10:00 AM and 7:00 PM IST. Zero floor-rise charges on bookings confirmed this month, plus flexible 20:80 payment plan.',
+      'Amenities include rooftop infinity pool, 24x7 biometric security, EV charging bays, clubhouse, and 5-minute connectivity to JVLR and Metro Line 6.'
+    ];
+
+    for (let i = 0; i < sampleChunks.length; i += 1) {
+      const content = sampleChunks[i];
+      const chunk = await prisma.knowledgeChunk.create({
+        data: {
+          organizationId: demoOrg.id,
+          agentId: sampleAgent.id,
+          documentId: sampleDoc.id,
+          chunkIndex: i,
+          content,
+          metadata: { source: 'seed', section: `part-${i + 1}` }
+        }
+      });
+      const vectorLiteral = buildDeterministicSandboxVectorLiteral(content);
+      await prisma.$executeRawUnsafe(
+        'UPDATE "knowledge_chunks" SET "embedding" = $1::vector WHERE "id" = $2',
+        vectorLiteral,
+        chunk.id
+      );
+    }
+  }
+
+  let sampleCampaign = await prisma.campaign.findFirst({
+    where: { organizationId: demoOrg.id, name: 'Powai Launch — Weekend Site Visit Drive' }
+  });
+
+  if (!sampleCampaign) {
+    sampleCampaign = await prisma.campaign.create({
+      data: {
+        organizationId: demoOrg.id,
+        agentId: sampleAgent.id,
+        name: 'Powai Launch — Weekend Site Visit Drive',
+        channel: VoiceChannel.PSTN_SIP,
+        enableWhatsAppFallback: true,
+        status: CampaignStatus.DRAFT,
+        traiWindowStartIst: '09:00',
+        traiWindowEndIst: '21:00',
+        maxConcurrency: 10,
+        maxRetries: 2,
+        totalLeads: 1,
+        completedLeads: 1
+      }
+    });
+  }
+
+  let sampleLead = await prisma.campaignLead.findFirst({
+    where: { campaignId: sampleCampaign.id, phoneNumber: '+919820012345' }
+  });
+
+  if (!sampleLead) {
+    sampleLead = await prisma.campaignLead.create({
+      data: {
+        organizationId: demoOrg.id,
+        campaignId: sampleCampaign.id,
+        name: 'Rohan Sharma',
+        phoneNumber: '+919820012345',
+        email: 'rohan.sharma@example.com',
+        dndChecked: true,
+        isDndBlocked: false,
+        optedOut: false,
+        status: CampaignLeadStatus.COMPLETED,
+        attempts: 1,
+        lastAttemptAt: new Date()
+      }
+    });
+  }
+
+  const existingCall = await prisma.callRecord.findFirst({
+    where: { organizationId: demoOrg.id, livekitRoomName: 'seed-room-powai-001' }
+  });
+
+  if (!existingCall) {
+    const callRecord = await prisma.callRecord.create({
+      data: {
+        organizationId: demoOrg.id,
+        agentId: sampleAgent.id,
+        campaignId: sampleCampaign.id,
+        campaignLeadId: sampleLead.id,
+        livekitRoomName: 'seed-room-powai-001',
+        callerNumber: '+919820012345',
+        agentName: sampleAgent.name,
+        direction: 'outbound',
+        channel: VoiceChannel.PSTN_SIP,
+        durationSeconds: 78,
+        status: CallStatus.COMPLETED,
+        sttProvider: 'sarvam',
+        llmProvider: 'gemini_flash',
+        ttsProvider: 'azure_neural',
+        amdResult: 'HUMAN',
+        endedReason: 'COMPLETED',
+        latencyP50Ms: 450,
+        costPaise: 145n,
+        billedPaise: 416n,
+        startedAt: new Date(Date.now() - 120000),
+        endedAt: new Date(Date.now() - 42000)
+      }
+    });
+
+    await prisma.callTranscriptTurn.createMany({
+      data: [
+        {
+          callRecordId: callRecord.id,
+          organizationId: demoOrg.id,
+          turnIndex: 1,
+          speaker: 'AGENT',
+          text: 'नमस्ते! मैं आरोही बोल रही हूँ Emperor Demo Realty से। क्या आप हमारे Powai प्रोजेक्ट के बारे में जानकारी लेना चाहेंगे?',
+          language: 'hi-IN',
+          ttsTtfbMs: 115
+        },
+        {
+          callRecordId: callRecord.id,
+          organizationId: demoOrg.id,
+          turnIndex: 2,
+          speaker: 'USER',
+          text: 'हाँ जी, मुझे 2 BHK की कीमत और कल साइट विज़िट की टाइमिंग जाननी थी।',
+          language: 'hi-IN',
+          vadMs: 65,
+          sttMs: 130
+        },
+        {
+          callRecordId: callRecord.id,
+          organizationId: demoOrg.id,
+          turnIndex: 3,
+          speaker: 'AGENT',
+          text: 'ज़रूर! Powai में 2 BHK 840 sq ft ₹1.45 Cr से शुरू है, और कल सुबह 11 बजे साइट विज़िट उपलब्ध है। क्या मैं आपका स्लॉट बुक कर दूँ?',
+          language: 'hi-IN',
+          ragMs: 19,
+          llmTtftMs: 155,
+          ttsTtfbMs: 110
+        }
+      ]
+    });
+
+    await prisma.leadQualification.create({
+      data: {
+        organizationId: demoOrg.id,
+        callRecordId: callRecord.id,
+        campaignLeadId: sampleLead.id,
+        temperature: LeadTemperature.HOT,
+        score: 88,
+        budget: '₹1.45 Cr – ₹1.60 Cr',
+        authority: 'Decision Maker',
+        need: '2 BHK Lake-View Apartment in Powai',
+        timeline: 'Tomorrow 11:00 AM Site Visit',
+        languageDetected: 'hi',
+        summary: 'Caller expressed strong interest in 2 BHK unit at Emperor Skyline Residences and requested a site visit slot.',
+        nextAction: 'Confirm tomorrow 11:00 AM site visit via WhatsApp brochure',
+        extractedData: { configuration: '2 BHK', location: 'Powai', siteVisitRequested: true },
+        crmSyncStatus: 'PENDING'
+      }
+    });
+  }
 
   console.log('TalkNex database seeding completed successfully!');
 }

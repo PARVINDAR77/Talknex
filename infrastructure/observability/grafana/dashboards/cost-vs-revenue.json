@@ -1,0 +1,144 @@
+{
+  "uid": "talknex-cost-revenue-admin",
+  "title": "TalkNex — [PRIVATE ADMIN ONLY] Cost vs Billed Revenue",
+  "description": "Internal Emperor Smart Solutions (ESS) Admin Telemetry Only — Billed Paise Revenue vs Estimated AI Provider + AWS Mumbai Cost. Never expose publicly.",
+  "tags": ["talknex", "admin-only", "billing", "margins"],
+  "timezone": "Asia/Kolkata",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "editable": false,
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "24h Billed Revenue (INR)",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(increase(talknex_billing_revenue_paise_total[24h])) / 100) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyINR", "decimals": 2 }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "24h Estimated Provider + AWS Cost (INR)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(increase(talknex_billing_estimated_cost_paise_total[24h])) / 100) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyINR", "decimals": 2 }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Gross Margin (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (sum(increase(talknex_billing_revenue_paise_total[24h])) - sum(increase(talknex_billing_estimated_cost_paise_total[24h]))) / clamp_min(sum(increase(talknex_billing_revenue_paise_total[24h])), 1)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 45 },
+              { "color": "green", "value": 55 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "24h Billed Voice Minutes",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(talknex_billing_minutes_total[24h])) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short", "decimals": 1 }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Hourly Billed Revenue vs Estimated Cost (INR)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(talknex_billing_revenue_paise_total[1h])) / 100",
+          "legendFormat": "Billed Revenue (INR/hr)"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(increase(talknex_billing_estimated_cost_paise_total[1h])) / 100",
+          "legendFormat": "Estimated Cost (INR/hr)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyINR" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Estimated Cost Breakdown by Component (STT / LLM / TTS / AWS Cloud)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (component) (increase(talknex_billing_estimated_cost_paise_total[1h])) / 100",
+          "legendFormat": "{{component}} (INR/hr)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyINR" }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Minutes Consumed by Credit Multiplier (1.0x / 1.6x / 2.5x)",
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (multiplier_bps) (increase(talknex_billing_minutes_total[1h]))",
+          "legendFormat": "Multiplier {{multiplier_bps}} bps"
+        }
+      ]
+    }
+  ]
+}

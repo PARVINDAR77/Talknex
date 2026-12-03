@@ -30,42 +30,56 @@ export default function PricingComparePage() {
       name: 'Starter',
       badge: 'Pilot & Small Biz',
       tagline: 'Ideal for small businesses starting with voice automation.',
-      monthlyPrice: 1499,
-      yearlyPricePerMonth: 1199,
-      yearlyTotal: 14390,
-      minutes: '500 mins/mo',
-      agents: '1 AI Agent',
+      monthlyPrice: 2999,
+      yearlyPricePerMonth: 2399,
+      yearlyTotal: 28790,
+      minutes: '750 mins/mo',
+      agents: '2 AI Agents',
       isPopular: false,
       ctaText: 'Get Started with Starter',
-      ctaHref: '/book-demo?plan=starter'
+      ctaHref: '/login?tab=register&plan=starter'
     },
     {
       slug: 'growth',
       name: 'Growth',
       badge: 'Most Popular',
       tagline: 'Most popular plan for growing businesses scaling outreach.',
-      monthlyPrice: 4999,
-      yearlyPricePerMonth: 3999,
-      yearlyTotal: 47990,
+      monthlyPrice: 7999,
+      yearlyPricePerMonth: 6399,
+      yearlyTotal: 76790,
       minutes: '2,500 mins/mo',
       agents: '5 AI Agents',
       isPopular: true,
       ctaText: 'Start Free Trial',
-      ctaHref: '/book-demo?plan=growth'
+      ctaHref: '/login?tab=register&plan=growth'
     },
     {
       slug: 'business',
       name: 'Business',
       badge: 'High Concurrency',
       tagline: 'High-throughput calling for scaling sales and support teams.',
-      monthlyPrice: 9999,
-      yearlyPricePerMonth: 7999,
-      yearlyTotal: 95990,
-      minutes: '10,000 mins/mo',
-      agents: '10 AI Agents',
+      monthlyPrice: 19999,
+      yearlyPricePerMonth: 15999,
+      yearlyTotal: 191990,
+      minutes: '7,500 mins/mo',
+      agents: '15 AI Agents',
       isPopular: false,
       ctaText: 'Select Business Plan',
-      ctaHref: '/book-demo?plan=business'
+      ctaHref: '/login?tab=register&plan=business'
+    },
+    {
+      slug: 'scale',
+      name: 'Scale',
+      badge: 'National Scale',
+      tagline: 'Dedicated capacity for multi-city & high-volume voice teams.',
+      monthlyPrice: 49999,
+      yearlyPricePerMonth: 39999,
+      yearlyTotal: 479990,
+      minutes: '22,000 mins/mo',
+      agents: 'Unlimited Agents',
+      isPopular: false,
+      ctaText: 'Select Scale Plan',
+      ctaHref: '/login?tab=register&plan=scale'
     },
     {
       slug: 'enterprise',
@@ -92,9 +106,10 @@ export default function PricingComparePage() {
           name: 'Included Call Minutes',
           desc: 'Connected inbound and outbound phone duration per month',
           values: {
-            starter: '500 mins/mo',
+            starter: '750 mins/mo',
             growth: '2,500 mins/mo',
-            business: '10,000 mins/mo',
+            business: '7,500 mins/mo',
+            scale: '22,000 mins/mo',
             enterprise: 'Unlimited / Custom Volume'
           }
         },
@@ -102,9 +117,10 @@ export default function PricingComparePage() {
           name: 'Active AI Voice Agents',
           desc: 'Concurrent independent bots with distinct personality profiles',
           values: {
-            starter: '1 Agent',
+            starter: '2 Agents',
             growth: '5 Agents',
-            business: '10 Agents',
+            business: '15 Agents',
+            scale: 'Unlimited Agents',
             enterprise: 'Unlimited Agents'
           }
         },
@@ -114,18 +130,20 @@ export default function PricingComparePage() {
           values: {
             starter: '5 lines',
             growth: '25 lines',
-            business: '100 lines',
+            business: '75 lines',
+            scale: '200 lines',
             enterprise: '1,000+ lines (Dedicated SIP)'
           }
         },
         {
-          name: 'Overage Rate (Per Minute)',
-          desc: 'Predictable per-minute fee for calls beyond included plan quota',
+          name: 'Dual-Channel Routing (Tata SIP + WhatsApp)',
+          desc: 'Automatic WhatsApp Business Calling and follow-up support',
           values: {
-            starter: '₹1.80 / min',
-            growth: '₹1.50 / min',
-            business: '₹1.20 / min',
-            enterprise: 'Volume Discount Tier'
+            starter: 'Inbound + Outbound SIP',
+            growth: 'Tata SIP + WhatsApp Calling',
+            business: 'Dual-Channel + Live Inbox',
+            scale: 'Priority Trunk Pools',
+            enterprise: 'Dedicated Custom Routing'
           }
         }
       ]
@@ -141,6 +159,7 @@ export default function PricingComparePage() {
             starter: 'Hindi & Indian English',
             growth: 'Hindi, Gujarati, English + 4 more',
             business: 'All 12+ Indian Languages',
+            scale: 'All 12+ Indian Languages',
             enterprise: 'All 12+ Indic + Custom Dialect Tuning'
           }
         },
@@ -151,16 +170,18 @@ export default function PricingComparePage() {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
         {
           name: 'Full-Duplex Interruption Handling',
-          desc: 'Instant VAD halting AI speech mid-syllable when the human speaks',
+          desc: 'Instant interruption handling halting AI speech mid-syllable when the caller speaks',
           values: {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -168,20 +189,22 @@ export default function PricingComparePage() {
           name: 'Streaming Speech Latency',
           desc: 'Acoustic processing and neural TTS generation speed',
           values: {
-            starter: '< 600ms',
+            starter: '< 550ms',
             growth: '< 450ms',
-            business: '< 400ms',
+            business: '< 420ms',
+            scale: '< 400ms',
             enterprise: 'Ultra-low < 350ms Edge'
           }
         },
         {
-          name: 'Enterprise Knowledge Base RAG',
-          desc: 'Upload PDFs, price books, and FAQs for factual grounded answers without hallucinations',
+          name: 'Enterprise Knowledge Base',
+          desc: 'Upload PDFs, price books, and FAQs for grounded, accurate answers',
           values: {
-            starter: 'Up to 5 Documents',
-            growth: 'Up to 25 Documents',
-            business: 'Up to 100 Documents',
-            enterprise: 'Unlimited Vectorized Corpus'
+            starter: 'Up to 10 Documents',
+            growth: 'Up to 50 Documents',
+            business: 'Up to 250 Documents',
+            scale: 'Unlimited Documents',
+            enterprise: 'Unlimited Dedicated Corpus'
           }
         }
       ]
@@ -197,6 +220,7 @@ export default function PricingComparePage() {
             starter: 'Basic Campaign Scheduler',
             growth: 'Smart Retries & Speed-to-Lead',
             business: 'Multi-Campaign Parallelism',
+            scale: 'High-Concurrency Dialer',
             enterprise: 'Enterprise Cluster Orchestration'
           }
         },
@@ -207,6 +231,7 @@ export default function PricingComparePage() {
             starter: 'Basic Intent Flag',
             growth: 'Full BANT Scoring',
             business: 'Custom Qualification Scripting',
+            scale: 'Full BANT + Custom Scoring',
             enterprise: 'Dynamic Algorithmic Scoring'
           }
         },
@@ -217,6 +242,7 @@ export default function PricingComparePage() {
             starter: false,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -227,6 +253,7 @@ export default function PricingComparePage() {
             starter: 'CSV & Manual Webhook',
             growth: 'HubSpot & Zoho Sync',
             business: 'HubSpot, Salesforce, Zoho, LeadSquared',
+            scale: 'All CRMs + Custom Webhooks',
             enterprise: 'Full Two-Way Sync + Custom ERP'
           }
         },
@@ -237,6 +264,7 @@ export default function PricingComparePage() {
             starter: false,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         }
@@ -253,6 +281,7 @@ export default function PricingComparePage() {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -263,6 +292,7 @@ export default function PricingComparePage() {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -273,6 +303,7 @@ export default function PricingComparePage() {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -283,6 +314,7 @@ export default function PricingComparePage() {
             starter: false,
             growth: 'Add-on Supported',
             business: true,
+            scale: true,
             enterprise: 'Native Dedicated BYOC'
           }
         }
@@ -294,11 +326,12 @@ export default function PricingComparePage() {
       features: [
         {
           name: 'Call Audio Recordings Vault & Diarization',
-          desc: 'Encrypted cloud storage with audio waveforms and speaker timeline separation',
+          desc: 'Protected cloud storage with audio waveforms and speaker timeline separation',
           values: {
             starter: '30-Day Retention',
             growth: '90-Day Retention',
             business: '365-Day Retention',
+            scale: '365-Day + Archive Export',
             enterprise: 'Custom Retention & Cold Storage'
           }
         },
@@ -309,16 +342,18 @@ export default function PricingComparePage() {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
         {
-          name: 'India DPDP Compliance & 256-Bit Encryption',
-          desc: 'In-country data residency with automated PII masking and TLS 1.3',
+          name: 'India DPDP Compliance & Data Protection',
+          desc: 'In-country India data residency with automated personal data masking',
           values: {
             starter: true,
             growth: true,
             business: true,
+            scale: true,
             enterprise: true
           }
         },
@@ -329,6 +364,7 @@ export default function PricingComparePage() {
             starter: 'Email Support (48h SLA)',
             growth: 'Priority Email & Chat (12h SLA)',
             business: 'Direct Phone & Slack (2h SLA)',
+            scale: 'Dedicated TAM (1h SLA)',
             enterprise: '24/7 Dedicated TAM & 99.99% Uptime'
           }
         }
@@ -423,14 +459,14 @@ export default function PricingComparePage() {
                 <thead className="sticky top-20 z-20 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-xs">
                   <tr>
                     {/* Corner Cell */}
-                    <th className="p-6 text-sm font-bold text-slate-900 w-[28%] bg-white/95 border-r border-slate-100">
+                    <th className="p-6 text-sm font-bold text-slate-900 w-[25%] bg-white/95 border-r border-slate-100">
                       <div className="text-base font-extrabold text-slate-900">Features &amp; Specifications</div>
                       <div className="text-xs text-slate-500 font-normal mt-1">
                         {billingCycle === 'yearly' ? 'Annual commitment (2 months free)' : 'Monthly flexible commitment'}
                       </div>
                     </th>
 
-                    {/* 4 Plan Columns */}
+                    {/* 5 Plan Columns */}
                     {plans.map((p) => {
                       const isPopular = p.isPopular;
                       const displayPrice =
@@ -443,7 +479,7 @@ export default function PricingComparePage() {
                       return (
                         <th
                           key={p.slug}
-                          className={`p-6 text-center w-[18%] transition-colors relative ${
+                          className={`p-5 text-center w-[15%] transition-colors relative ${
                             isPopular
                               ? 'bg-emerald-500/[0.05] border-x-2 border-emerald-500/30'
                               : 'bg-white/95 border-r border-slate-100'
@@ -495,7 +531,7 @@ export default function PricingComparePage() {
                         {/* Category Divider Header */}
                         <tr className="bg-slate-100/80 border-t-2 border-b border-slate-200">
                           <td
-                            colSpan={5}
+                            colSpan={6}
                             className="py-3 px-6 text-xs font-extrabold uppercase tracking-wider text-slate-800 bg-gradient-to-r from-slate-100 via-slate-50 to-white"
                           >
                             <div className="flex items-center gap-2.5">
@@ -613,14 +649,14 @@ export default function PricingComparePage() {
 
         {/* ================= 3. QUICK DECISION ADVISORY ================= */}
         <ScrollReveal direction="up" delay={150}>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-20">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-20">
             <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
                 Starter Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">Small Business Testing</h3>
+              <h3 className="font-bold text-slate-900 mb-2">Small Business Pilot</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Perfect for solo founders, boutique clinics, and small teams testing AI voice qualification on pilot campaigns with 500 included minutes.
+                Ideal for solo founders, boutique clinics, and small teams testing AI voice qualification with 750 included minutes.
               </p>
             </div>
 
@@ -633,7 +669,7 @@ export default function PricingComparePage() {
               </span>
               <h3 className="font-bold text-slate-900 mb-2">Scaling Outreach Teams</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Chosen by 75% of Indian sales organizations for speed-to-lead qualification, WhatsApp triggers, and automated calendar meeting bookings.
+                Chosen by growing Indian sales teams for 2,500 monthly minutes, WhatsApp triggers, and CRM synchronization.
               </p>
             </div>
 
@@ -643,7 +679,17 @@ export default function PricingComparePage() {
               </span>
               <h3 className="font-bold text-slate-900 mb-2">High-Volume Operations</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Designed for high-throughput contact centers requiring 100 concurrent lines, full two-way CRM syncing, and multi-department agent routing.
+                Designed for high-throughput teams requiring 75 concurrent lines, 7,500 minutes, and dual-channel routing.
+              </p>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
+                Scale Tier
+              </span>
+              <h3 className="font-bold text-slate-900 mb-2">National Voice Teams</h3>
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Built for multi-city enterprises running 22,000+ monthly minutes with unlimited agents and dedicated trunk routing.
               </p>
             </div>
 
@@ -653,7 +699,7 @@ export default function PricingComparePage() {
               </span>
               <h3 className="font-bold text-slate-900 mb-2">Carrier &amp; Custom SLAs</h3>
               <p className="text-xs text-slate-600 leading-relaxed">
-                For banks, insurance providers, and conglomerates bringing existing Tata/Airtel SIP trunks with custom Indic fine-tuning and 99.99% SLAs.
+                For banks, insurance providers, and conglomerates bringing existing Tata/Airtel SIP trunks with custom SLAs.
               </p>
             </div>
           </div>

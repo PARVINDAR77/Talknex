@@ -1,0 +1,186 @@
+{
+  "uid": "talknex-sip-trunks",
+  "title": "TalkNex — SIP Trunks & Dual-Channel Concurrency",
+  "tags": ["talknex", "telephony", "tata-sip", "whatsapp", "trai"],
+  "timezone": "Asia/Kolkata",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "editable": false,
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Active Tata SIP Channels",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(talknex_sip_trunk_active_channels{provider=\"TATATELE\"}) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 24 },
+              { "color": "red", "value": 28 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Tata Trunk Pool Utilization (%)",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (sum(talknex_sip_trunk_active_channels{provider=\"TATATELE\"}) / clamp_min(sum(talknex_sip_trunk_max_channels{provider=\"TATATELE\"}), 1))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 75 },
+              { "color": "red", "value": 85 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Active WhatsApp Voice Calls",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(talknex_calls_active{channel=\"WHATSAPP\"}) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "TRAI Window Blocked Attempts (15m)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(talknex_trai_window_blocked_total[15m])) or vector(0)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 10 },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Concurrent Calls by Channel (PSTN_SIP vs WHATSAPP vs WEB_WEBRTC)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (channel) (talknex_calls_active)",
+          "legendFormat": "Control Plane - {{channel}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (channel) (talknex_active_calls)",
+          "legendFormat": "Voice Engine Workers - {{channel}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Tata SIP Pool Active vs Max Capacity (30 -> 400 Ch Scale)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (pool_name) (talknex_sip_trunk_active_channels)",
+          "legendFormat": "Active - {{pool_name}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (pool_name) (talknex_sip_trunk_max_channels)",
+          "legendFormat": "Max - {{pool_name}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Calls Completed vs Failed / No-Answer / Busy (per 5m)",
+      "gridPos": { "h": 7, "w": 12, "x": 0, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (status, channel) (rate(talknex_calls_total[5m])) * 60",
+          "legendFormat": "{{channel}} - {{status}} (calls/min)"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "TRAI 09:00-21:00 IST Compliance & DND Scrubbing Rate",
+      "gridPos": { "h": 7, "w": 12, "x": 12, "y": 12 },
+      "datasource": { "type": "prometheus", "uid": "talknex-prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(talknex_trai_window_blocked_total[5m])) * 60",
+          "legendFormat": "Outside TRAI Window Blocked / min"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(talknex_dnd_blocked_total[5m])) * 60",
+          "legendFormat": "DND / Opt-Out Blocked / min"
+        }
+      ]
+    }
+  ]
+}

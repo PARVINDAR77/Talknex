@@ -4,7 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
-import { getAdminUser, subscribeAdminAuth, AuthUser } from '../../services/auth';
+import {
+  AuthUser,
+  fetchCurrentSession,
+  getAdminUser,
+  isAdminRole,
+  subscribeAdminAuth
+} from '../../services/auth';
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -22,43 +28,54 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   const isLoginPage = pathname === '/admin/login';
 
   useEffect(() => {
-    // Automatically close mobile drawer when navigating between pages
     setMobileSidebarOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    // If already on login page, skip verification
     if (isLoginPage) {
       setIsChecking(false);
       return;
     }
 
-    const checkAuth = () => {
+    let cancelled = false;
+
+    const verifySession = async () => {
+      const session = await fetchCurrentSession();
+      if (cancelled) return;
+
       const currentAdmin = getAdminUser();
-      if (!currentAdmin) {
+      if (!session || !currentAdmin || !isAdminRole(currentAdmin)) {
         setAdminUser(null);
         setIsChecking(false);
         router.replace('/admin/login');
-      } else {
-        setAdminUser(currentAdmin);
-        setIsChecking(false);
+        return;
       }
+
+      setAdminUser(currentAdmin);
+      setIsChecking(false);
     };
 
-    checkAuth();
-    const unsubscribe = subscribeAdminAuth(checkAuth);
+    verifySession();
+    const unsubscribe = subscribeAdminAuth(() => {
+      const latest = getAdminUser();
+      if (!latest) {
+        setAdminUser(null);
+        router.replace('/admin/login');
+      } else {
+        setAdminUser(latest);
+      }
+    });
 
     return () => {
+      cancelled = true;
       unsubscribe();
     };
   }, [pathname, isLoginPage, router]);
 
-  // If on admin login page, render clean login view without sidebar or header
   if (isLoginPage) {
     return <>{children}</>;
   }
 
-  // Show secure verification screen while checking authentication status
   if (isChecking) {
     return (
       <div className="min-h-screen bg-[#040814] text-white flex items-center justify-center bg-tech-grid">
@@ -72,25 +89,20 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
     );
   }
 
-  // If not authenticated and not on login page, prevent flash of admin content
   if (!adminUser) {
     return null;
   }
 
-  // Render full authenticated executive command center layout
   return (
     <div className="flex h-screen bg-[#050a17] text-white font-sans antialiased relative overflow-hidden bg-tech-grid">
-      {/* Subtle Background Glows */}
       <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-emerald-500/5 rounded-full blur-[200px] pointer-events-none" />
       <div className="absolute bottom-0 left-1/3 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[220px] pointer-events-none" />
 
-      {/* Responsive Fixed & Drawer Sidebar */}
       <AdminSidebar
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
 
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative z-10">
         <AdminHeader
           title={title}
