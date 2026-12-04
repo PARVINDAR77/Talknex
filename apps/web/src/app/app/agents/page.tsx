@@ -11,6 +11,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   X
 } from 'lucide-react';
@@ -27,6 +28,7 @@ export default function PortalAgentsPage() {
   const [editingAgent, setEditingAgent] = useState<VoiceAgentModel | null>(null);
   const [deletingAgent, setDeletingAgent] = useState<VoiceAgentModel | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [simulatingId, setSimulatingId] = useState<string | null>(null);
   const [testCall, setTestCall] = useState<{ agent: VoiceAgentModel; tokenData: VoiceTokenResponse } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -114,6 +116,23 @@ export default function PortalAgentsPage() {
       setTestCall({ agent, tokenData });
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to start browser test call.');
+    }
+  };
+
+  const handleSimulateFullCall = async (agent: VoiceAgentModel) => {
+    setSimulatingId(agent.id);
+    try {
+      const res = await portalApi.simulateAgentCall(agent.id, { channel: 'PSTN_SIP' });
+      const dur = res.callRecord?.durationSeconds ?? 0;
+      const temp = res.qualification?.temperature ?? 'HOT';
+      const score = res.qualification?.score ?? 90;
+      showToast(
+        `Simulated ${dur}s call (₹${(res.debitedInr ?? 0).toFixed(2)} billed) · ${temp} lead (${score}/100) logged in Calls & Leads.`
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not run test call simulation.');
+    } finally {
+      setSimulatingId(null);
     }
   };
 
@@ -255,14 +274,24 @@ export default function PortalAgentsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-3 border-t border-[#E6E0D6]">
+              <div className="flex items-center gap-1.5 pt-3 border-t border-[#E6E0D6]">
                 <button
                   type="button"
                   onClick={() => handleStartTestCall(agent)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 px-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
-                  <span>Test Call</span>
+                  <span>Browser Call</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={simulatingId === agent.id}
+                  onClick={() => handleSimulateFullCall(agent)}
+                  title="Run an end-to-end sample call that records transcript, lead score, and wallet charge"
+                  className="py-2 px-2.5 rounded-xl bg-[#FDF0EC] hover:bg-[#FCE2D8] border border-[#F8D0C2] text-[#D94E28] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{simulatingId === agent.id ? 'Running...' : 'Simulate'}</span>
                 </button>
                 <button
                   type="button"

@@ -1,256 +1,427 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Globe, Plus, RefreshCw, Trash2, CheckCircle2, Sparkles } from 'lucide-react';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
 import {
-  Globe,
-  FileText,
-  BookOpen,
-  HelpCircle,
-  RefreshCw,
-  CheckCircle,
-  Plus,
-  Edit3,
-  Trash2,
-  Eye,
-  Sparkles,
-  Layers
-} from 'lucide-react';
+  AdminEmptyState,
+  AdminErrorBanner,
+  AdminModal,
+  AdminSkeletonRows,
+  StatusPill,
+  formatShortDate
+} from '../../../components/admin/AdminPrimitives';
+import { adminApi } from '../../../services/admin';
 
-interface BlogPost {
-  id: string;
-  title: string;
-  slug: string;
-  category: string;
-  publishedAt: string;
-  reads: number;
-  status: 'PUBLISHED' | 'DRAFT';
-}
+type CmsTab = 'BLOG' | 'FAQS' | 'USE_CASES';
 
-interface FaqItem {
-  id: string;
-  question: string;
-  answer: string;
-  category: string;
-  order: number;
-}
-
-export default function CmsAdminPage() {
-  const [tab, setTab] = useState<'blog' | 'faqs' | 'solutions'>('blog');
+export default function AdminCmsPage() {
+  const [tab, setTab] = useState<CmsTab>('BLOG');
+  const [posts, setPosts] = useState<any[]>([]);
+  const [faqs, setFaqs] = useState<any[]>([]);
+  const [useCases, setUseCases] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [isPurging, setIsPurging] = useState(false);
 
-  const [blogPosts] = useState<BlogPost[]>([
-    {
-      id: 'blog_1',
-      title: 'How Autonomous Indian Voice AI Beats Call Centers by 70% Unit Cost',
-      slug: 'autonomous-voice-ai-india-cost-economics',
-      category: 'Telephony & AI',
-      publishedAt: '2026-11-12',
-      reads: 4210,
-      status: 'PUBLISHED'
-    },
-    {
-      id: 'blog_2',
-      title: 'Demystifying Sub-400ms Full-Duplex Latency: From Silero VAD to Groq LPU',
-      slug: 'sub-400ms-voice-ai-latency-architecture',
-      category: 'Engineering & Architecture',
-      publishedAt: '2026-11-08',
-      reads: 2890,
-      status: 'PUBLISHED'
-    },
-    {
-      id: 'blog_3',
-      title: 'Navigating TRAI 140 Mandates and DND Registry Scrubbing for Sales Agents',
-      slug: 'trai-140-dlt-compliance-guide-2026',
-      category: 'Regulatory Compliance',
-      publishedAt: '2026-11-01',
-      reads: 3410,
-      status: 'PUBLISHED'
-    }
-  ]);
+  const [blogModal, setBlogModal] = useState(false);
+  const [faqModal, setFaqModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [faqs] = useState<FaqItem[]>([
-    {
-      id: 'faq_1',
-      question: 'Does TalkNex support native Indian languages like Gujarati, Hindi, and Marathi?',
-      answer: 'Yes! TalkNex utilizes high-accuracy Indic phoneme models trained on regional Indian dialects with sub-400ms natural conversational latency.',
-      category: 'Language & Acoustics',
-      order: 1
-    },
-    {
-      id: 'faq_2',
-      question: 'Is commercial telemarketing compliant with TRAI 140 prefix rules?',
-      answer: 'Fully compliant. All commercial outbound campaigns are routed via whitelisted 140-series SIP trunks with automatic 9 AM - 9 PM IST calling window cutoffs.',
-      category: 'Compliance',
-      order: 2
-    },
-    {
-      id: 'faq_3',
-      question: 'How quickly can we integrate TalkNex AI with our existing HubSpot or Salesforce CRM?',
-      answer: 'Integration takes under 5 minutes through native webhooks and pre-built CRM sync connectors that automatically update call summaries and sentiment tags.',
-      category: 'Integrations',
-      order: 3
-    }
-  ]);
+  const [blogForm, setBlogForm] = useState({
+    title: '',
+    excerpt: '',
+    content: '',
+    readingTimeMinutes: 5,
+    status: 'PUBLISHED' as 'DRAFT' | 'PUBLISHED'
+  });
 
-  async function handlePurgeCache() {
-    setIsPurging(true);
-    await new Promise((r) => setTimeout(r, 700));
-    setIsPurging(false);
-    setToast('Global Cloudflare & Vercel edge caches purged and revalidated across all CDN POPs.');
+  const [faqForm, setFaqForm] = useState({
+    question: '',
+    answer: '',
+    category: 'General',
+    isFeatured: true
+  });
+
+  const notify = (msg: string) => {
+    setToast(msg);
     setTimeout(() => setToast(null), 4000);
-  }
+  };
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [b, f, u] = await Promise.all([
+        adminApi.listCmsBlog(),
+        adminApi.listCmsFaqs(),
+        adminApi.listCmsUseCases()
+      ]);
+      setPosts(b || []);
+      setFaqs(f || []);
+      setUseCases(u || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load website content.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const handleCreateBlog = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminApi.createBlogPost(blogForm);
+      setBlogModal(false);
+      setBlogForm({ title: '', excerpt: '', content: '', readingTimeMinutes: 5, status: 'PUBLISHED' });
+      notify('Article published to the live website.');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create article.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateFaq = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminApi.createFaq(faqForm);
+      setFaqModal(false);
+      setFaqForm({ question: '', answer: '', category: 'General', isFeatured: true });
+      notify('FAQ entry added to the public site.');
+      await loadAll();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to create FAQ.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleRevalidate = async () => {
+    try {
+      await adminApi.revalidateCms();
+      notify('Public website content cache refreshed.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to refresh cache.');
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Toast */}
-      {toast && (
-        <div className="bg-[#00f59b] text-[#060b18] font-bold text-xs p-3.5 rounded-xl flex items-center gap-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+    <AdminLayout
+      title="Website CMS"
+      subtitle="Publish blog articles, update FAQs, and manage industry use cases shown on the public marketing site."
+    >
+      <div className="space-y-5 pb-8">
+        {toast && (
+          <div className="rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] px-4 py-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {toast}
+          </div>
+        )}
+        {error && <AdminErrorBanner message={error} onRetry={loadAll} />}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+        <div className="bg-white rounded-2xl border border-[#E6E2DA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]">
+            {[
+              { key: 'BLOG', label: `Blog Articles (${posts.length})` },
+              { key: 'FAQS', label: `FAQs (${faqs.length})` },
+              { key: 'USE_CASES', label: `Use Cases (${useCases.length})` }
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setTab(t.key as CmsTab)}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                  tab === t.key ? 'bg-[#141311] text-white' : 'text-[#57534E]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Content Management & Website CMS</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Globe className="w-3 h-3" />
-              Edge CDN Synced
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage public marketing content, educational whitepapers, FAQs, and industry use-case architectures.
-          </p>
-        </div>
-
-        <button
-          disabled={isPurging}
-          onClick={handlePurgeCache}
-          className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(0,245,155,0.25)] flex items-center gap-2 self-start sm:self-auto disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isPurging ? 'animate-spin' : ''}`} />
-          <span>{isPurging ? 'Revalidating Edge...' : 'Purge & Revalidate Web Edge'}</span>
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800 no-scrollbar max-w-full">
-        {[
-          { key: 'blog', label: `Blog Articles (${blogPosts.length})`, icon: <BookOpen className="w-3.5 h-3.5" /> },
-          { key: 'faqs', label: `Frequently Asked Questions (${faqs.length})`, icon: <HelpCircle className="w-3.5 h-3.5" /> },
-          { key: 'solutions', label: 'Industry Use Cases (6 Verticals)', icon: <Layers className="w-3.5 h-3.5" /> }
-        ].map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key as any)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shrink-0 ${
-              tab === t.key
-                ? 'bg-[#00f59b] text-[#060b18] shadow-[0_0_12px_rgba(0,245,155,0.3)]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            {t.icon}
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Blog Posts Tab */}
-      {tab === 'blog' && (
-        <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800/80 shadow-xl overflow-hidden backdrop-blur-xl">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400 font-semibold">
-                  <th className="py-3.5 px-4">Article Title & Slug</th>
-                  <th className="py-3.5 px-4">Category</th>
-                  <th className="py-3.5 px-4">Published Date</th>
-                  <th className="py-3.5 px-4">Readership</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/60">
-                {blogPosts.map((post) => (
-                  <tr key={post.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <p className="font-bold text-white text-xs">{post.title}</p>
-                      <p className="text-[10px] text-slate-500 font-mono mt-0.5">/{post.slug}</p>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
-                        {post.category}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400 text-xs">{post.publishedAt}</td>
-                    <td className="py-3.5 px-4 font-mono text-slate-300 font-semibold">{post.reads.toLocaleString()} Views</td>
-                    <td className="py-3.5 px-4">
-                      <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full">
-                        {post.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button className="bg-[#060b18] hover:bg-[#00f59b] hover:text-[#060b18] border border-slate-700 hover:border-[#00f59b] text-slate-300 p-1.5 rounded-lg transition-all">
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* FAQs Tab */}
-      {tab === 'faqs' && (
-        <div className="space-y-3">
-          {faqs.map((f) => (
-            <div
-              key={f.id}
-              className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-2 hover:border-emerald-500/40 transition-all"
+            <button
+              type="button"
+              onClick={handleRevalidate}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#141311] cursor-pointer"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
-                    #{f.order}
-                  </span>
-                  <h4 className="font-bold text-white text-xs">{f.question}</h4>
-                </div>
-                <span className="text-[10px] font-semibold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/20 px-2 py-0.5 rounded-md shrink-0">
-                  {f.category}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 pl-7 leading-relaxed">{f.answer}</p>
-            </div>
-          ))}
+              <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
+              Refresh Site Cache
+            </button>
+            {tab === 'BLOG' && (
+              <button
+                type="button"
+                onClick={() => setBlogModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                New Article
+              </button>
+            )}
+            {tab === 'FAQS' && (
+              <button
+                type="button"
+                onClick={() => setFaqModal(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Add FAQ
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={loadAll}
+              className="p-2 rounded-xl border border-[#E6E2DA] bg-white text-[#57534E] cursor-pointer"
+              aria-label="Reload content"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* Industry Solutions Tab */}
-      {tab === 'solutions' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[
-            { name: 'Real Estate Sales & Site Visit Qualification', icon: '🏢', agents: '12 Pre-built personas' },
-            { name: 'Healthcare Appointment & Follow-Up Reminders', icon: '🏥', agents: '8 Pre-built personas' },
-            { name: 'Automotive Test-Drive & Service Booking', icon: '🚗', agents: '10 Pre-built personas' },
-            { name: 'EdTech Course Admissions & Lead Engagement', icon: '🎓', agents: '14 Pre-built personas' },
-            { name: 'E-Commerce COD Confirmation & RTO Reduction', icon: '📦', agents: '6 Pre-built personas' },
-            { name: 'BFSI Loan Document Collection & Verification', icon: '💳', agents: '16 Pre-built personas' }
-          ].map((sol, i) => (
-            <div key={i} className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-2">
-              <span className="text-2xl">{sol.icon}</span>
-              <h4 className="font-bold text-white text-xs mt-2">{sol.name}</h4>
-              <p className="text-[11px] text-[#00f59b] font-medium">{sol.agents}</p>
+        {loading ? (
+          <AdminSkeletonRows rows={4} />
+        ) : tab === 'BLOG' ? (
+          posts.length === 0 ? (
+            <AdminEmptyState
+              icon={Globe}
+              title="No blog articles yet"
+              description="Write and publish articles directly to the TalkNex resources blog."
+            />
+          ) : (
+            <div className="bg-white rounded-2xl border border-[#E6E2DA] divide-y divide-[#EFECE6]">
+              {posts.map((p) => (
+                <div
+                  key={p.id}
+                  className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-bold text-[#141311] truncate">{p.title}</h3>
+                      <StatusPill status={p.status} />
+                    </div>
+                    <p className="text-xs text-[#57534E] mt-1 line-clamp-1">{p.excerpt}</p>
+                    <p className="text-[11px] text-[#78716C] mt-1">
+                      /{p.slug} · {p.readingTimeMinutes} min read · {formatShortDate(p.publishedAt)}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 text-xs">
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const next = p.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
+                        await adminApi.updateBlogPost(p.id, { status: next });
+                        notify(`Article marked ${next.toLowerCase()}.`);
+                        await loadAll();
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] font-semibold text-[#141311] cursor-pointer"
+                    >
+                      {p.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await adminApi.deleteBlogPost(p.id);
+                        notify('Article deleted.');
+                        await loadAll();
+                      }}
+                      aria-label={`Delete ${p.title}`}
+                      className="p-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      )}
-    </div>
+          )
+        ) : tab === 'FAQS' ? (
+          <div className="bg-white rounded-2xl border border-[#E6E2DA] divide-y divide-[#EFECE6]">
+            {faqs.map((f) => (
+              <div key={f.id} className="p-4 sm:p-5 flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E2DA] text-[10px] font-bold text-[#57534E]">
+                      {f.category}
+                    </span>
+                    {f.isFeatured && (
+                      <span className="text-[10px] font-bold text-[#D94E28]">Featured</span>
+                    )}
+                  </div>
+                  <h3 className="text-sm font-bold text-[#141311] mt-1">{f.question}</h3>
+                  <p className="text-xs text-[#57534E] mt-1 leading-relaxed">{f.answer}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await adminApi.deleteFaq(f.id);
+                    notify('FAQ removed.');
+                    await loadAll();
+                  }}
+                  aria-label="Delete FAQ"
+                  className="p-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] shrink-0 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {useCases.map((u) => (
+              <div key={u.id} className="bg-white rounded-2xl border border-[#E6E2DA] p-5 flex flex-col justify-between gap-3">
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#D94E28]">
+                        {u.industry}
+                      </span>
+                      <h3 className="text-sm font-bold text-[#141311] mt-0.5">{u.title}</h3>
+                    </div>
+                    <StatusPill status={u.isActive ? 'ACTIVE' : 'INACTIVE'} />
+                  </div>
+                  <p className="text-xs text-[#57534E] mt-2 leading-relaxed">{u.summary}</p>
+                </div>
+                <div className="pt-2 border-t border-[#EFECE6] flex justify-end">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await adminApi.updateUseCase(u.id, { isActive: !u.isActive });
+                      notify(`${u.industry} use case ${!u.isActive ? 'shown' : 'hidden'} on site.`);
+                      await loadAll();
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#141311] cursor-pointer"
+                  >
+                    {u.isActive ? 'Hide from Site' : 'Show on Site'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Create Article Modal */}
+      <AdminModal open={blogModal} onClose={() => setBlogModal(false)} title="Publish Blog Article">
+        <form onSubmit={handleCreateBlog} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Article Title *</label>
+            <input
+              required
+              value={blogForm.title}
+              onChange={(e) => setBlogForm({ ...blogForm, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Short Excerpt *</label>
+            <input
+              required
+              value={blogForm.excerpt}
+              onChange={(e) => setBlogForm({ ...blogForm, excerpt: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Content *</label>
+            <textarea
+              required
+              rows={5}
+              value={blogForm.content}
+              onChange={(e) => setBlogForm({ ...blogForm, content: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setBlogModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] text-[#57534E] font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Publishing...' : 'Publish Article'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Create FAQ Modal */}
+      <AdminModal open={faqModal} onClose={() => setFaqModal(false)} title="Add Public FAQ">
+        <form onSubmit={handleCreateFaq} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Question *</label>
+            <input
+              required
+              value={faqForm.question}
+              onChange={(e) => setFaqForm({ ...faqForm, question: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Answer *</label>
+            <textarea
+              required
+              rows={4}
+              value={faqForm.answer}
+              onChange={(e) => setFaqForm({ ...faqForm, answer: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3 items-center">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Category</label>
+              <select
+                value={faqForm.category}
+                onChange={(e) => setFaqForm({ ...faqForm, category: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:outline-none"
+              >
+                <option value="General">General</option>
+                <option value="Technical">Technical</option>
+                <option value="Compliance">Compliance</option>
+                <option value="Billing">Billing</option>
+              </select>
+            </div>
+            <label className="inline-flex items-center gap-2 pt-5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={faqForm.isFeatured}
+                onChange={(e) => setFaqForm({ ...faqForm, isFeatured: e.target.checked })}
+                className="accent-[#D94E28]"
+              />
+              <span className="font-semibold text-[#141311]">Show on Homepage</span>
+            </label>
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setFaqModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] text-[#57534E] font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save FAQ'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+    </AdminLayout>
   );
 }

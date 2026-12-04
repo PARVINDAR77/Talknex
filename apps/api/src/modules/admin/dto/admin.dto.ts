@@ -15,10 +15,13 @@ import {
 } from 'class-validator';
 import {
   AdminRoleType,
+  BillingCycle,
   ContentStatus,
   OrganizationStatus,
   ProviderCategory,
   ProviderHealthStatus,
+  SubscriptionStatus,
+  TelephonyProviderType,
   UserRole
 } from '@talknex/shared';
 
@@ -51,6 +54,20 @@ export class CreateOrganizationDto {
   @Min(0)
   @Max(10000000)
   walletBalanceInr?: number;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 100)
+  ownerName?: string;
+
+  @IsOptional()
+  @IsEmail()
+  ownerEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(8, 128)
+  ownerPassword?: string;
 }
 
 export class UpdateOrganizationDto {
@@ -109,6 +126,10 @@ export class CreateAdminUserDto {
   @IsOptional()
   @IsEnum(AdminRoleType)
   adminRole?: AdminRoleType;
+
+  @IsOptional()
+  @IsString()
+  organizationId?: string;
 }
 
 export class UpdateAdminUserDto {
@@ -289,6 +310,176 @@ export class UpdateTelephonyProviderDto {
   @IsOptional()
   @IsEnum(ProviderHealthStatus)
   status?: ProviderHealthStatus;
+}
+
+export class CreateTelephonyProviderDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 120)
+  name: string;
+
+  @IsEnum(TelephonyProviderType)
+  providerType: TelephonyProviderType;
+
+  @IsOptional()
+  @IsString()
+  sipTrunkEndpoint?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  phoneNumbers?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  concurrencyLimit?: number;
+}
+
+export class CreateSipTrunkPoolDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 120)
+  name: string;
+
+  @IsEnum(TelephonyProviderType)
+  providerType: TelephonyProviderType;
+
+  @IsString()
+  @IsNotEmpty()
+  sipHost: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  sipPort?: number;
+
+  @IsOptional()
+  @IsString()
+  callerIdPrefix?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  phoneNumbers?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxChannels?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  priority?: number;
+
+  @IsOptional()
+  @IsString()
+  organizationId?: string;
+
+  @IsOptional()
+  @IsString()
+  livekitTrunkId?: string;
+}
+
+export class UpdateSipTrunkPoolDto {
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  sipHost?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(65535)
+  sipPort?: number;
+
+  @IsOptional()
+  @IsString()
+  callerIdPrefix?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  phoneNumbers?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  maxChannels?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  priority?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+
+  @IsOptional()
+  @IsString()
+  organizationId?: string | null;
+
+  @IsOptional()
+  @IsString()
+  livekitTrunkId?: string | null;
+}
+
+export class AssignSubscriptionDto {
+  @IsString()
+  @IsNotEmpty()
+  organizationId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  planId: string;
+
+  @IsOptional()
+  @IsEnum(BillingCycle)
+  billingCycle?: BillingCycle;
+
+  @IsOptional()
+  @IsEnum(SubscriptionStatus)
+  status?: SubscriptionStatus;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(730)
+  durationDays?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  autoRenew?: boolean;
+}
+
+export class UpdateSubscriptionDto {
+  @IsOptional()
+  @IsString()
+  planId?: string;
+
+  @IsOptional()
+  @IsEnum(BillingCycle)
+  billingCycle?: BillingCycle;
+
+  @IsOptional()
+  @IsEnum(SubscriptionStatus)
+  status?: SubscriptionStatus;
+
+  @IsOptional()
+  @IsBoolean()
+  autoRenew?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(365)
+  extendDays?: number;
 }
 
 export class UpdateWebsiteSettingsDto {

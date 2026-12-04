@@ -102,6 +102,64 @@ export interface PortalSettingsData {
   dndScrubbingEnabled?: boolean;
 }
 
+export interface PortalTeamMember {
+  id: string;
+  userId: string;
+  role: 'OWNER' | 'ADMIN' | 'MEMBER' | 'BILLING';
+  name: string;
+  email: string;
+  isActive: boolean;
+  lastLoginAt?: string | null;
+  joinedAt: string;
+}
+
+export interface PortalActiveProviders {
+  stt: Array<{ adapterId: string; name: string; latencyMs: number; supportedLanguages: string[] }>;
+  llm: Array<{ adapterId: string; name: string; latencyMs: number; supportedModels: string[] }>;
+  tts: Array<{ adapterId: string; name: string; latencyMs: number; supportedModels: string[] }>;
+}
+
+export interface PortalCampaignLead {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  email?: string | null;
+  status: string;
+  attempts: number;
+  dndChecked: boolean;
+  isDndBlocked: boolean;
+  optedOut: boolean;
+  lastAttemptAt?: string | null;
+}
+
+export interface PortalWebhookDelivery {
+  id: string;
+  endpointId: string;
+  eventType: string;
+  status: 'PENDING' | 'DELIVERED' | 'RETRYING' | 'DLQ';
+  attempts: number;
+  lastHttpStatus?: number | null;
+  lastError?: string | null;
+  deliveredAt?: string | null;
+  createdAt: string;
+}
+
+export interface PortalWalletSummary extends WalletSummaryResponse {
+  subscription?: {
+    id: string;
+    planName: string;
+    planSlug: string;
+    monthlyPriceInr: number;
+    callMinutesIncluded: number;
+    minutesUsedThisPeriod: number;
+    voiceAgentsLimit: number;
+    activeAgentsCount: number;
+    billingCycle: string;
+    status: string;
+    currentPeriodEnd: string;
+  } | null;
+}
+
 export const portalApi = {
   getOverview(): Promise<PortalOverviewData> {
     return apiFetch<PortalOverviewData>('/app/overview');
@@ -133,6 +191,58 @@ export const portalApi = {
       method: 'POST',
       body: JSON.stringify({})
     });
+  },
+  simulateAgentCall(
+    id: string,
+    body?: { callerName?: string; callerNumber?: string; channel?: 'PSTN_SIP' | 'WHATSAPP' | 'WEB_WEBRTC' }
+  ): Promise<{
+    callRecord: CallRecordModel;
+    qualification: LeadQualificationModel;
+    debitedInr: number;
+  }> {
+    return apiFetch(`/app/agents/${encodeURIComponent(id)}/simulate-call`, {
+      method: 'POST',
+      body: JSON.stringify(body || {})
+    });
+  },
+  async listActiveProviders(): Promise<PortalActiveProviders> {
+    const raw = await apiFetch<
+      Array<{
+        adapterId: string;
+        name: string;
+        category: 'STT' | 'LLM' | 'TTS';
+        latencyMs: number;
+        supportedModels?: string[];
+        supportedLanguages?: string[];
+      }>
+    >('/app/providers');
+    const arr = Array.isArray(raw) ? raw : [];
+    return {
+      stt: arr
+        .filter((p) => p.category === 'STT')
+        .map((p) => ({
+          adapterId: p.adapterId,
+          name: p.name,
+          latencyMs: p.latencyMs,
+          supportedLanguages: Array.isArray(p.supportedLanguages) ? p.supportedLanguages : []
+        })),
+      llm: arr
+        .filter((p) => p.category === 'LLM')
+        .map((p) => ({
+          adapterId: p.adapterId,
+          name: p.name,
+          latencyMs: p.latencyMs,
+          supportedModels: Array.isArray(p.supportedModels) ? p.supportedModels : []
+        })),
+      tts: arr
+        .filter((p) => p.category === 'TTS')
+        .map((p) => ({
+          adapterId: p.adapterId,
+          name: p.name,
+          latencyMs: p.latencyMs,
+          supportedModels: Array.isArray(p.supportedModels) ? p.supportedModels : []
+        }))
+    };
   },
   createPublicVoiceToken(dto: CreateVoiceTokenDto): Promise<VoiceTokenResponse> {
     return apiFetch<VoiceTokenResponse>('/voice/token', {
@@ -204,6 +314,20 @@ export const portalApi = {
     return apiFetch<CampaignModel>(`/app/campaigns/${encodeURIComponent(campaignId)}/pause`, {
       method: 'POST',
       body: JSON.stringify({})
+    });
+  },
+  listCampaignLeads(
+    campaignId: string,
+    page = 1,
+    limit = 30
+  ): Promise<{ items: PortalCampaignLead[]; total: number; page: number; limit: number }> {
+    return apiFetch(
+      `/app/campaigns/${encodeURIComponent(campaignId)}/leads?page=${page}&limit=${limit}`
+    );
+  },
+  deleteCampaign(campaignId: string): Promise<{ success: boolean }> {
+    return apiFetch(`/app/campaigns/${encodeURIComponent(campaignId)}`, {
+      method: 'DELETE'
     });
   },
 
@@ -284,10 +408,59 @@ export const portalApi = {
       method: 'DELETE'
     });
   },
+  listWebhookDeliveries(params?: { status?: string; page?: number; limit?: number }): Promise<{
+    items: PortalWebhookDelivery[];
+    total: number;
+    page: number;
+    limit: number;
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+    if (params?.page) qs.set('page', String(params.page));
+    if (params?.limit) qs.set('limit', String(params.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return apiFetch(`/app/integrations/webhooks/deliveries${suffix}`);
+  },
+  retryWebhookDelivery(deliveryId: string): Promise<PortalWebhookDelivery> {
+    return apiFetch<PortalWebhookDelivery>(
+      `/app/integrations/webhooks/deliveries/${encodeURIComponent(deliveryId)}/retry`,
+      { method: 'POST', body: JSON.stringify({}) }
+    );
+  },
+
+  // Team Members
+  listTeamMembers(): Promise<PortalTeamMember[]> {
+    return apiFetch<PortalTeamMember[]>('/app/team');
+  },
+  inviteTeamMember(body: {
+    name: string;
+    email: string;
+    password: string;
+    role: 'ADMIN' | 'MEMBER' | 'BILLING';
+  }): Promise<PortalTeamMember> {
+    return apiFetch<PortalTeamMember>('/app/team', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    });
+  },
+  updateTeamMember(
+    memberId: string,
+    body: { role?: 'OWNER' | 'ADMIN' | 'MEMBER' | 'BILLING'; isActive?: boolean }
+  ): Promise<PortalTeamMember> {
+    return apiFetch<PortalTeamMember>(`/app/team/${encodeURIComponent(memberId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body)
+    });
+  },
+  removeTeamMember(memberId: string): Promise<{ success: boolean }> {
+    return apiFetch<{ success: boolean }>(`/app/team/${encodeURIComponent(memberId)}`, {
+      method: 'DELETE'
+    });
+  },
 
   // Wallet & Usage
-  getWalletSummary(): Promise<WalletSummaryResponse> {
-    return apiFetch<WalletSummaryResponse>('/app/wallet');
+  getWalletSummary(): Promise<PortalWalletSummary> {
+    return apiFetch<PortalWalletSummary>('/app/wallet');
   },
   listWalletLedger(page = 1, limit = 20): Promise<{
     items: WalletSummaryResponse['recentEntries'];

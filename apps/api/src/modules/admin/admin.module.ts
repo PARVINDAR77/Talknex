@@ -10,7 +10,9 @@ import { AdminUsersController } from './controllers/admin-users.controller';
 import { AdminAiProvidersController } from './controllers/admin-ai-providers.controller';
 import { AdminTelephonyController } from './controllers/admin-telephony.controller';
 import { AdminPlansController } from './controllers/admin-plans.controller';
+import { AdminSubscriptionsController } from './controllers/admin-subscriptions.controller';
 import { AdminBillingController } from './controllers/admin-billing.controller';
+import { AdminAnalyticsController } from './controllers/admin-analytics.controller';
 import { AdminCmsController } from './controllers/admin-cms.controller';
 import { AdminLeadsController } from './controllers/admin-leads.controller';
 import { AdminHealthController } from './controllers/admin-health.controller';
@@ -24,7 +26,9 @@ import { AdminUsersService } from './services/admin-users.service';
 import { AdminAiProvidersService } from './services/admin-ai-providers.service';
 import { AdminTelephonyService } from './services/admin-telephony.service';
 import { AdminPlansService } from './services/admin-plans.service';
+import { AdminSubscriptionsService } from './services/admin-subscriptions.service';
 import { AdminBillingService } from './services/admin-billing.service';
+import { AdminAnalyticsService } from './services/admin-analytics.service';
 import { AdminCmsService } from './services/admin-cms.service';
 import { AdminLeadsService } from './services/admin-leads.service';
 import { AdminHealthService } from './services/admin-health.service';
@@ -44,7 +48,9 @@ import { PermissionsGuard } from './guards/permissions.guard';
     AdminAiProvidersController,
     AdminTelephonyController,
     AdminPlansController,
+    AdminSubscriptionsController,
     AdminBillingController,
+    AdminAnalyticsController,
     AdminCmsController,
     AdminLeadsController,
     AdminHealthController,
@@ -58,7 +64,9 @@ import { PermissionsGuard } from './guards/permissions.guard';
     AdminAiProvidersService,
     AdminTelephonyService,
     AdminPlansService,
+    AdminSubscriptionsService,
     AdminBillingService,
+    AdminAnalyticsService,
     AdminCmsService,
     AdminLeadsService,
     AdminHealthService,

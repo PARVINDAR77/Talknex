@@ -25,6 +25,13 @@ export class AdminSettingsController {
     return this.settingsService.getSettings();
   }
 
+  @Get('data-summary')
+  @RequirePermissions('settings.read')
+  @ApiOperation({ summary: 'Get live database record counts and demo seed state' })
+  async getDataSummary() {
+    return this.settingsService.getDataSummary();
+  }
+
   @Patch()
   @RequirePermissions('settings.update')
   @ApiOperation({ summary: 'Update platform brand details and support channels' })

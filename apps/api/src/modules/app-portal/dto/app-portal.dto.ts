@@ -18,7 +18,7 @@ import {
   Min,
   ValidateNested
 } from 'class-validator';
-import { CampaignStatus, VoiceChannel } from '@talknex/shared';
+import { CampaignStatus, OrgMemberRole, VoiceChannel } from '@talknex/shared';
 
 export class CreateAgentRequestDto {
   @ApiProperty()
@@ -481,4 +481,54 @@ export class UpdateOrgSettingsRequestDto {
   @Matches(/[A-Za-z]/, { message: 'Password must contain at least one letter' })
   @Matches(/\d/, { message: 'Password must contain at least one number' })
   newPassword?: string;
+}
+
+export class InviteTeamMemberDto {
+  @ApiProperty()
+  @IsString()
+  @Length(2, 100)
+  name: string;
+
+  @ApiProperty()
+  @IsEmail()
+  email: string;
+
+  @ApiProperty()
+  @IsString()
+  @Length(8, 128)
+  password: string;
+
+  @ApiPropertyOptional({ enum: OrgMemberRole })
+  @IsOptional()
+  @IsEnum(OrgMemberRole)
+  role?: OrgMemberRole;
+}
+
+export class UpdateTeamMemberDto {
+  @ApiPropertyOptional({ enum: OrgMemberRole })
+  @IsOptional()
+  @IsEnum(OrgMemberRole)
+  role?: OrgMemberRole;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class SimulateAgentCallDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callerName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callerNumber?: string;
+
+  @ApiPropertyOptional({ enum: VoiceChannel })
+  @IsOptional()
+  @IsEnum(VoiceChannel)
+  channel?: VoiceChannel;
 }

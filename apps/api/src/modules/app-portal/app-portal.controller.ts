@@ -49,9 +49,12 @@ import {
   CreateKnowledgeTextRequestDto,
   CreateWebhookEndpointRequestDto,
   ImportCampaignLeadsBodyDto,
+  InviteTeamMemberDto,
+  SimulateAgentCallDto,
   UpdateAgentRequestDto,
   UpdateCampaignRequestDto,
   UpdateOrgSettingsRequestDto,
+  UpdateTeamMemberDto,
   UploadKnowledgeBodyDto,
   UpsertWhatsAppConfigRequestDto
 } from './dto/app-portal.dto';
@@ -129,6 +132,22 @@ export class AppPortalController {
       { agentId: id, channel: VoiceChannel.WEB_WEBRTC },
       { organizationId: this.orgId(req), isAuthenticatedTenant: true }
     );
+  }
+
+  @Post('agents/:id/simulate-call')
+  @ApiOperation({ summary: 'Run end-to-end sandbox test call writing real call log, lead, and double-entry debit' })
+  async simulateAgentCall(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Body() dto: SimulateAgentCallDto
+  ) {
+    return this.portalService.simulateSandboxCall(this.orgId(req), id, dto || {});
+  }
+
+  @Get('providers')
+  @ApiOperation({ summary: 'List active STT, LLM, and TTS providers configured by Super Admin' })
+  async listActiveProviders() {
+    return this.portalService.listActiveProviders();
   }
 
   // ==========================================
@@ -248,6 +267,23 @@ export class AppPortalController {
   @ApiOperation({ summary: 'Pause active campaign dialing' })
   async pauseCampaign(@Req() req: Request, @Param('id') id: string) {
     return this.campaignsService.pauseCampaign(this.orgId(req), id);
+  }
+
+  @Get('campaigns/:id/leads')
+  @ApiOperation({ summary: 'List leads and dialing statuses inside a tenant campaign' })
+  async listCampaignLeads(
+    @Req() req: Request,
+    @Param('id') id: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number
+  ) {
+    return this.portalService.listCampaignLeads(this.orgId(req), id, page, limit);
+  }
+
+  @Delete('campaigns/:id')
+  @ApiOperation({ summary: 'Delete a non-running campaign' })
+  async deleteCampaign(@Req() req: Request, @Param('id') id: string) {
+    return this.portalService.deleteCampaign(this.orgId(req), id);
   }
 
   // ==========================================
@@ -402,5 +438,46 @@ export class AppPortalController {
     @CurrentUser() user: AuthenticatedUser
   ) {
     return this.portalService.updateSettings(this.orgId(req), dto, user?.id);
+  }
+
+  // ==========================================
+  // TEAM MEMBERS
+  // ==========================================
+
+  @Get('team')
+  @ApiOperation({ summary: 'List workspace team members and roles' })
+  async listTeam(@Req() req: Request) {
+    return this.portalService.listTeamMembers(this.orgId(req));
+  }
+
+  @Post('team')
+  @ApiOperation({ summary: 'Add or invite a workspace team member' })
+  async inviteTeamMember(
+    @Req() req: Request,
+    @Body() dto: InviteTeamMemberDto,
+    @CurrentUser() user: AuthenticatedUser
+  ) {
+    return this.portalService.inviteTeamMember(this.orgId(req), user.id, dto);
+  }
+
+  @Patch('team/:memberId')
+  @ApiOperation({ summary: 'Update team member role or active status' })
+  async updateTeamMember(
+    @Req() req: Request,
+    @Param('memberId') memberId: string,
+    @Body() dto: UpdateTeamMemberDto,
+    @CurrentUser() user: AuthenticatedUser
+  ) {
+    return this.portalService.updateTeamMember(this.orgId(req), memberId, user.id, dto);
+  }
+
+  @Delete('team/:memberId')
+  @ApiOperation({ summary: 'Remove a team member from workspace' })
+  async removeTeamMember(
+    @Req() req: Request,
+    @Param('memberId') memberId: string,
+    @CurrentUser() user: AuthenticatedUser
+  ) {
+    return this.portalService.removeTeamMember(this.orgId(req), memberId, user.id);
   }
 }

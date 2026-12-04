@@ -1,6 +1,7 @@
 import {
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
   ConflictException,
   Logger
 } from '@nestjs/common';
@@ -181,6 +182,11 @@ export class AuthService {
         }
       });
 
+      const defaultPlan = await tx.pricingPlan.findFirst({
+        where: { isActive: true },
+        orderBy: { displayOrder: 'asc' }
+      });
+
       const organization = await tx.organization.create({
         data: {
           name: dto.organizationName.trim(),
@@ -189,10 +195,27 @@ export class AuthService {
           phone: dto.phone?.trim() || null,
           industry: dto.industry.trim(),
           status: OrganizationStatus.ACTIVE,
+          planId: defaultPlan?.id ?? null,
           walletBalancePaise: 0n,
           reservedPaise: 0n
         }
       });
+
+      if (defaultPlan) {
+        const now = new Date();
+        const trialEnd = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
+        await tx.subscription.create({
+          data: {
+            organizationId: organization.id,
+            planId: defaultPlan.id,
+            status: 'TRIAL' as any,
+            billingCycle: 'MONTHLY' as any,
+            currentPeriodStart: now,
+            currentPeriodEnd: trialEnd,
+            autoRenew: true
+          }
+        });
+      }
 
       const membership = await tx.organizationMember.create({
         data: {
@@ -294,6 +317,16 @@ export class AuthService {
 
     const membership = user.organizationMemberships?.[0] ?? null;
     const organization = membership?.organization ?? null;
+
+    if (
+      user.role === UserRole.CUSTOMER &&
+      organization &&
+      organization.status === OrganizationStatus.SUSPENDED
+    ) {
+      throw new ForbiddenException(
+        'Your organization workspace is currently suspended. Please contact TalkNex support.'
+      );
+    }
 
     const refreshToken = crypto.randomBytes(48).toString('base64url');
     const refreshTokenHash = this.sha256(refreshToken);

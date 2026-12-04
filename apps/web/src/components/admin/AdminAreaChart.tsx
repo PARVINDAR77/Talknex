@@ -2,194 +2,112 @@
 
 import React, { useState } from 'react';
 
-interface DataPoint {
+export interface CallTrendPoint {
   date: string;
   totalCalls: number;
   callMinutes: number;
 }
 
-interface AdminAreaChartProps {
-  data?: DataPoint[];
-}
+export function AdminAreaChart({
+  data,
+  timeRange = 'Last 30 Days',
+  onTimeRangeChange
+}: {
+  data: CallTrendPoint[];
+  timeRange?: string;
+  onTimeRangeChange?: (range: string) => void;
+}) {
+  const [metric, setMetric] = useState<'totalCalls' | 'callMinutes'>('totalCalls');
 
-export function AdminAreaChart({ data }: AdminAreaChartProps) {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const defaultData: DataPoint[] = [
-    { date: 'Oct 1', totalCalls: 12400, callMinutes: 24200 },
-    { date: 'Oct 4', totalCalls: 14600, callMinutes: 27100 },
-    { date: 'Oct 7', totalCalls: 18800, callMinutes: 34200 },
-    { date: 'Oct 10', totalCalls: 17400, callMinutes: 31900 },
-    { date: 'Oct 13', totalCalls: 19100, callMinutes: 36400 },
-    { date: 'Oct 16', totalCalls: 18800, callMinutes: 34800 },
-    { date: 'Oct 19', totalCalls: 21500, callMinutes: 39400 },
-    { date: 'Oct 22', totalCalls: 20200, callMinutes: 37200 },
-    { date: 'Oct 25', totalCalls: 25900, callMinutes: 44600 },
-    { date: 'Oct 28', totalCalls: 24200, callMinutes: 42400 },
-    { date: 'Oct 30', totalCalls: 28400, callMinutes: 48500 }
-  ];
-
-  const chartData = data && data.length > 0 ? data : defaultData;
-  const maxY = 50000;
-  const height = 180;
-  const width = 500;
-  const paddingX = 20;
-  const paddingY = 20;
-
-  const pointsCalls = chartData.map((d, i) => {
-    const xRatio = chartData.length <= 1 ? 0.5 : i / (chartData.length - 1);
-    const x = paddingX + xRatio * (width - 2 * paddingX);
-    const y = height - paddingY - (Number(d.totalCalls || 0) / maxY) * (height - 2 * paddingY);
-    return { x, y, ...d };
-  });
-
-  const pointsMinutes = chartData.map((d, i) => {
-    const xRatio = chartData.length <= 1 ? 0.5 : i / (chartData.length - 1);
-    const x = paddingX + xRatio * (width - 2 * paddingX);
-    const y = height - paddingY - (Number(d.callMinutes || 0) / maxY) * (height - 2 * paddingY);
-    return { x, y, ...d };
-  });
-
-  // Generate smooth SVG path
-  const createPath = (points: { x: number; y: number }[]) => {
-    if (points.length === 0) return '';
-    let d = `M ${points[0].x} ${points[0].y}`;
-    for (let i = 0; i < points.length - 1; i++) {
-      const p0 = points[i];
-      const p1 = points[i + 1];
-      const cpX = (p0.x + p1.x) / 2;
-      d += ` C ${cpX} ${p0.y}, ${cpX} ${p1.y}, ${p1.x} ${p1.y}`;
-    }
-    return d;
-  };
-
-  const pathCalls = createPath(pointsCalls);
-  const pathMinutes = createPath(pointsMinutes);
-  const areaCalls = `${pathCalls} L ${pointsCalls[pointsCalls.length - 1].x} ${height - paddingY} L ${pointsCalls[0].x} ${height - paddingY} Z`;
-  const areaMinutes = `${pathMinutes} L ${pointsMinutes[pointsMinutes.length - 1].x} ${height - paddingY} L ${pointsMinutes[0].x} ${height - paddingY} Z`;
+  const points = data && data.length > 0 ? data : [];
+  const maxVal = Math.max(
+    1,
+    ...points.map((p) => (metric === 'totalCalls' ? p.totalCalls : p.callMinutes))
+  );
 
   return (
-    <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl flex flex-col justify-between backdrop-blur-xl">
-      {/* Chart Header */}
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-sm font-bold text-white tracking-wide">Call & Telephony Usage Trend</h3>
-        <div className="flex items-center gap-4 text-xs font-medium">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#a855f7] shadow-[0_0_8px_rgba(168,85,247,0.5)]" />
-            <span className="text-slate-400">Total Calls</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#00f59b] shadow-[0_0_8px_rgba(0,245,155,0.5)]" />
-            <span className="text-slate-400">Call Minutes</span>
-          </div>
-        </div>
-      </div>
-
-      {/* SVG Chart Surface */}
-      <div className="relative w-full h-56 pt-2">
-        {/* Y-Axis Labels */}
-        <div className="absolute left-0 top-0 bottom-6 flex flex-col justify-between text-[10px] font-semibold text-slate-500 select-none">
-          <span>50K</span>
-          <span>40K</span>
-          <span>30K</span>
-          <span>20K</span>
-          <span>10K</span>
-          <span>0</span>
+    <div className="bg-white rounded-2xl border border-[#E6E2DA] p-6 h-full flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h3 className="text-sm font-bold text-[#141311]">Call Volume & Minutes</h3>
+          <p className="text-xs text-[#6B655D] mt-0.5">
+            Daily platform voice traffic across all workspaces
+          </p>
         </div>
 
-        {/* SVG Visualization */}
-        <div className="ml-7 h-48 relative">
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-full overflow-visible"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="gradientMinutes" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#00f59b" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#00f59b" stopOpacity="0.0" />
-              </linearGradient>
-              <linearGradient id="gradientCalls" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#a855f7" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#a855f7" stopOpacity="0.0" />
-              </linearGradient>
-            </defs>
-
-            {/* Horizontal Grid lines */}
-            {[0, 1, 2, 3, 4].map((gridI) => {
-              const y = paddingY + (gridI / 4) * (height - 2 * paddingY);
-              return (
-                <line
-                  key={gridI}
-                  x1={paddingX}
-                  y1={y}
-                  x2={width - paddingX}
-                  y2={y}
-                  stroke="#1e293b"
-                  strokeWidth="1"
-                  strokeDasharray="4 4"
-                />
-              );
-            })}
-
-            {/* Area Fills */}
-            <path d={areaMinutes} fill="url(#gradientMinutes)" />
-            <path d={areaCalls} fill="url(#gradientCalls)" />
-
-            {/* Stroke Lines */}
-            <path d={pathMinutes} fill="none" stroke="#00f59b" strokeWidth="2.5" strokeLinecap="round" />
-            <path d={pathCalls} fill="none" stroke="#a855f7" strokeWidth="2.5" strokeLinecap="round" />
-
-            {/* Data Points Interactive Hover */}
-            {pointsMinutes.map((p, i) => (
-              <g key={i} className="cursor-pointer" onMouseEnter={() => setHoveredIdx(i)} onMouseLeave={() => setHoveredIdx(null)}>
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={hoveredIdx === i ? 5 : 3}
-                  className="fill-[#050a17] stroke-[#00f59b] stroke-2 transition-all"
-                />
-              </g>
-            ))}
-
-            {pointsCalls.map((p, i) => (
-              <g key={i} className="cursor-pointer" onMouseEnter={() => setHoveredIdx(i)} onMouseLeave={() => setHoveredIdx(null)}>
-                <circle
-                  cx={p.x}
-                  cy={p.y}
-                  r={hoveredIdx === i ? 5 : 3}
-                  className="fill-[#050a17] stroke-[#a855f7] stroke-2 transition-all"
-                />
-              </g>
-            ))}
-          </svg>
-
-          {/* Hover Tooltip */}
-          {hoveredIdx !== null && (
-            <div
-              className="absolute z-20 bg-[#060b18]/95 border border-slate-700/80 text-white rounded-xl p-2.5 text-[11px] pointer-events-none shadow-2xl -translate-x-1/2 -top-12 transition-all backdrop-blur-md"
-              style={{ left: `${chartData.length <= 1 ? 50 : (hoveredIdx / (chartData.length - 1)) * 100}%` }}
+        <div className="flex items-center gap-2">
+          <div className="inline-flex rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setMetric('totalCalls')}
+              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                metric === 'totalCalls'
+                  ? 'bg-[#141311] text-white'
+                  : 'text-[#6B655D] hover:text-[#141311]'
+              }`}
             >
-              <p className="font-bold text-slate-300">{chartData[hoveredIdx].date}</p>
-              <p className="text-[#00f59b] font-semibold">Minutes: {chartData[hoveredIdx].callMinutes.toLocaleString('en-IN')}</p>
-              <p className="text-[#c084fc] font-semibold">Calls: {chartData[hoveredIdx].totalCalls.toLocaleString('en-IN')}</p>
-            </div>
+              Calls
+            </button>
+            <button
+              type="button"
+              onClick={() => setMetric('callMinutes')}
+              className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                metric === 'callMinutes'
+                  ? 'bg-[#141311] text-white'
+                  : 'text-[#6B655D] hover:text-[#141311]'
+              }`}
+            >
+              Minutes
+            </button>
+          </div>
+
+          {onTimeRangeChange && (
+            <select
+              value={timeRange}
+              onChange={(e) => onTimeRangeChange(e.target.value)}
+              aria-label="Time range"
+              className="bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#141311] focus:outline-none focus:border-[#D94E28]"
+            >
+              <option value="Last 7 Days">Last 7 Days</option>
+              <option value="Last 30 Days">Last 30 Days</option>
+              <option value="Last 90 Days">Last 90 Days</option>
+            </select>
           )}
         </div>
-
-        {/* X-Axis Dates */}
-        <div className="ml-7 flex justify-between text-[9px] sm:text-[10px] font-medium text-slate-500 mt-1 select-none overflow-hidden">
-          {chartData.map((d, i) => (
-            <span
-              key={i}
-              className={`truncate ${i % 2 !== 0 && i !== chartData.length - 1 ? 'hidden sm:inline' : 'inline'}`}
-            >
-              {d.date}
-            </span>
-          ))}
-        </div>
       </div>
+
+      {points.length === 0 ? (
+        <div className="flex-1 min-h-[200px] flex flex-col items-center justify-center rounded-xl bg-[#FAF8F5] border border-dashed border-[#DED9CE] text-center px-4">
+          <p className="text-xs font-semibold text-[#141311]">No call traffic recorded yet</p>
+          <p className="text-[11px] text-[#6B655D] mt-1">
+            Daily bars appear here automatically once workspaces run outbound or inbound voice calls.
+          </p>
+        </div>
+      ) : (
+        <div className="flex-1 min-h-[200px] flex items-end gap-2 pt-4">
+          {points.map((pt) => {
+            const val = metric === 'totalCalls' ? pt.totalCalls : pt.callMinutes;
+            const heightPct = Math.max(6, Math.round((val / maxVal) * 100));
+            return (
+              <div key={pt.date} className="flex-1 flex flex-col items-center gap-2 group min-w-0">
+                <span className="text-[10px] font-bold text-[#141311] opacity-80 group-hover:opacity-100">
+                  {val}
+                </span>
+                <div className="w-full h-36 flex items-end justify-center">
+                  <div
+                    className="w-full max-w-[36px] rounded-t-lg bg-[#D94E28] group-hover:bg-[#141311] transition-colors"
+                    style={{ height: `${heightPct}%` }}
+                    title={`${pt.date}: ${pt.totalCalls} calls · ${pt.callMinutes} mins`}
+                  />
+                </div>
+                <span className="text-[10px] text-[#7A736A] truncate max-w-full">
+                  {pt.date.slice(5)}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
-

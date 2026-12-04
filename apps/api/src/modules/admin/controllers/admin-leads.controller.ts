@@ -7,7 +7,7 @@ import {
   Body,
   UseGuards
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { AdminLeadsService } from '../services/admin-leads.service';
 import { AdminAuthGuard } from '../guards/admin-auth.guard';
 import { PermissionsGuard } from '../guards/permissions.guard';
@@ -65,5 +65,27 @@ export class AdminLeadsController {
   async updateEnquiryStatus(@Param('id') id: string, @Body('status') status: LeadStatus) {
     return this.leadsService.updateEnquiryStatus(id, status);
   }
-}
 
+  @Get('newsletter')
+  @RequirePermissions('leads.read')
+  @ApiOperation({ summary: 'List newsletter subscribers' })
+  async listNewsletter(
+    @Query('search') search?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number
+  ) {
+    return this.leadsService.listNewsletterSubscribers({ search, page, limit });
+  }
+
+  @Get('qualified')
+  @RequirePermissions('leads.read')
+  @ApiOperation({ summary: 'List cross-tenant AI-qualified call leads' })
+  async listQualified(
+    @Query('search') search?: string,
+    @Query('temperature') temperature?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number
+  ) {
+    return this.leadsService.listQualifiedAiLeads({ search, temperature, page, limit });
+  }
+}

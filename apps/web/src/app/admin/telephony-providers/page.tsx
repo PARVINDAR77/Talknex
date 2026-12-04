@@ -1,272 +1,529 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { PhoneCall, Plus, RefreshCw, Activity, Trash2, Server } from 'lucide-react';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
 import {
-  PhoneCall,
-  Radio,
-  CheckCircle2,
-  RefreshCw,
-  Hash,
-  Server,
-  ShieldCheck,
-  Zap,
-  Activity,
-  Layers,
-  AlertCircle,
-  ExternalLink
-} from 'lucide-react';
+  AdminAlert,
+  AdminEmptyState,
+  AdminModal,
+  AdminTableSkeleton,
+  StatusBadge
+} from '../../../components/admin/AdminPrimitives';
+import {
+  adminApi,
+  AdminOrganizationItem,
+  AdminSipPoolItem,
+  AdminTelephonyProviderItem
+} from '../../../services/admin';
 
-interface CarrierProvider {
-  id: string;
-  name: string;
-  providerType: string;
-  sipTrunkEndpoint: string;
-  concurrencyLimit: number;
-  activeChannels: number;
-  status: 'ACTIVE' | 'STANDBY';
-  codecs: string[];
-  phoneNumbers: string[];
-  lastPingMs: number;
-}
+export default function AdminTelephonyPage() {
+  const [tab, setTab] = useState<'POOLS' | 'CARRIERS'>('POOLS');
+  const [pools, setPools] = useState<AdminSipPoolItem[]>([]);
+  const [carriers, setCarriers] = useState<AdminTelephonyProviderItem[]>([]);
+  const [orgs, setOrgs] = useState<AdminOrganizationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-export default function TelephonyAdminPage() {
-  const [testingId, setTestingId] = useState<string | null>(null);
-  const [testResult, setTestResult] = useState<{ id: string; message: string; latency: number } | null>(null);
+  const [poolModal, setPoolModal] = useState(false);
+  const [carrierModal, setCarrierModal] = useState(false);
+  const [saving, setSaving] = useState(false);
 
-  const [providers, setProviders] = useState<CarrierProvider[]>([
-    {
-      id: 'tata_sip_pri',
-      name: 'Tata Teleservices Ltd (Enterprise SIP Trunk)',
-      providerType: 'Primary Indian Telecom Carrier',
-      sipTrunkEndpoint: 'sip.mumbai.tatateleservices.co.in:5060',
-      concurrencyLimit: 500,
-      activeChannels: 242,
-      status: 'ACTIVE',
-      codecs: ['G.711u (PCMU)', 'G.711a (PCMA)', 'Opus 16kHz Wideband'],
-      phoneNumbers: ['+91 140 829 4001', '+91 140 829 4002', '+91 140 829 4003', '+91 140 829 4004'],
-      lastPingMs: 22
-    },
-    {
-      id: 'airtel_sip_trunk',
-      name: 'Bharti Airtel Enterprise Gateway',
-      providerType: 'Redundant Failover Carrier',
-      sipTrunkEndpoint: 'sip.enterprise.airtel.in:5060',
-      concurrencyLimit: 400,
-      activeChannels: 168,
-      status: 'ACTIVE',
-      codecs: ['G.711u (PCMU)', 'G.711a (PCMA)', 'Opus 16kHz Wideband'],
-      phoneNumbers: ['+91 140 312 8801', '+91 140 312 8802', '+91 140 312 8803'],
-      lastPingMs: 19
-    },
-    {
-      id: 'jio_enterprise',
-      name: 'Reliance Jio Enterprise Telephony',
-      providerType: 'High-Volume Voice Trunk',
-      sipTrunkEndpoint: 'sip-core.jio.com:5061 (TLS)',
-      concurrencyLimit: 250,
-      activeChannels: 72,
-      status: 'ACTIVE',
-      codecs: ['G.711u (PCMU)', 'Opus 16kHz HD'],
-      phoneNumbers: ['+91 140 994 1101', '+91 140 994 1102'],
-      lastPingMs: 24
-    },
-    {
-      id: 'twilio_global_backup',
-      name: 'Twilio Elastic SIP Trunking',
-      providerType: 'International & Global Fallback',
-      sipTrunkEndpoint: 'talknex-voice.pstn.twilio.com:5060',
-      concurrencyLimit: 100,
-      activeChannels: 0,
-      status: 'STANDBY',
-      codecs: ['G.711u (PCMU)', 'G.711a (PCMA)'],
-      phoneNumbers: ['+1 (800) 825-5639 (US/Global)'],
-      lastPingMs: 110
+  const [poolForm, setPoolForm] = useState({
+    name: '',
+    providerType: 'TATATELE' as const,
+    sipHost: 'sip.tatatelebusiness.com',
+    sipPort: 5060,
+    callerIdPrefix: '140',
+    phoneNumbersCsv: '+911408800100',
+    maxChannels: 30,
+    priority: 1,
+    organizationId: ''
+  });
+
+  const [carrierForm, setCarrierForm] = useState({
+    name: '',
+    providerType: 'TATATELE' as const,
+    sipTrunkEndpoint: 'sip.tatatelebusiness.com:5060',
+    phoneNumbersCsv: '+911408800100, +912248900100',
+    concurrencyLimit: 60
+  });
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [pRes, cRes, oRes] = await Promise.all([
+        adminApi.listSipPools(),
+        adminApi.listTelephonyProviders(),
+        adminApi.listOrganizations({ limit: 100 })
+      ]);
+      setPools(pRes || []);
+      setCarriers(cRes || []);
+      setOrgs(oRes.data || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load carrier infrastructure.');
+    } finally {
+      setLoading(false);
     }
-  ]);
+  }, []);
 
-  async function handleTestSip(prov: CarrierProvider) {
-    setTestingId(prov.id);
-    setTestResult(null);
-    await new Promise((r) => setTimeout(r, 650));
-    const simulatedLatency = Math.max(12, Math.round(prov.lastPingMs + (Math.random() * 4 - 2)));
-    setTestResult({
-      id: prov.id,
-      message: `SIP OPTIONS handshake 200 OK passed via ${prov.sipTrunkEndpoint}`,
-      latency: simulatedLatency
-    });
-    setProviders((prev) =>
-      prev.map((p) => (p.id === prov.id ? { ...p, lastPingMs: simulatedLatency } : p))
-    );
-    setTestingId(null);
-  }
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  const totalConcurrency = providers.reduce((acc, p) => acc + p.concurrencyLimit, 0);
-  const totalActive = providers.reduce((acc, p) => acc + p.activeChannels, 0);
+  const handleCreatePool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminApi.createSipPool({
+        name: poolForm.name.trim(),
+        providerType: poolForm.providerType,
+        sipHost: poolForm.sipHost.trim(),
+        sipPort: Number(poolForm.sipPort) || 5060,
+        callerIdPrefix: poolForm.callerIdPrefix.trim() || '140',
+        phoneNumbers: poolForm.phoneNumbersCsv.split(',').map((s) => s.trim()).filter(Boolean),
+        maxChannels: Number(poolForm.maxChannels) || 30,
+        priority: Number(poolForm.priority) || 1,
+        organizationId: poolForm.organizationId || undefined
+      });
+      setPoolModal(false);
+      setNotice({ type: 'success', text: `Provisioned trunk pool "${poolForm.name}".` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not create trunk pool.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateCarrier = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await adminApi.createTelephonyProvider({
+        name: carrierForm.name.trim(),
+        providerType: carrierForm.providerType,
+        sipTrunkEndpoint: carrierForm.sipTrunkEndpoint.trim(),
+        phoneNumbers: carrierForm.phoneNumbersCsv.split(',').map((s) => s.trim()).filter(Boolean),
+        concurrencyLimit: Number(carrierForm.concurrencyLimit) || 30
+      });
+      setCarrierModal(false);
+      setNotice({ type: 'success', text: `Added telecom carrier "${carrierForm.name}".` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not create carrier.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTogglePool = async (pool: AdminSipPoolItem) => {
+    try {
+      await adminApi.updateSipPool(pool.id, { isActive: !pool.isActive });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Update failed.' });
+    }
+  };
+
+  const handleDeletePool = async (pool: AdminSipPoolItem) => {
+    try {
+      await adminApi.deleteSipPool(pool.id);
+      setNotice({ type: 'success', text: `Deleted trunk pool "${pool.name}".` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Delete failed.' });
+    }
+  };
+
+  const handleTestCarrier = async (c: AdminTelephonyProviderItem) => {
+    try {
+      const res = await adminApi.testSipHandshake(c.id);
+      setNotice({
+        type: 'success',
+        text: `${c.name} SIP handshake: ${res.status}${res.latencyMs ? ` (${res.latencyMs}ms)` : ''}.`
+      });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Handshake check failed.' });
+    }
+  };
+
+  const handleDeleteCarrier = async (c: AdminTelephonyProviderItem) => {
+    try {
+      await adminApi.deleteTelephonyProvider(c.id);
+      setNotice({ type: 'success', text: `Deleted carrier "${c.name}".` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Delete failed.' });
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Telephony & Carrier Infrastructure</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#00f59b] animate-ping" />
-              TRAI 140 Compliant Gateway
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Orchestrate enterprise telecom carriers, SIP trunks, channel capacity, and commercial calling CLI routing.
-          </p>
-        </div>
-      </div>
-
-      {/* 4 Telephony KPI Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Total Licensed Channels</span>
-          <p className="text-2xl font-extrabold text-white mt-1">{totalConcurrency} Channels</p>
-          <p className="text-xs text-emerald-400 font-semibold mt-2">Active Indian PRI trunks</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Current In-Use Channels</span>
-          <p className="text-2xl font-extrabold text-white mt-1">{totalActive} Active Calls</p>
-          <div className="w-full bg-[#060b18] rounded-full h-1.5 mt-3 overflow-hidden border border-slate-800">
-            <div
-              className="bg-[#00f59b] h-1.5 rounded-full"
-              style={{ width: `${Math.round((totalActive / totalConcurrency) * 100)}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">140 Series Virtual Numbers</span>
-          <p className="text-2xl font-extrabold text-white mt-1">140 DLT Numbers</p>
-          <p className="text-xs text-blue-400 font-semibold mt-2">Whitelisted on NDNC registry</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Carrier Handshake SLA</span>
-          <p className="text-2xl font-extrabold text-white mt-1">99.99%</p>
-          <p className="text-xs text-emerald-400 font-semibold mt-2">Sub-25ms SIP OPTIONS response</p>
-        </div>
-      </div>
-
-      {/* Carrier Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {providers.map((prov) => {
-          const isTesting = testingId === prov.id;
-          const result = testResult?.id === prov.id ? testResult : null;
-          const channelUsagePercent = Math.round((prov.activeChannels / prov.concurrencyLimit) * 100);
-
-          return (
-            <div
-              key={prov.id}
-              className="bg-[#0a1329]/90 rounded-2xl p-4 sm:p-6 border border-slate-800/80 shadow-xl backdrop-blur-xl flex flex-col justify-between space-y-4 hover:border-emerald-500/40 transition-all"
+    <AdminLayout
+      title="Carriers & SIP Trunk Pools"
+      subtitle="Manage Indian telecom SIP trunk capacity, 140-series caller IDs, and live channel leases."
+    >
+      <div className="space-y-5 pb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="inline-flex rounded-xl bg-white border border-[#E6E2DA] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setTab('POOLS')}
+              className={`px-3.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                tab === 'POOLS' ? 'bg-[#141311] text-white' : 'text-[#57534E] hover:text-[#141311]'
+              }`}
             >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <h3 className="text-base font-extrabold text-white">{prov.name}</h3>
-                    <p className="text-xs text-slate-400 font-mono mt-0.5">{prov.providerType}</p>
-                  </div>
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 ${
-                      prov.status === 'ACTIVE'
-                        ? 'bg-[#00f59b]/10 text-[#00f59b] border-[#00f59b]/30'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{prov.status}</span>
-                  </span>
-                </div>
+              Active SIP Trunk Pools ({pools.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('CARRIERS')}
+              className={`px-3.5 py-1.5 rounded-lg font-semibold cursor-pointer ${
+                tab === 'CARRIERS' ? 'bg-[#141311] text-white' : 'text-[#57534E] hover:text-[#141311]'
+              }`}
+            >
+              Telecom Carriers ({carriers.length})
+            </button>
+          </div>
 
-                {/* Concurrency Channel Progress */}
-                <div className="bg-[#060b18] p-3.5 rounded-xl border border-slate-800 mt-4 space-y-2">
-                  <div className="flex justify-between text-xs">
-                    <span className="text-slate-400 font-semibold">Active Trunk Load:</span>
-                    <span className="font-mono font-bold text-white">
-                      {prov.activeChannels} / {prov.concurrencyLimit} Channels ({channelUsagePercent}%)
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden border border-slate-800">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-500 ${
-                        channelUsagePercent > 80 ? 'bg-amber-500' : 'bg-[#00f59b]'
-                      }`}
-                      style={{ width: `${channelUsagePercent}%` }}
-                    />
-                  </div>
-                </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              className="p-2 rounded-xl bg-white border border-[#E6E2DA] hover:bg-[#FAF8F5] cursor-pointer"
+              aria-label="Refresh carriers"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => (tab === 'POOLS' ? setPoolModal(true) : setCarrierModal(true))}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              {tab === 'POOLS' ? 'Add SIP Trunk Pool' : 'Add Carrier'}
+            </button>
+          </div>
+        </div>
 
-                {/* Gateway Endpoint & Audio Codecs */}
-                <div className="mt-3 space-y-2 text-xs">
-                  <div className="bg-[#060b18] p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-slate-300 truncate">
-                      <Server className="w-3.5 h-3.5 text-[#00f59b] shrink-0" />
-                      <span className="font-mono text-[11px] truncate">{prov.sipTrunkEndpoint}</span>
+        {notice && <AdminAlert type={notice.type} message={notice.text} onDismiss={() => setNotice(null)} />}
+        {error && <AdminAlert type="error" message={error} onRetry={loadData} />}
+
+        {loading ? (
+          <AdminTableSkeleton rows={4} cols={4} />
+        ) : tab === 'POOLS' ? (
+          pools.length === 0 ? (
+            <AdminEmptyState
+              title="No SIP trunk pools configured"
+              description="Provision a Tata Tele, Airtel, or custom SIP trunk pool to enable outbound and inbound calling."
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {pools.map((pool) => {
+                const utilPct =
+                  pool.maxChannels > 0 ? Math.min(100, Math.round((pool.leasedChannels / pool.maxChannels) * 100)) : 0;
+                return (
+                  <div key={pool.id} className="bg-white rounded-2xl border border-[#E6E2DA] p-5 space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <Server className="w-4 h-4 text-[#D94E28]" />
+                          <h3 className="text-sm font-bold text-[#141311]">{pool.name}</h3>
+                        </div>
+                        <p className="text-[11px] text-[#6B655D] mt-1 font-mono">
+                          {pool.sipHost}:{pool.sipPort} · Prefix {pool.callerIdPrefix} · Priority #{pool.priority}
+                        </p>
+                      </div>
+                      <StatusBadge status={pool.isActive ? 'ACTIVE' : 'INACTIVE'} />
                     </div>
-                    <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-2">
-                      Latency: <strong className="text-emerald-400">{prov.lastPingMs}ms</strong>
-                    </span>
-                  </div>
 
-                  <div className="bg-[#060b18] p-2.5 rounded-xl border border-slate-800 space-y-1">
-                    <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-                      <Radio className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                      <span>Negotiated Audio Codecs:</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {prov.codecs.map((codec, i) => (
-                        <span key={i} className="bg-slate-800/80 text-slate-300 text-[10px] font-mono px-2 py-0.5 rounded-md border border-slate-700">
-                          {codec}
+                    <div>
+                      <div className="flex items-center justify-between text-xs mb-1.5">
+                        <span className="text-[#6B655D]">Live Channel Leases</span>
+                        <span className="font-bold text-[#141311] tabular-nums">
+                          {pool.leasedChannels} / {pool.maxChannels} channels ({utilPct}%)
                         </span>
-                      ))}
+                      </div>
+                      <div className="h-2 rounded-full bg-[#F3EFE8] overflow-hidden">
+                        <div className="h-full bg-[#D94E28] rounded-full" style={{ width: `${Math.max(2, utilPct)}%` }} />
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="bg-[#060b18] p-2.5 rounded-xl border border-slate-800 space-y-1">
-                    <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-                      <Hash className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      <span>DLT Whitelisted Caller IDs:</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {prov.phoneNumbers.map((num, i) => (
-                        <span key={i} className="bg-slate-800/80 text-[#00f59b] text-[10px] font-mono px-2 py-0.5 rounded-md border border-slate-700">
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <span className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E2DA] font-semibold text-[#141311]">
+                        {pool.providerType}
+                      </span>
+                      <span className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#E6E2DA] text-[#57534E]">
+                        {pool.organization ? `Dedicated: ${pool.organization.name}` : 'Shared Platform Pool'}
+                      </span>
+                      {(pool.phoneNumbers || []).map((num) => (
+                        <span key={num} className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#EFECE6] font-mono text-[#57534E]">
                           {num}
                         </span>
                       ))}
                     </div>
+
+                    <div className="pt-3 border-t border-[#EFECE6] flex items-center justify-end gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => handleTogglePool(pool)}
+                        className="px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-[#FAF8F5] hover:bg-[#EFECE6] font-semibold cursor-pointer"
+                      >
+                        {pool.isActive ? 'Pause Pool' : 'Activate Pool'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePool(pool)}
+                        className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-rose-50 text-[#6B655D] hover:text-rose-700 cursor-pointer"
+                        title="Delete pool"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </div>
+                );
+              })}
+            </div>
+          )
+        ) : carriers.length === 0 ? (
+          <AdminEmptyState
+            title="No telecom carriers registered"
+            description="Register your Tata Tele, Airtel, Exotel, or custom SIP carrier endpoint to monitor trunk health."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {carriers.map((c) => (
+              <div key={c.id} className="bg-white rounded-2xl border border-[#E6E2DA] p-5 space-y-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <PhoneCall className="w-4 h-4 text-[#D94E28]" />
+                      <h3 className="text-sm font-bold text-[#141311]">{c.name}</h3>
+                    </div>
+                    <p className="text-[11px] text-[#6B655D] font-mono mt-1">
+                      {c.providerType} · {c.sipTrunkEndpoint || 'Unconfigured endpoint'}
+                    </p>
+                  </div>
+                  <StatusBadge status={c.isActive ? c.status : 'INACTIVE'} />
                 </div>
 
-                {/* Handshake Result */}
-                {result && (
-                  <div className="mt-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-3 text-xs text-emerald-400 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-[#00f59b]" />
-                      <span>{result.message}</span>
-                    </div>
-                    <span className="font-mono font-bold text-white shrink-0 ml-2">{result.latency}ms</span>
-                  </div>
-                )}
-              </div>
+                <div className="flex items-center justify-between text-xs bg-[#FAF8F5] rounded-xl p-3 border border-[#EFECE6]">
+                  <span className="text-[#6B655D]">Provisioned Concurrency</span>
+                  <span className="font-bold text-[#141311] tabular-nums">
+                    {c.activeChannels} active / {c.concurrencyLimit} max lines
+                  </span>
+                </div>
 
-              {/* Action Button */}
-              <button
-                disabled={isTesting}
-                onClick={() => handleTestSip(prov)}
-                className="w-full bg-[#060b18] hover:bg-[#00f59b] hover:text-[#060b18] border border-slate-700 hover:border-[#00f59b] text-white font-bold text-xs py-2.5 rounded-xl transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin' : ''}`} />
-                <span>{isTesting ? 'Sending SIP OPTIONS Ping...' : 'Test SIP Handshake & Latency'}</span>
-              </button>
-            </div>
-          );
-        })}
+                <div className="flex flex-wrap gap-1.5">
+                  {(c.phoneNumbers || []).map((num) => (
+                    <span
+                      key={num}
+                      className="px-2 py-0.5 rounded bg-[#FAF8F5] border border-[#EFECE6] text-[11px] font-mono text-[#57534E]"
+                    >
+                      {num}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="pt-3 border-t border-[#EFECE6] flex items-center justify-end gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleTestCarrier(c)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] font-semibold cursor-pointer"
+                  >
+                    <Activity className="w-3.5 h-3.5 text-[#D94E28]" />
+                    Test SIP
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteCarrier(c)}
+                    className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-rose-50 text-[#6B655D] hover:text-rose-700 cursor-pointer"
+                    title="Delete carrier"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </div>
+
+      {/* Create SIP Pool Modal */}
+      <AdminModal
+        open={poolModal}
+        onClose={() => setPoolModal(false)}
+        title="Provision SIP Trunk Pool"
+        subtitle="Creates a live channel lease pool used by outbound campaigns and inbound numbers."
+      >
+        <form onSubmit={handleCreatePool} className="space-y-3.5 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Pool Name *</label>
+              <input
+                required
+                value={poolForm.name}
+                onChange={(e) => setPoolForm({ ...poolForm, name: e.target.value })}
+                placeholder="e.g. Tata Tele 30-Ch Pune"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Carrier Type</label>
+              <select
+                value={poolForm.providerType}
+                onChange={(e) => setPoolForm({ ...poolForm, providerType: e.target.value as any })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              >
+                <option value="TATATELE">Tata Teleservices</option>
+                <option value="AIRTEL">Airtel Enterprise</option>
+                <option value="EXOTEL">Exotel</option>
+                <option value="TWILIO">Twilio</option>
+                <option value="SIP_CUSTOM">Custom SIP</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">SIP Host *</label>
+              <input
+                required
+                value={poolForm.sipHost}
+                onChange={(e) => setPoolForm({ ...poolForm, sipHost: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Max Channels</label>
+              <input
+                type="number"
+                min="1"
+                value={poolForm.maxChannels}
+                onChange={(e) => setPoolForm({ ...poolForm, maxChannels: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">DID Numbers (comma separated)</label>
+            <input
+              value={poolForm.phoneNumbersCsv}
+              onChange={(e) => setPoolForm({ ...poolForm, phoneNumbersCsv: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Dedicated Workspace (optional)</label>
+            <select
+              value={poolForm.organizationId}
+              onChange={(e) => setPoolForm({ ...poolForm, organizationId: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+            >
+              <option value="">Shared across all workspaces</option>
+              {orgs.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE6]">
+            <button
+              type="button"
+              onClick={() => setPoolModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Create Trunk Pool'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Create Carrier Modal */}
+      <AdminModal
+        open={carrierModal}
+        onClose={() => setCarrierModal(false)}
+        title="Register Telecom Carrier"
+      >
+        <form onSubmit={handleCreateCarrier} className="space-y-3.5 text-xs">
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Carrier Name *</label>
+            <input
+              required
+              value={carrierForm.name}
+              onChange={(e) => setCarrierForm({ ...carrierForm, name: e.target.value })}
+              placeholder="e.g. Jio Enterprise Trunk"
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Carrier Type</label>
+              <select
+                value={carrierForm.providerType}
+                onChange={(e) => setCarrierForm({ ...carrierForm, providerType: e.target.value as any })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              >
+                <option value="TATATELE">Tata Teleservices</option>
+                <option value="AIRTEL">Airtel Enterprise</option>
+                <option value="EXOTEL">Exotel</option>
+                <option value="TWILIO">Twilio</option>
+                <option value="SIP_CUSTOM">Custom SIP</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Concurrency Limit</label>
+              <input
+                type="number"
+                min="1"
+                value={carrierForm.concurrencyLimit}
+                onChange={(e) => setCarrierForm({ ...carrierForm, concurrencyLimit: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">SIP Trunk Endpoint</label>
+            <input
+              value={carrierForm.sipTrunkEndpoint}
+              onChange={(e) => setCarrierForm({ ...carrierForm, sipTrunkEndpoint: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+            />
+          </div>
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Phone Numbers (comma separated)</label>
+            <input
+              value={carrierForm.phoneNumbersCsv}
+              onChange={(e) => setCarrierForm({ ...carrierForm, phoneNumbersCsv: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE6]">
+            <button
+              type="button"
+              onClick={() => setCarrierModal(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold cursor-pointer"
+            >
+              {saving ? 'Adding...' : 'Register Carrier'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+    </AdminLayout>
   );
 }

@@ -2,6 +2,9 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
+  Delete,
+  Param,
   Body,
   UseGuards
 } from '@nestjs/common';
@@ -39,6 +42,20 @@ export class AdminCmsController {
     return this.cmsService.createBlogPost(body);
   }
 
+  @Patch('blog/:id')
+  @RequirePermissions('cms.publish')
+  @ApiOperation({ summary: 'Update a blog article or status' })
+  async updateBlogPost(@Param('id') id: string, @Body() body: Partial<CreateBlogPostDto>) {
+    return this.cmsService.updateBlogPost(id, body);
+  }
+
+  @Delete('blog/:id')
+  @RequirePermissions('cms.publish')
+  @ApiOperation({ summary: 'Delete a blog article' })
+  async deleteBlogPost(@Param('id') id: string) {
+    return this.cmsService.deleteBlogPost(id);
+  }
+
   @Get('faqs')
   @RequirePermissions('cms.read')
   @ApiOperation({ summary: 'List FAQs' })
@@ -53,11 +70,35 @@ export class AdminCmsController {
     return this.cmsService.createFaq(body);
   }
 
+  @Patch('faqs/:id')
+  @RequirePermissions('cms.publish')
+  @ApiOperation({ summary: 'Update an FAQ entry' })
+  async updateFaq(@Param('id') id: string, @Body() body: Partial<CreateFaqDto>) {
+    return this.cmsService.updateFaq(id, body);
+  }
+
+  @Delete('faqs/:id')
+  @RequirePermissions('cms.publish')
+  @ApiOperation({ summary: 'Delete an FAQ entry' })
+  async deleteFaq(@Param('id') id: string) {
+    return this.cmsService.deleteFaq(id);
+  }
+
   @Get('use-cases')
   @RequirePermissions('cms.read')
   @ApiOperation({ summary: 'List industry use cases and dialogue flows' })
   async listUseCases() {
     return this.cmsService.listUseCases();
+  }
+
+  @Patch('use-cases/:id')
+  @RequirePermissions('cms.publish')
+  @ApiOperation({ summary: 'Update or toggle an industry use case' })
+  async updateUseCase(
+    @Param('id') id: string,
+    @Body() body: { title?: string; summary?: string; isActive?: boolean }
+  ) {
+    return this.cmsService.updateUseCase(id, body);
   }
 
   @Post('revalidate')

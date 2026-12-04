@@ -21,6 +21,8 @@
     "db:generate": "npm --workspace=@talknex/api run prisma:generate",
     "db:migrate": "npm --workspace=@talknex/api run prisma:migrate",
     "db:seed": "npm --workspace=@talknex/api run prisma:seed",
+    "db:seed:demo": "npm --workspace=@talknex/api run prisma:seed:demo",
+    "db:purge-demo": "npm --workspace=@talknex/api run prisma:purge:demo",
     "lint": "npm run lint --workspaces"
   },
   "devDependencies": {

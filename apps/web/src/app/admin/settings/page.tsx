@@ -1,454 +1,282 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Settings, Save, CheckCircle2, Database, Copy, Check, RefreshCw } from 'lucide-react';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
 import {
-  Settings,
-  Save,
-  CheckCircle,
-  Shield,
-  PhoneCall,
-  Cpu,
-  Lock,
-  Share2,
-  Building2,
-  Globe2,
-  Sparkles,
-  Zap,
-  Key,
-  Radio,
-  Server
-} from 'lucide-react';
+  AdminErrorBanner,
+  AdminSkeletonRows,
+  StatusPill
+} from '../../../components/admin/AdminPrimitives';
+import { adminApi, AdminDataSummary } from '../../../services/admin';
 
-export default function SettingsAdminPage() {
-  const [activeTab, setActiveTab] = useState<'brand' | 'telephony' | 'voice' | 'security' | 'integrations'>('brand');
+export default function AdminSettingsPage() {
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const [summary, setSummary] = useState<AdminDataSummary | null>(null);
+  const [copiedCmd, setCopiedCmd] = useState(false);
 
-  // Form State
-  const [formData, setFormData] = useState({
-    // Brand
+  const [form, setForm] = useState({
     brandName: 'TalkNex',
     companyName: 'Emperor Smart Solutions',
-    tagline: 'Autonomous Multilingual Voice AI Telephony Platform for Enterprise Sales & Support.',
+    tagline: '',
     supportEmail: 'support@talknex.com',
     salesEmail: 'sales@talknex.com',
     contactPhone: '+91 98765 43210',
-    address: 'Emperor Smart Solutions, High-Tech Business District, Gujarat / Mumbai, India',
-    // Telephony
-    primaryCarrier: 'Tata Teleservices SIP Gateway',
-    failoverCarrier: 'Airtel Enterprise PRI Gateway',
-    traiPrefixEnforced: true,
-    traiCallingWindowEnforced: true,
-    callingWindowStart: '09:00',
-    callingWindowEnd: '21:00',
-    maxConcurrentChannels: 500,
-    dndScrubbingActive: true,
-    // Voice AI
-    defaultLlm: 'Groq LP90 (Llama 3.3 70B Versatile)',
-    fallbackLlm: 'OpenAI GPT-4o Realtime',
-    defaultStt: 'Deepgram Nova-2 Multilingual',
-    defaultTts: 'ElevenLabs Turbo v2.5 / Sarvam Bulbul',
-    vadSilenceThresholdMs: 850,
-    samplingRateHz: 16000,
-    bargeInSensitivity: 'High (Instant Interruption)',
-    // Security
-    dpdpCompliant: true,
-    require2faAdmins: true,
-    sessionTimeoutMinutes: 60,
-    dataResidencyRegion: 'AWS in-west-1 (Mumbai, India)',
-    auditLogRetentionDays: 365,
-    // Integrations
-    metaWhatsappToken: 'Managed via Environment Vault (META_WHATSAPP_ACCESS_TOKEN)',
-    hubspotWebhookUrl: 'https://api.hubapi.com/webhooks/v3/talknex_lead_sync',
-    slackAlertWebhook: 'https://hooks.slack.com/services/...',
-    webhookSecret: 'Managed server-side via ENCRYPTION_KEY'
+    address: ''
   });
 
-  async function handleSave(e: React.FormEvent) {
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [settings, dataSummary] = await Promise.all([
+        adminApi.getSettings(),
+        adminApi.getDataSummary()
+      ]);
+      if (settings) {
+        setForm({
+          brandName: settings.brandName || 'TalkNex',
+          companyName: settings.companyName || 'Emperor Smart Solutions',
+          tagline: settings.tagline || '',
+          supportEmail: settings.supportEmail || '',
+          salesEmail: settings.salesEmail || '',
+          contactPhone: settings.contactPhone || '',
+          address: settings.address || ''
+        });
+      }
+      setSummary(dataSummary);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load platform settings.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
-    await new Promise((r) => setTimeout(r, 600));
-    setIsSaving(false);
-    setToast('Enterprise configurations & security policies updated successfully.');
-    setTimeout(() => setToast(null), 4000);
-  }
+    setSaving(true);
+    setError(null);
+    try {
+      await adminApi.updateSettings(form);
+      setToast('Brand and contact settings saved and synced to the public website.');
+      setTimeout(() => setToast(null), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyCommand = async (cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedCmd(true);
+      setTimeout(() => setCopiedCmd(false), 2500);
+    } catch {}
+  };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-12">
-      {/* Toast */}
-      {toast && (
-        <div className="bg-[#00f59b] text-[#060b18] font-bold text-xs p-3.5 rounded-xl flex items-center gap-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Global Platform Settings</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Shield className="w-3 h-3" />
-              Super Admin Level
-            </span>
+    <AdminLayout
+      title="Platform Settings"
+      subtitle="Configure brand details, contact channels, and inspect live database & demo launch hygiene."
+    >
+      <div className="space-y-6 pb-8">
+        {toast && (
+          <div className="rounded-xl bg-[#ECFDF5] border border-[#BBF7D0] px-4 py-3 text-xs font-semibold text-[#166534] flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {toast}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Configure platform branding, carrier SIP routing, AI model hyperparameters, DPDP compliance, and webhooks.
-          </p>
-        </div>
+        )}
+        {error && <AdminErrorBanner message={error} onRetry={loadSettings} />}
 
-        <button
-          onClick={handleSave}
-          disabled={isSaving}
-          className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(0,245,155,0.25)] flex items-center gap-2 self-start sm:self-auto disabled:opacity-50"
-        >
-          <Save className="w-3.5 h-3.5" />
-          <span>{isSaving ? 'Deploying Changes...' : 'Save & Deploy Configuration'}</span>
-        </button>
+        {loading ? (
+          <AdminSkeletonRows rows={5} />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Brand & Website Contact Settings */}
+            <form
+              onSubmit={handleSave}
+              className="lg:col-span-3 bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-4 text-xs"
+            >
+              <div className="flex items-center gap-2 pb-3 border-b border-[#EFECE6]">
+                <Settings className="w-4 h-4 text-[#D94E28]" />
+                <div>
+                  <h2 className="text-sm font-bold text-[#141311]">Brand & Public Contact Profile</h2>
+                  <p className="text-[11px] text-[#57534E]">
+                    Shown across the public marketing header, footer, and legal pages.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Brand Name</label>
+                  <input
+                    required
+                    value={form.brandName}
+                    onChange={(e) => setForm({ ...form, brandName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Company Legal Name</label>
+                  <input
+                    required
+                    value={form.companyName}
+                    onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Support Email</label>
+                  <input
+                    required
+                    type="email"
+                    value={form.supportEmail}
+                    onChange={(e) => setForm({ ...form, supportEmail: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Sales Email</label>
+                  <input
+                    required
+                    type="email"
+                    value={form.salesEmail}
+                    onChange={(e) => setForm({ ...form, salesEmail: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Contact Phone</label>
+                  <input
+                    value={form.contactPhone}
+                    onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#141311] mb-1">Office Address</label>
+                  <input
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-[#141311] mb-1">Public Tagline</label>
+                <input
+                  value={form.tagline}
+                  onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-[#EFECE6] flex justify-end">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {saving ? 'Saving...' : 'Save Platform Settings'}
+                </button>
+              </div>
+            </form>
+
+            {/* Launch Readiness & Demo Data Hygiene Card */}
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-4 text-xs">
+              <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#EFECE6]">
+                <div className="flex items-center gap-2">
+                  <Database className="w-4 h-4 text-[#D94E28]" />
+                  <div>
+                    <h2 className="text-sm font-bold text-[#141311]">Data & Launch Readiness</h2>
+                    <p className="text-[11px] text-[#57534E]">Live record inventory & clean-slate launch reset</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={loadSettings}
+                  className="p-1.5 rounded-lg border border-[#E6E2DA] text-[#57534E] hover:bg-[#FAF8F5] cursor-pointer"
+                  aria-label="Refresh counts"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {summary && (
+                <>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]">
+                    <span className="font-semibold text-[#141311]">Demo Showcase Dataset</span>
+                    <StatusPill
+                      status={summary.demoRecordsDetected.hasDemoData ? 'TRIAL' : 'ACTIVE'}
+                      label={
+                        summary.demoRecordsDetected.hasDemoData
+                          ? `${summary.demoRecordsDetected.demoOrganizations} Demo Orgs Active`
+                          : 'Clean Launch Ready'
+                      }
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      ['Organizations', summary.counts.organizations],
+                      ['Users', summary.counts.users],
+                      ['Voice Agents', summary.counts.voiceAgents],
+                      ['Campaigns', summary.counts.campaigns],
+                      ['Call Records', summary.counts.callRecords],
+                      ['Qualified Leads', summary.counts.qualifiedLeads],
+                      ['Transactions', summary.counts.transactions],
+                      ['Demo Bookings', summary.counts.demoBookings],
+                      ['Contact Enquiries', summary.counts.contactEnquiries],
+                      ['Audit Logs', summary.counts.auditLogs]
+                    ].map(([label, val]) => (
+                      <div
+                        key={String(label)}
+                        className="p-2.5 rounded-xl bg-[#FAF8F5] border border-[#EFECE6] flex items-center justify-between"
+                      >
+                        <span className="text-[#57534E]">{label}</span>
+                        <span className="font-bold text-[#141311] tabular-nums">{val}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[#F4A088]">
+                        Pre-Launch 1-Command Demo Purge
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyCommand(summary.purgeCommand)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[10px] font-semibold cursor-pointer"
+                      >
+                        {copiedCmd ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        {copiedCmd ? 'Copied' : 'Copy'}
+                      </button>
+                    </div>
+                    <code className="block text-[11px] font-mono text-[#E6E2DA] break-all">
+                      {summary.purgeCommand}
+                    </code>
+                    <p className="text-[10px] text-[#A8A29E] leading-relaxed">
+                      Safely removes only seeded demo workspaces, calls, transactions, and demo leads while preserving Super Admin, pricing plans, voice engines, and CMS content.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
-
-      {/* 5 Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 border-b border-slate-800 no-scrollbar max-w-full">
-        {[
-          { key: 'brand', label: 'Brand & Organization', icon: <Building2 className="w-3.5 h-3.5" /> },
-          { key: 'telephony', label: 'Telephony & Carrier Routing', icon: <PhoneCall className="w-3.5 h-3.5" /> },
-          { key: 'voice', label: 'Voice AI & Synthesis', icon: <Cpu className="w-3.5 h-3.5" /> },
-          { key: 'security', label: 'Security & DPDP 2023', icon: <Lock className="w-3.5 h-3.5" /> },
-          { key: 'integrations', label: 'Webhooks & Integrations', icon: <Share2 className="w-3.5 h-3.5" /> }
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key as any)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shrink-0 ${
-              activeTab === tab.key
-                ? 'bg-[#00f59b] text-[#060b18] shadow-[0_0_12px_rgba(0,245,155,0.3)]'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Form Content */}
-      <form onSubmit={handleSave} className="bg-[#0a1329]/90 rounded-2xl p-4 sm:p-6 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-6">
-        {/* Tab 1: Brand & Organization */}
-        {activeTab === 'brand' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-wide border-b border-slate-800 pb-2">
-              Platform Owner & Public Brand Identity
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Product Brand Name</label>
-                <input
-                  type="text"
-                  value={formData.brandName}
-                  onChange={(e) => setFormData({ ...formData, brandName: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Parent Corporate Entity</label>
-                <input
-                  type="text"
-                  value={formData.companyName}
-                  onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">Marketing Tagline</label>
-                <input
-                  type="text"
-                  value={formData.tagline}
-                  onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Customer Support Email Channel</label>
-                <input
-                  type="email"
-                  value={formData.supportEmail}
-                  onChange={(e) => setFormData({ ...formData, supportEmail: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Enterprise Sales Email</label>
-                <input
-                  type="email"
-                  value={formData.salesEmail}
-                  onChange={(e) => setFormData({ ...formData, salesEmail: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Official Contact Phone (Voice AI IVR)</label>
-                <input
-                  type="text"
-                  value={formData.contactPhone}
-                  onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Registered Indian Headquarters</label>
-                <input
-                  type="text"
-                  value={formData.address}
-                  onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 2: Telephony & Carrier Routing */}
-        {activeTab === 'telephony' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-wide border-b border-slate-800 pb-2">
-              Indian Telecom Regulatory Authority (TRAI) & Carrier Policy
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Primary Telecom Carrier SIP</label>
-                <input
-                  type="text"
-                  value={formData.primaryCarrier}
-                  onChange={(e) => setFormData({ ...formData, primaryCarrier: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Redundant Carrier Failover</label>
-                <input
-                  type="text"
-                  value={formData.failoverCarrier}
-                  onChange={(e) => setFormData({ ...formData, failoverCarrier: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Max Platform Concurrency Limit</label>
-                <input
-                  type="number"
-                  value={formData.maxConcurrentChannels}
-                  onChange={(e) => setFormData({ ...formData, maxConcurrentChannels: Number(e.target.value) })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-slate-300 font-semibold block">TRAI 140 Header Prefix Mandate</label>
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.traiPrefixEnforced}
-                    onChange={(e) => setFormData({ ...formData, traiPrefixEnforced: e.target.checked })}
-                    className="rounded text-[#00f59b] focus:ring-0"
-                  />
-                  <span>Enforce 140-series virtual numbering on all commercial telemarketing campaigns</span>
-                </label>
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <label className="text-slate-300 font-semibold block">TRAI Calling Hours Window (09:00 AM - 09:00 PM IST)</label>
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.traiCallingWindowEnforced}
-                    onChange={(e) => setFormData({ ...formData, traiCallingWindowEnforced: e.target.checked })}
-                    className="rounded text-[#00f59b] focus:ring-0"
-                  />
-                  <span>Automatically hold outbound queue items outside permitted 9 AM to 9 PM IST hours</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 3: Voice AI & Synthesis */}
-        {activeTab === 'voice' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-wide border-b border-slate-800 pb-2">
-              Neural Acoustic, Inference, and Speech Pipeline Hyperparameters
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Default Low-Latency LLM Engine</label>
-                <input
-                  type="text"
-                  value={formData.defaultLlm}
-                  onChange={(e) => setFormData({ ...formData, defaultLlm: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Fallback LLM Failover Cluster</label>
-                <input
-                  type="text"
-                  value={formData.fallbackLlm}
-                  onChange={(e) => setFormData({ ...formData, fallbackLlm: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Voice Activity Detection Silence Cutoff (ms)</label>
-                <input
-                  type="number"
-                  value={formData.vadSilenceThresholdMs}
-                  onChange={(e) => setFormData({ ...formData, vadSilenceThresholdMs: Number(e.target.value) })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">Recommended: 800 - 900ms for Indian cadence</p>
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Carrier Audio Sampling Rate (Hz)</label>
-                <input
-                  type="number"
-                  value={formData.samplingRateHz}
-                  onChange={(e) => setFormData({ ...formData, samplingRateHz: Number(e.target.value) })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-                <p className="text-[10px] text-slate-500 mt-1">16000 Hz wideband standard telephony</p>
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">Natural Barge-In Interrupt Sensitivity</label>
-                <input
-                  type="text"
-                  value={formData.bargeInSensitivity}
-                  onChange={(e) => setFormData({ ...formData, bargeInSensitivity: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 4: Security & DPDP */}
-        {activeTab === 'security' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-wide border-b border-slate-800 pb-2">
-              India Digital Personal Data Protection (DPDP) Act 2023 & Security Controls
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Sovereign Data Residency</label>
-                <input
-                  type="text"
-                  value={formData.dataResidencyRegion}
-                  disabled
-                  className="w-full bg-[#060b18]/60 border border-slate-800 rounded-xl p-2.5 text-slate-400 font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Session Inactivity Timeout (Minutes)</label>
-                <input
-                  type="number"
-                  value={formData.sessionTimeoutMinutes}
-                  onChange={(e) => setFormData({ ...formData, sessionTimeoutMinutes: Number(e.target.value) })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.dpdpCompliant}
-                    onChange={(e) => setFormData({ ...formData, dpdpCompliant: e.target.checked })}
-                    className="rounded text-[#00f59b] focus:ring-0"
-                  />
-                  <span className="font-semibold text-white">Enable DPDP 2023 Audio Encryption & Redaction</span>
-                </label>
-                <p className="text-[11px] text-slate-400 pl-6">
-                  Automatically scrubs PAN card, Aadhaar number, and credit card digits from STT transcripts before storing in database.
-                </p>
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={formData.require2faAdmins}
-                    onChange={(e) => setFormData({ ...formData, require2faAdmins: e.target.checked })}
-                    className="rounded text-[#00f59b] focus:ring-0"
-                  />
-                  <span className="font-semibold text-white">Mandate Two-Factor Authentication (2FA) for All Administrators</span>
-                </label>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab 5: Webhooks & Integrations */}
-        {activeTab === 'integrations' && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-bold text-white tracking-wide border-b border-slate-800 pb-2">
-              External Webhook Handshakes & CRM Webhook Keys
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">Meta WhatsApp Cloud API Access Token</label>
-                <input
-                  type="password"
-                  value={formData.metaWhatsappToken}
-                  onChange={(e) => setFormData({ ...formData, metaWhatsappToken: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white font-mono focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">HubSpot / Salesforce Lead Sync Webhook</label>
-                <input
-                  type="text"
-                  value={formData.hubspotWebhookUrl}
-                  onChange={(e) => setFormData({ ...formData, hubspotWebhookUrl: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white font-mono focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">Slack Platform Alert Webhook</label>
-                <input
-                  type="text"
-                  value={formData.slackAlertWebhook}
-                  onChange={(e) => setFormData({ ...formData, slackAlertWebhook: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white font-mono focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="text-slate-300 font-semibold block mb-1">Cryptographic Webhook Signature Secret</label>
-                <input
-                  type="text"
-                  value={formData.webhookSecret}
-                  disabled
-                  className="w-full bg-[#060b18]/60 border border-slate-800 rounded-xl p-2.5 text-slate-400 font-mono"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </form>
-    </div>
+    </AdminLayout>
   );
 }

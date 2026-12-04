@@ -1,291 +1,323 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Inbox, Search, RefreshCw } from 'lucide-react';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
 import {
-  Inbox,
-  Calendar,
-  Mail,
-  Phone,
-  Building2,
-  CheckCircle2,
-  Search,
-  Download,
-  ArrowUpRight,
-  Sparkles,
-  Clock,
-  Filter
-} from 'lucide-react';
+  AdminAlert,
+  AdminEmptyState,
+  AdminPaginationBar,
+  AdminTableSkeleton,
+  StatusBadge,
+  formatDateTime,
+  formatShortDate
+} from '../../../components/admin/AdminPrimitives';
+import { adminApi } from '../../../services/admin';
 
-interface DemoLead {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  company: string;
-  industry: string;
-  preferredDate: string;
-  preferredTime: string;
-  status: 'NEW' | 'CONTACTED' | 'DEMO_SCHEDULED' | 'WON';
-  createdAt: string;
-}
+type LeadTab = 'BOOKINGS' | 'ENQUIRIES' | 'QUALIFIED' | 'NEWSLETTER';
 
-export default function LeadsAdminPage() {
-  const [tab, setTab] = useState<'demos' | 'contacts'>('demos');
+export default function AdminLeadsPage() {
+  const [tab, setTab] = useState<LeadTab>('BOOKINGS');
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [toast, setToast] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
 
-  const [demos, setDemos] = useState<DemoLead[]>([
-    {
-      id: 'demo_101',
-      name: 'Rajesh Singhania',
-      email: 'rajesh@singhaniaproperties.com',
-      phone: '+91 98200 11223',
-      company: 'Singhania Realty Mumbai',
-      industry: 'Real Estate',
-      preferredDate: '2026-11-19',
-      preferredTime: '03:00 PM IST',
-      status: 'DEMO_SCHEDULED',
-      createdAt: '2026-11-17T08:30:00Z'
-    },
-    {
-      id: 'demo_102',
-      name: 'Dr. Ananya Desai',
-      email: 'ananya@apollo-care.org',
-      phone: '+91 98980 44556',
-      company: 'CareFirst Hospital Network',
-      industry: 'Healthcare',
-      preferredDate: '2026-11-20',
-      preferredTime: '11:30 AM IST',
-      status: 'NEW',
-      createdAt: '2026-11-17T09:15:00Z'
-    },
-    {
-      id: 'demo_103',
-      name: 'Vikram Mehta',
-      email: 'vikram@auto-apex.in',
-      phone: '+91 97120 77889',
-      company: 'Apex Automotive Dealerships',
-      industry: 'Automotive',
-      preferredDate: '2026-11-21',
-      preferredTime: '04:30 PM IST',
-      status: 'CONTACTED',
-      createdAt: '2026-11-16T14:40:00Z'
-    },
-    {
-      id: 'demo_104',
-      name: 'Pooja Iyer',
-      email: 'pooja@finwealth-advisors.com',
-      phone: '+91 99300 22110',
-      company: 'FinWealth Capital Management',
-      industry: 'BFSI',
-      preferredDate: '2026-11-18',
-      preferredTime: '02:00 PM IST',
-      status: 'WON',
-      createdAt: '2026-11-15T11:00:00Z'
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      let res;
+      if (tab === 'BOOKINGS') {
+        res = await adminApi.listDemoBookings({ search: search.trim() || undefined, page, limit: 15 });
+      } else if (tab === 'ENQUIRIES') {
+        res = await adminApi.listContactEnquiries({ search: search.trim() || undefined, page, limit: 15 });
+      } else if (tab === 'QUALIFIED') {
+        res = await adminApi.listQualifiedAiLeads({ search: search.trim() || undefined, page, limit: 15 });
+      } else {
+        res = await adminApi.listNewsletterSubscribers({ search: search.trim() || undefined, page, limit: 20 });
+      }
+      setItems(res.data || []);
+      setPagination({
+        total: res.pagination?.total ?? 0,
+        totalPages: res.pagination?.totalPages ?? 1
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load lead records.');
+    } finally {
+      setLoading(false);
     }
-  ]);
+  }, [tab, search, page]);
 
-  const filteredDemos = useMemo(() => {
-    return demos.filter((d) => {
-      const matchSearch =
-        d.name.toLowerCase().includes(search.toLowerCase()) ||
-        d.company.toLowerCase().includes(search.toLowerCase()) ||
-        d.email.toLowerCase().includes(search.toLowerCase()) ||
-        d.industry.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'ALL' || d.status === statusFilter;
-      return matchSearch && matchStatus;
-    });
-  }, [demos, search, statusFilter]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  function handleUpdateStatus(id: string, newStatus: DemoLead['status']) {
-    setDemos((prev) =>
-      prev.map((d) => (d.id === id ? { ...d, status: newStatus } : d))
-    );
-    setToast(`Lead status updated to ${newStatus}`);
-    setTimeout(() => setToast(null), 3000);
-  }
+  const handleBookingStatus = async (id: string, status: string) => {
+    try {
+      await adminApi.updateDemoBookingStatus(id, status);
+      setNotice({ type: 'success', text: `Demo booking marked ${status}.` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Status update failed.' });
+    }
+  };
 
-  function handleExportCsv() {
-    const headers = 'ID,Name,Email,Phone,Company,Industry,Slot,Status,CreatedAt\n';
-    const rows = filteredDemos
-      .map(
-        (d) =>
-          `"${d.id}","${d.name}","${d.email}","${d.phone}","${d.company}","${d.industry}","${d.preferredDate} ${d.preferredTime}","${d.status}","${d.createdAt}"`
-      )
-      .join('\n');
-    const blob = new Blob([headers + rows], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `talknex_leads_${Date.now()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
+  const handleEnquiryStatus = async (id: string, status: string) => {
+    try {
+      await adminApi.updateContactEnquiryStatus(id, status);
+      setNotice({ type: 'success', text: `Contact enquiry updated to ${status}.` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Status update failed.' });
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Toast */}
-      {toast && (
-        <div className="bg-[#00f59b] text-[#060b18] font-bold text-xs p-3.5 rounded-xl flex items-center gap-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Leads & Demonstration Enquiries</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Sparkles className="w-3 h-3" />
-              High-Intent Inbound Pipeline
-            </span>
+    <AdminLayout
+      title="Leads & Enquiries"
+      subtitle="Manage website demo bookings, contact requests, newsletter signups, and cross-workspace AI qualified leads."
+    >
+      <div className="space-y-5 pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="inline-flex flex-wrap rounded-xl bg-white border border-[#E6E2DA] p-1 text-xs">
+            {[
+              { key: 'BOOKINGS', label: 'Demo Bookings' },
+              { key: 'ENQUIRIES', label: 'Contact Enquiries' },
+              { key: 'QUALIFIED', label: 'AI Qualified Leads' },
+              { key: 'NEWSLETTER', label: 'Newsletter' }
+            ].map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => {
+                  setTab(t.key as LeadTab);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
+                  tab === t.key ? 'bg-[#141311] text-white' : 'text-[#57534E] hover:text-[#141311]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage enterprise sales enquiries, live demonstration bookings, and commercial customer conversions.
-          </p>
-        </div>
 
-        <button
-          onClick={handleExportCsv}
-          className="bg-[#0a1329] hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-white font-semibold text-xs px-3.5 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-xs self-start md:self-auto"
-        >
-          <Download className="w-3.5 h-3.5 text-[#00f59b]" />
-          <span>Export Pipeline CSV</span>
-        </button>
-      </div>
-
-      {/* 4 Pipeline Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Total Inbound Requests</span>
-          <p className="text-2xl font-extrabold text-white mt-1">148 Leads</p>
-          <p className="text-xs text-[#00f59b] font-semibold mt-2 flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5" /> +42% MoM Inflow
-          </p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Demos Scheduled This Week</span>
-          <p className="text-2xl font-extrabold text-white mt-1">26 Sessions</p>
-          <p className="text-xs text-blue-400 font-semibold mt-2">Avg Deal Size: ₹48,000</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Lead-to-Demo Conversion</span>
-          <p className="text-2xl font-extrabold text-white mt-1">68.4%</p>
-          <p className="text-xs text-purple-400 font-semibold mt-2">High product affinity</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Pipeline Pipeline Value</span>
-          <p className="text-2xl font-extrabold text-white mt-1">₹42.8 Lakhs</p>
-          <p className="text-xs text-emerald-400 font-semibold mt-2">Active pipeline stage</p>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-xl">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 no-scrollbar max-w-full">
-          {['ALL', 'NEW', 'CONTACTED', 'DEMO_SCHEDULED', 'WON'].map((st) => (
+          <div className="flex items-center gap-2">
+            <div className="relative w-64">
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search contact, company, or summary..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs"
+              />
+            </div>
             <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                statusFilter === st
-                  ? 'bg-[#00f59b] text-[#060b18] shadow-[0_0_12px_rgba(0,245,155,0.3)]'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
+              type="button"
+              onClick={loadData}
+              className="p-2 rounded-xl bg-white border border-[#E6E2DA] hover:bg-[#FAF8F5] cursor-pointer"
+              aria-label="Refresh leads"
             >
-              {st === 'ALL' ? 'All Leads' : st.replace('_', ' ')}
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             </button>
-          ))}
+          </div>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search lead, enterprise, industry..."
-            className="w-full bg-[#060b18] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
+        {notice && <AdminAlert type={notice.type} message={notice.text} onDismiss={() => setNotice(null)} />}
+        {error && <AdminAlert type="error" message={error} onRetry={loadData} />}
+
+        {loading ? (
+          <AdminTableSkeleton rows={5} cols={5} />
+        ) : items.length === 0 ? (
+          <AdminEmptyState
+            title="No records in this queue yet"
+            description="Submissions from the public website and customer voice agents appear here in real time."
           />
-        </div>
-      </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#E6E2DA] overflow-hidden">
+            <div className="overflow-x-auto">
+              {tab === 'BOOKINGS' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                      <th className="py-3.5 px-5 font-semibold">Contact & Company</th>
+                      <th className="py-3.5 px-4 font-semibold">Preferred Slot</th>
+                      <th className="py-3.5 px-4 font-semibold">Requirements</th>
+                      <th className="py-3.5 px-4 font-semibold">Status</th>
+                      <th className="py-3.5 px-5 font-semibold text-right">Update</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6]">
+                    {items.map((b) => (
+                      <tr key={b.id} className="hover:bg-[#FAF8F5]">
+                        <td className="py-3.5 px-5">
+                          <p className="font-bold text-[#141311]">{b.name}</p>
+                          <p className="text-[11px] text-[#6B655D]">
+                            {b.company} · {b.email} · {b.phone}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#141311] font-medium">
+                          {formatShortDate(b.preferredDate)} · {b.preferredTime}
+                        </td>
+                        <td className="py-3.5 px-4 text-[#57534E] max-w-xs truncate">
+                          {b.requirements || b.industry}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={b.status} />
+                        </td>
+                        <td className="py-3.5 px-5 text-right">
+                          <select
+                            value={b.status}
+                            onChange={(e) => handleBookingStatus(b.id, e.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#E6E2DA] bg-white text-xs font-semibold cursor-pointer"
+                          >
+                            <option value="CONFIRMED">Confirmed</option>
+                            <option value="RESCHEDULED">Rescheduled</option>
+                            <option value="COMPLETED">Completed</option>
+                            <option value="CANCELLED">Cancelled</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
 
-      {/* Leads Table */}
-      <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800/80 shadow-xl overflow-hidden backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400 font-semibold">
-                <th className="py-3.5 px-4">Contact Executive</th>
-                <th className="py-3.5 px-4">Organization & Industry</th>
-                <th className="py-3.5 px-4">Preferred Demonstration Slot</th>
-                <th className="py-3.5 px-4">Status Stage</th>
-                <th className="py-3.5 px-4 text-right">Update Stage</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredDemos.map((d) => (
-                <tr key={d.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="py-3.5 px-4">
-                    <p className="font-bold text-white text-xs">{d.name}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{d.email}</p>
-                    <p className="text-[10px] text-slate-500 font-mono">{d.phone}</p>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <p className="font-bold text-slate-200">{d.company}</p>
-                    <span className="text-[10px] text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded mt-1 inline-block">
-                      {d.industry}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-1.5 text-slate-300 font-mono text-[11px]">
-                      <Calendar className="w-3.5 h-3.5 text-[#00f59b]" />
-                      <span>{d.preferredDate}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-slate-400 font-mono text-[10px] mt-0.5">
-                      <Clock className="w-3 h-3 text-slate-500" />
-                      <span>{d.preferredTime}</span>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        d.status === 'WON'
-                          ? 'bg-[#00f59b]/10 text-[#00f59b] border-[#00f59b]/30'
-                          : d.status === 'DEMO_SCHEDULED'
-                          ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
-                          : d.status === 'CONTACTED'
-                          ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                          : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                      }`}
-                    >
-                      {d.status.replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <select
-                      value={d.status}
-                      onChange={(e) => handleUpdateStatus(d.id, e.target.value as any)}
-                      className="bg-[#060b18] border border-slate-700 text-slate-300 text-xs rounded-lg px-2 py-1 focus:border-[#00f59b] focus:outline-none"
-                    >
-                      <option value="NEW">New</option>
-                      <option value="CONTACTED">Contacted</option>
-                      <option value="DEMO_SCHEDULED">Demo Scheduled</option>
-                      <option value="WON">Closed Won</option>
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              {tab === 'ENQUIRIES' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                      <th className="py-3.5 px-5 font-semibold">Contact & Company</th>
+                      <th className="py-3.5 px-4 font-semibold">Industry & Message</th>
+                      <th className="py-3.5 px-4 font-semibold">Received</th>
+                      <th className="py-3.5 px-4 font-semibold">Status</th>
+                      <th className="py-3.5 px-5 font-semibold text-right">Update</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6]">
+                    {items.map((e) => (
+                      <tr key={e.id} className="hover:bg-[#FAF8F5]">
+                        <td className="py-3.5 px-5">
+                          <p className="font-bold text-[#141311]">{e.name}</p>
+                          <p className="text-[11px] text-[#6B655D]">
+                            {e.company} · {e.email}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 max-w-sm">
+                          <p className="font-semibold text-[#141311]">{e.industry}</p>
+                          <p className="text-[11px] text-[#57534E] line-clamp-2">{e.message}</p>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#6B655D]">{formatDateTime(e.createdAt)}</td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={e.status} />
+                        </td>
+                        <td className="py-3.5 px-5 text-right">
+                          <select
+                            value={e.status}
+                            onChange={(ev) => handleEnquiryStatus(e.id, ev.target.value)}
+                            className="px-2.5 py-1.5 rounded-lg border border-[#E6E2DA] bg-white text-xs font-semibold cursor-pointer"
+                          >
+                            <option value="NEW">New</option>
+                            <option value="IN_REVIEW">In Review</option>
+                            <option value="CONTACTED">Contacted</option>
+                            <option value="QUALIFIED">Qualified</option>
+                            <option value="CLOSED">Closed</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {tab === 'QUALIFIED' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                      <th className="py-3.5 px-5 font-semibold">Workspace & Caller</th>
+                      <th className="py-3.5 px-4 font-semibold">AI Qualification Summary</th>
+                      <th className="py-3.5 px-4 font-semibold text-right">Score</th>
+                      <th className="py-3.5 px-4 font-semibold">Temperature</th>
+                      <th className="py-3.5 px-5 font-semibold text-right">Captured</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6]">
+                    {items.map((q) => (
+                      <tr key={q.id} className="hover:bg-[#FAF8F5]">
+                        <td className="py-3.5 px-5">
+                          <p className="font-bold text-[#141311]">
+                            {q.organization?.name || 'Workspace'}
+                          </p>
+                          <p className="text-[11px] text-[#6B655D]">
+                            {q.campaignLead?.name || q.callRecord?.callerNumber || 'Caller'} ·{' '}
+                            {q.callRecord?.channel || 'PSTN'}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 max-w-md">
+                          <p className="text-[#141311] font-medium line-clamp-2">{q.summary}</p>
+                          <p className="text-[11px] text-[#6B655D] mt-0.5">
+                            Next: {q.nextAction}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-bold text-[#141311] tabular-nums">
+                          {q.score}/100
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={q.temperature} />
+                        </td>
+                        <td className="py-3.5 px-5 text-right text-[#6B655D]">
+                          {formatDateTime(q.createdAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+
+              {tab === 'NEWSLETTER' && (
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                      <th className="py-3.5 px-5 font-semibold">Subscriber Email</th>
+                      <th className="py-3.5 px-4 font-semibold">Status</th>
+                      <th className="py-3.5 px-5 font-semibold text-right">Subscribed On</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6]">
+                    {items.map((n) => (
+                      <tr key={n.id} className="hover:bg-[#FAF8F5]">
+                        <td className="py-3.5 px-5 font-semibold text-[#141311]">{n.email}</td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={n.isActive ? 'ACTIVE' : 'CANCELLED'} />
+                        </td>
+                        <td className="py-3.5 px-5 text-right text-[#6B655D]">
+                          {formatDateTime(n.subscribedAt)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <AdminPaginationBar
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
       </div>
-    </div>
+    </AdminLayout>
   );
 }

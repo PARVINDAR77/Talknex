@@ -14,7 +14,7 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
   const isAuthPage = pathname === '/login' || pathname === '/register';
 
   if (isAdmin) {
-    return <div className="min-h-screen bg-[#09090B] text-white">{children}</div>;
+    return <div className="min-h-screen bg-[#FAF8F5] text-[#141311]">{children}</div>;
   }
 
   if (isPortal) {

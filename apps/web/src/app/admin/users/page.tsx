@@ -1,369 +1,576 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Users,
-  Shield,
   Plus,
-  Key,
-  Lock,
-  Unlock,
-  CheckCircle,
   Search,
-  ShieldCheck,
-  Mail,
+  RefreshCw,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Trash2,
   UserCheck,
-  AlertTriangle
+  UserX
 } from 'lucide-react';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
+import {
+  AdminAlert,
+  AdminEmptyState,
+  AdminModal,
+  AdminPaginationBar,
+  AdminTableSkeleton,
+  StatusBadge,
+  formatDateTime
+} from '../../../components/admin/AdminPrimitives';
+import { adminApi, AdminOrganizationItem, AdminUserItem } from '../../../services/admin';
 
-interface AdminUserRecord {
-  id: string;
-  name: string;
-  email: string;
-  adminRole: string;
-  status: 'ACTIVE' | 'LOCKED';
-  mfaEnabled: boolean;
-  lastLogin: string;
-}
+const ADMIN_ROLES = [
+  'SUPER_ADMIN',
+  'PLATFORM_ADMIN',
+  'FINANCE_ADMIN',
+  'TECHNICAL_ADMIN',
+  'SUPPORT_ADMIN',
+  'CONTENT_ADMIN',
+  'READONLY_AUDITOR'
+];
 
-export default function UsersAdminPage() {
-  const [roleFilter, setRoleFilter] = useState('ALL');
+export default function AdminUsersPage() {
+  const [users, setUsers] = useState<AdminUserItem[]>([]);
+  const [orgs, setOrgs] = useState<AdminOrganizationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [roleTab, setRoleTab] = useState<'ALL' | 'ADMINS' | 'CUSTOMER'>('ALL');
   const [search, setSearch] = useState('');
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
 
-  const [inviteForm, setInviteForm] = useState({
+  // Create modal
+  const [createOpen, setCreateOpen] = useState(false);
+  const [showPwd, setShowPwd] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
     name: '',
     email: '',
-    adminRole: 'PLATFORM_ADMIN'
+    password: '',
+    role: 'CUSTOMER',
+    adminRole: 'PLATFORM_ADMIN',
+    organizationId: ''
   });
 
-  const [users, setUsers] = useState<AdminUserRecord[]>([
-    {
-      id: 'usr_1',
-      name: 'Karan Shah (CEO)',
-      email: 'karan@emperorsmartsolutions.com',
-      adminRole: 'SUPER_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Today, 13:12 IST'
-    },
-    {
-      id: 'usr_2',
-      name: 'TalkNex Master Operations',
-      email: 'admin@talknex.com',
-      adminRole: 'SUPER_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Today, 11:45 IST'
-    },
-    {
-      id: 'usr_3',
-      name: 'Demo Evaluation Admin',
-      email: 'demo@talknex.com',
-      adminRole: 'SUPER_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Today, 12:00 IST'
-    },
-    {
-      id: 'usr_4',
-      name: 'Rajesh Verma (Voice Architect)',
-      email: 'rajesh.telecom@talknex.com',
-      adminRole: 'TECHNICAL_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Yesterday, 18:20 IST'
-    },
-    {
-      id: 'usr_5',
-      name: 'Pooja Bhatt (Financial Controller)',
-      email: 'finance@talknex.com',
-      adminRole: 'FINANCE_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Nov 15, 10:30 IST'
-    },
-    {
-      id: 'usr_6',
-      name: 'Neha Singhal (DPDP Officer)',
-      email: 'compliance@talknex.com',
-      adminRole: 'COMPLIANCE_ADMIN',
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Nov 14, 16:40 IST'
+  // Reset Password / Edit Role modal
+  const [editTarget, setEditTarget] = useState<AdminUserItem | null>(null);
+  const [editRole, setEditRole] = useState('CUSTOMER');
+  const [editAdminRole, setEditAdminRole] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPwd, setShowNewPwd] = useState(false);
+
+  // Delete confirm
+  const [deleteTarget, setDeleteTarget] = useState<AdminUserItem | null>(null);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [userRes, orgRes] = await Promise.all([
+        adminApi.listUsers({ search: search.trim() || undefined, role: roleTab, page, limit: 15 }),
+        adminApi.listOrganizations({ limit: 100 })
+      ]);
+      setUsers(userRes.data || []);
+      setPagination({
+        total: userRes.pagination?.total ?? 0,
+        totalPages: userRes.pagination?.totalPages ?? 1
+      });
+      setOrgs(orgRes.data || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load user directory.');
+    } finally {
+      setLoading(false);
     }
-  ]);
+  }, [search, roleTab, page]);
 
-  const filteredUsers = useMemo(() => {
-    return users.filter((u) => {
-      const matchSearch =
-        u.name.toLowerCase().includes(search.toLowerCase()) ||
-        u.email.toLowerCase().includes(search.toLowerCase()) ||
-        u.adminRole.toLowerCase().includes(search.toLowerCase());
-      const matchRole = roleFilter === 'ALL' || u.adminRole === roleFilter;
-      return matchSearch && matchRole;
-    });
-  }, [users, search, roleFilter]);
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
-  function handleResetPassword(u: AdminUserRecord) {
-    setToast(`Password reset link and security verification token dispatched to ${u.email}`);
-    setTimeout(() => setToast(null), 4000);
-  }
-
-  function handleToggleLock(u: AdminUserRecord) {
-    const newStatus = u.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE';
-    setUsers((prev) =>
-      prev.map((user) => (user.id === u.id ? { ...user, status: newStatus } : user))
-    );
-    setToast(`Account ${u.name} is now ${newStatus}`);
-    setTimeout(() => setToast(null), 3000);
-  }
-
-  function handleCreateUser(e: React.FormEvent) {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newUser: AdminUserRecord = {
-      id: `usr_${Date.now()}`,
-      name: inviteForm.name,
-      email: inviteForm.email,
-      adminRole: inviteForm.adminRole,
-      status: 'ACTIVE',
-      mfaEnabled: true,
-      lastLogin: 'Never (Pending Acceptance)'
-    };
-    setUsers([newUser, ...users]);
-    setShowInviteModal(false);
-    setToast(`Privileged invitation dispatched to ${newUser.email}`);
-    setTimeout(() => setToast(null), 4000);
-  }
+    setSaving(true);
+    setNotice(null);
+    try {
+      await adminApi.createUser({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        role: form.role,
+        adminRole: form.role === 'CUSTOMER' ? undefined : form.adminRole,
+        organizationId: form.role === 'CUSTOMER' && form.organizationId ? form.organizationId : undefined
+      });
+      setCreateOpen(false);
+      setForm({ name: '', email: '', password: '', role: 'CUSTOMER', adminRole: 'PLATFORM_ADMIN', organizationId: '' });
+      setNotice({ type: 'success', text: 'User account created successfully.' });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not create user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (u: AdminUserItem) => {
+    try {
+      await adminApi.updateUser(u.id, { isActive: !u.isActive });
+      setNotice({
+        type: 'success',
+        text: `${u.name} has been ${u.isActive ? 'suspended' : 'reactivated'}.`
+      });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not update user status.' });
+    }
+  };
+
+  const openEditModal = (u: AdminUserItem) => {
+    setEditTarget(u);
+    setEditRole(u.role);
+    setEditAdminRole(u.adminRole || '');
+    setNewPassword('');
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTarget) return;
+    setSaving(true);
+    try {
+      await adminApi.updateUser(editTarget.id, {
+        role: editRole,
+        adminRole: editRole === 'CUSTOMER' ? undefined : editAdminRole || 'PLATFORM_ADMIN',
+        newPassword: newPassword.trim() || undefined
+      });
+      setEditTarget(null);
+      setNotice({ type: 'success', text: `Updated access settings for ${editTarget.name}.` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Failed to update user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await adminApi.deleteUser(deleteTarget.id);
+      setDeleteTarget(null);
+      setNotice({ type: 'success', text: `Removed user ${deleteTarget.email}.` });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not delete user.' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Toast */}
-      {toast && (
-        <div className="bg-[#00f59b] text-[#060b18] font-bold text-xs p-3.5 rounded-xl flex items-center gap-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Users & Role-Based Access Control</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3" />
-              Least-Privilege Enforcement
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage platform super administrators, telephony operations engineers, financial auditors, and role permissions.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowInviteModal(true)}
-          className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(0,245,155,0.25)] flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Invite Administrator</span>
-        </button>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-xl">
-        <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 no-scrollbar max-w-full">
-          {['ALL', 'SUPER_ADMIN', 'TECHNICAL_ADMIN', 'FINANCE_ADMIN', 'COMPLIANCE_ADMIN'].map((rf) => (
-            <button
-              key={rf}
-              onClick={() => setRoleFilter(rf)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
-                roleFilter === rf
-                  ? 'bg-[#00f59b] text-[#060b18] shadow-[0_0_12px_rgba(0,245,155,0.3)]'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              {rf === 'ALL' ? 'All Roles' : rf.replace('_', ' ')}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative w-full md:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search administrator name, email..."
-            className="w-full bg-[#060b18] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Users Table */}
-      <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800/80 shadow-xl overflow-hidden backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400 font-semibold">
-                <th className="py-3.5 px-4">Administrator</th>
-                <th className="py-3.5 px-4">Role Tier</th>
-                <th className="py-3.5 px-4">Two-Factor Authentication</th>
-                <th className="py-3.5 px-4">Last Activity</th>
-                <th className="py-3.5 px-4">Account Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredUsers.map((u) => {
-                const roleBadge =
-                  u.adminRole === 'SUPER_ADMIN'
-                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
-                    : u.adminRole === 'TECHNICAL_ADMIN'
-                    ? 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                    : u.adminRole === 'FINANCE_ADMIN'
-                    ? 'bg-purple-500/10 text-purple-400 border-purple-500/30'
-                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-
-                return (
-                  <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center shrink-0 font-bold">
-                          {u.name.charAt(0)}
-                        </div>
-                        <div>
-                          <p className="font-bold text-white leading-tight">{u.name}</p>
-                          <p className="text-[11px] text-slate-400 leading-none mt-0.5">{u.email}</p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${roleBadge}`}>
-                        {u.adminRole.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-[#00f59b]" />
-                        <span>Enforced (TOTP)</span>
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-slate-400 text-xs">{u.lastLogin}</td>
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          u.status === 'ACTIVE'
-                            ? 'bg-[#00f59b]/10 text-[#00f59b] border-[#00f59b]/30'
-                            : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                        }`}
-                      >
-                        {u.status}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleResetPassword(u)}
-                          title="Dispatch Password Reset"
-                          className="bg-[#060b18] hover:bg-[#00f59b] hover:text-[#060b18] border border-slate-700 hover:border-[#00f59b] text-slate-300 p-1.5 rounded-lg transition-all"
-                        >
-                          <Key className="w-3.5 h-3.5" />
-                        </button>
-                        {u.adminRole !== 'SUPER_ADMIN' && (
-                          <button
-                            onClick={() => handleToggleLock(u)}
-                            title={u.status === 'ACTIVE' ? 'Lock Account' : 'Unlock Account'}
-                            className={`p-1.5 rounded-lg transition-all border ${
-                              u.status === 'ACTIVE'
-                                ? 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20'
-                                : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'
-                            }`}
-                          >
-                            {u.status === 'ACTIVE' ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Invite Modal */}
-      {showInviteModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleCreateUser} className="bg-[#0a1329] border border-slate-800 rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-base font-extrabold text-white">Invite Platform Administrator</h3>
-              <button type="button" onClick={() => setShowInviteModal(false)} className="text-slate-400 hover:text-white text-base font-bold">
-                ✕
-              </button>
+    <AdminLayout
+      title="Users & Access"
+      subtitle="Manage platform administrators, customer workspace owners, password resets, and account status."
+    >
+      <div className="space-y-5 pb-8">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            <div className="relative flex-1 min-w-[220px] max-w-sm">
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search name or email..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] focus:outline-none focus:border-[#D94E28]"
+              />
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Full Legal Name</label>
-                <input
-                  required
-                  type="text"
-                  value={inviteForm.name}
-                  onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })}
-                  placeholder="e.g. Vikramaditya Sharma"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Work Email Address</label>
-                <input
-                  required
-                  type="email"
-                  value={inviteForm.email}
-                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                  placeholder="name@talknex.com"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Assigned Security Role</label>
-                <select
-                  value={inviteForm.adminRole}
-                  onChange={(e) => setInviteForm({ ...inviteForm, adminRole: e.target.value })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+            <div className="inline-flex rounded-xl bg-white border border-[#E6E2DA] p-1 text-xs">
+              {[
+                { key: 'ALL', label: 'All Accounts' },
+                { key: 'ADMINS', label: 'Platform Admins' },
+                { key: 'CUSTOMER', label: 'Customer Users' }
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => {
+                    setRoleTab(t.key as any);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1 rounded-lg font-semibold cursor-pointer transition-colors ${
+                    roleTab === t.key ? 'bg-[#141311] text-white' : 'text-[#57534E] hover:text-[#141311]'
+                  }`}
                 >
-                  <option value="TECHNICAL_ADMIN">Technical Admin (SIP & AI Models)</option>
-                  <option value="FINANCE_ADMIN">Finance Admin (Billing & Invoices)</option>
-                  <option value="COMPLIANCE_ADMIN">Compliance Admin (DPDP & Audit Trail)</option>
-                  <option value="PLATFORM_ADMIN">Platform Admin (Organizations & Support)</option>
-                  <option value="SUPER_ADMIN">Super Admin (Unrestricted Master Access)</option>
-                </select>
-              </div>
+                  {t.label}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              className="p-2 rounded-xl bg-white border border-[#E6E2DA] hover:bg-[#FAF8F5] text-[#141311] cursor-pointer"
+              aria-label="Refresh users"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              Create User
+            </button>
+          </div>
+        </div>
+
+        {notice && <AdminAlert type={notice.type} message={notice.text} onDismiss={() => setNotice(null)} />}
+        {error && <AdminAlert type="error" message={error} onRetry={loadData} />}
+
+        {loading ? (
+          <AdminTableSkeleton rows={6} cols={5} />
+        ) : users.length === 0 ? (
+          <AdminEmptyState
+            title="No users match your filter"
+            description="Adjust the role filter or add a new platform administrator or customer account."
+          />
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#E6E2DA] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                    <th className="py-3.5 px-5 font-semibold">User</th>
+                    <th className="py-3.5 px-4 font-semibold">Role</th>
+                    <th className="py-3.5 px-4 font-semibold">Workspace</th>
+                    <th className="py-3.5 px-4 font-semibold">Status</th>
+                    <th className="py-3.5 px-4 font-semibold">Last Sign-In</th>
+                    <th className="py-3.5 px-5 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE6]">
+                  {users.map((u) => {
+                    const primaryOrg = u.organizationMemberships?.[0]?.organization;
+                    return (
+                      <tr key={u.id} className="hover:bg-[#FAF8F5] transition-colors">
+                        <td className="py-3.5 px-5">
+                          <p className="font-bold text-[#141311]">{u.name}</p>
+                          <p className="text-[11px] text-[#6B655D]">{u.email}</p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="font-semibold text-[#141311]">
+                            {(u.adminRole || u.role).replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-[#57534E]">
+                          {primaryOrg ? primaryOrg.name : 'Platform Staff'}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <StatusBadge status={u.isActive ? 'ACTIVE' : 'SUSPENDED'} />
+                        </td>
+                        <td className="py-3.5 px-4 text-[#6B655D]">
+                          {u.lastLoginAt ? formatDateTime(u.lastLoginAt) : 'Never signed in'}
+                        </td>
+                        <td className="py-3.5 px-5 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(u)}
+                              title="Edit role or reset password"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#EFECE6] border border-[#E6E2DA] text-[#141311] font-semibold cursor-pointer"
+                            >
+                              <KeyRound className="w-3 h-3" />
+                              Manage
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleToggleActive(u)}
+                              title={u.isActive ? 'Suspend account' : 'Activate account'}
+                              className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-[#FAF8F5] cursor-pointer"
+                            >
+                              {u.isActive ? (
+                                <UserX className="w-3.5 h-3.5 text-amber-600" />
+                              ) : (
+                                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                              )}
+                            </button>
+                            {u.email !== 'admin@talknex.com' && (
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(u)}
+                                title="Delete user"
+                                className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-rose-50 text-[#6B655D] hover:text-rose-700 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <AdminPaginationBar
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Create User Modal */}
+      <AdminModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Create Platform or Customer User"
+        subtitle="Set a password and assign an administrative role or customer organization."
+      >
+        <form onSubmit={handleCreate} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Full Name *</label>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Rohan Mehta"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Email Address *</label>
+              <input
+                required
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                placeholder="user@company.in"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">Initial Password *</label>
+            <div className="relative">
+              <input
+                required
+                minLength={8}
+                type={showPwd ? 'text' : 'password'}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Minimum 8 characters"
+                className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
               <button
                 type="button"
-                onClick={() => setShowInviteModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+                onClick={() => setShowPwd((p) => !p)}
+                aria-label={showPwd ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B655D] cursor-pointer"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-[0_0_12px_rgba(0,245,155,0.3)]"
-              >
-                Dispatch Invite
+                {showPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-          </form>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Account Type</label>
+              <select
+                value={form.role}
+                onChange={(e) => setForm({ ...form, role: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              >
+                <option value="CUSTOMER">Customer User</option>
+                <option value="ADMIN">Platform Admin</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+              </select>
+            </div>
+
+            {form.role === 'CUSTOMER' ? (
+              <div>
+                <label className="block font-semibold text-[#141311] mb-1">Assign Organization</label>
+                <select
+                  value={form.organizationId}
+                  onChange={(e) => setForm({ ...form, organizationId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+                >
+                  <option value="">Select workspace...</option>
+                  {orgs.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div>
+                <label className="block font-semibold text-[#141311] mb-1">Admin Permission Tier</label>
+                <select
+                  value={form.adminRole}
+                  onChange={(e) => setForm({ ...form, adminRole: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+                >
+                  {ADMIN_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r.replace(/_/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE6]">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Creating...' : 'Create User'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Edit Role / Reset Password Modal */}
+      <AdminModal
+        open={Boolean(editTarget)}
+        onClose={() => setEditTarget(null)}
+        title={`Manage ${editTarget?.name || ''}`}
+        subtitle={editTarget?.email}
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Account Role</label>
+              <select
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              >
+                <option value="CUSTOMER">Customer</option>
+                <option value="ADMIN">Admin</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+              </select>
+            </div>
+            {editRole !== 'CUSTOMER' && (
+              <div>
+                <label className="block font-semibold text-[#141311] mb-1">Admin Scope</label>
+                <select
+                  value={editAdminRole || 'PLATFORM_ADMIN'}
+                  onChange={(e) => setEditAdminRole(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+                >
+                  {ADMIN_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r.replace(/_/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div>
+            <label className="block font-semibold text-[#141311] mb-1">
+              Set New Password (optional — leave blank to keep existing)
+            </label>
+            <div className="relative">
+              <input
+                type={showNewPwd ? 'text' : 'password'}
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Enter new password (min 8 chars)"
+                className="w-full pl-3 pr-10 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPwd((p) => !p)}
+                aria-label={showNewPwd ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B655D] cursor-pointer"
+              >
+                {showNewPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE6]">
+            <button
+              type="button"
+              onClick={() => setEditTarget(null)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Delete Confirm */}
+      <AdminModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete User Account"
+        subtitle="The user will immediately lose access to all workspaces."
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-[#4A453E]">
+            Remove <strong className="text-[#141311]">{deleteTarget?.email}</strong> permanently?
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleDelete}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer"
+            >
+              Delete User
+            </button>
+          </div>
         </div>
-      )}
-    </div>
+      </AdminModal>
+    </AdminLayout>
   );
 }

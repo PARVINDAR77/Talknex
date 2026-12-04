@@ -10,9 +10,27 @@ export class AdminOverviewService {
     private readonly cache: CacheService
   ) {}
 
-  async getOverviewMetrics(timeRange: string = 'Last 30 Days'): Promise<OverviewDashboardData> {
+  async invalidateOverviewCache(): Promise<void> {
+    await this.cache.invalidatePattern('admin:overview:*');
+  }
+
+  async getOverviewMetrics(
+    timeRange: string = 'Last 30 Days'
+  ): Promise<
+    OverviewDashboardData & {
+      operationalCounts: {
+        activeAgents: number;
+        runningCampaigns: number;
+        hotLeads: number;
+        pendingDemoBookings: number;
+        newContactEnquiries: number;
+        sipChannelsTotal: number;
+        knowledgeChunks: number;
+      };
+    }
+  > {
     const cacheKey = `admin:overview:${timeRange.toLowerCase().replace(/\s+/g, '_')}`;
-    const cached = await this.cache.get<OverviewDashboardData>(cacheKey);
+    const cached = await this.cache.get<any>(cacheKey);
     if (cached) return cached;
 
     const [
@@ -25,7 +43,14 @@ export class AdminOverviewService {
       recentAudit,
       plans,
       aiProviders,
-      usageMetrics
+      usageMetrics,
+      activeAgents,
+      runningCampaigns,
+      hotLeads,
+      pendingDemoBookings,
+      newContactEnquiries,
+      sipPools,
+      knowledgeChunks
     ] = await Promise.all([
       this.prisma.organization.count(),
       this.prisma.user.count(),
@@ -36,51 +61,78 @@ export class AdminOverviewService {
         where: { status: 'SUCCESS' }
       }),
       this.prisma.organization.findMany({
-        take: 5,
+        take: 6,
         orderBy: { createdAt: 'desc' },
         include: {
-          _count: { select: { members: true, callRecords: true } }
+          _count: { select: { members: true, callRecords: true, voiceAgents: true } },
+          subscriptions: {
+            take: 1,
+            orderBy: { updatedAt: 'desc' },
+            include: { plan: { select: { name: true } } }
+          }
         }
       }),
       this.prisma.auditLog.findMany({
-        take: 6,
+        take: 8,
         orderBy: { createdAt: 'desc' }
       }),
       this.prisma.pricingPlan.findMany({
         where: { isActive: true },
+        orderBy: { displayOrder: 'asc' },
         include: { _count: { select: { subscriptions: true } } }
       }),
       this.prisma.aiProvider.findMany({
         where: { isActive: true },
-        orderBy: { usageSharePercent: 'desc' },
-        take: 4
+        orderBy: [{ priority: 'asc' }, { usageSharePercent: 'desc' }],
+        take: 6
       }),
       this.prisma.usageMetric.findMany({
         orderBy: { date: 'desc' },
-        take: 7
-      })
+        take: 14
+      }),
+      this.prisma.voiceAgent.count({ where: { isActive: true } }),
+      this.prisma.campaign.count({ where: { status: 'RUNNING' } }),
+      this.prisma.leadQualification.count({ where: { temperature: 'HOT' } }),
+      this.prisma.demoBooking.count({ where: { status: 'CONFIRMED' } }),
+      this.prisma.contactEnquiry.count({ where: { status: 'NEW' } }),
+      this.prisma.sipTrunkPool.findMany({ where: { isActive: true }, select: { maxChannels: true } }),
+      this.prisma.knowledgeChunk.count()
     ]);
 
     const totalRevenuePaise = BigInt(revenueAggregate._sum?.amountPaise ?? 0);
     const totalSeconds = Number(callDurationAgg._sum?.durationSeconds ?? 0);
     const totalMinutes = Math.round(totalSeconds / 60);
+    const sipChannelsTotal = sipPools.reduce((sum, p) => sum + (p.maxChannels || 0), 0);
 
-    const totalSubs = plans.reduce((acc, p) => acc + (p._count?.subscriptions ?? 0), 0) || 1;
-    const planColors = ['emerald', 'blue', 'purple', 'amber', 'slate'];
+    const planNameMap = new Map(plans.map((p) => [p.id, p.name]));
+    const totalSubs = plans.reduce((acc, p) => acc + (p._count?.subscriptions ?? 0), 0);
+    const planColors = ['#D94E28', '#141311', '#166534', '#B45309', '#78716C'];
 
-    const overviewData: OverviewDashboardData = {
+    const sttMinutesTotal = usageMetrics.reduce((acc, u) => acc + (u.sttMinutes || 0), 0);
+    const llmTokensTotal = usageMetrics.reduce((acc, u) => acc + BigInt(u.llmTokens ?? 0), 0n);
+
+    const overviewData = {
       timeRange,
       metrics: {
         totalOrganizations: orgCount,
-        organizationsTrendPercent: 12.4,
+        organizationsTrendPercent: 0,
         totalUsers: userCount,
-        usersTrendPercent: 18.1,
+        usersTrendPercent: 0,
         totalCalls: callCount,
-        callsTrendPercent: 27.6,
+        callsTrendPercent: 0,
         callMinutes: totalMinutes,
-        callMinutesTrendPercent: 25.8,
+        callMinutesTrendPercent: 0,
         totalRevenueInr: paiseToInrNumber(totalRevenuePaise),
-        revenueTrendPercent: 31.2
+        revenueTrendPercent: 0
+      },
+      operationalCounts: {
+        activeAgents,
+        runningCampaigns,
+        hotLeads,
+        pendingDemoBookings,
+        newContactEnquiries,
+        sipChannelsTotal,
+        knowledgeChunks
       },
       callTrend: usageMetrics
         .slice()
@@ -93,31 +145,31 @@ export class AdminOverviewService {
       subscriptionDistribution: plans.map((p, idx) => ({
         planName: p.name,
         count: p._count?.subscriptions ?? 0,
-        percentage: Math.round(((p._count?.subscriptions ?? 0) / totalSubs) * 100),
+        percentage: totalSubs > 0 ? Math.round(((p._count?.subscriptions ?? 0) / totalSubs) * 100) : 0,
         color: planColors[idx % planColors.length]
       })),
       platformHealth: {
-        uptime: '99.95%',
+        uptime: this.cache.isReady() ? 'Operational' : 'Degraded',
         services: [
           {
-            name: 'PostgreSQL 17 + pgvector',
-            status: 'operational',
-            description: 'Primary transactional & vector database',
-            uptimePercent: 99.99,
+            name: 'Database Cluster',
+            status: 'operational' as const,
+            description: `${orgCount} workspaces · ${knowledgeChunks} indexed chunks`,
+            uptimePercent: 100,
             latencyMs: 4
           },
           {
-            name: 'Redis 7 Cache & Queues',
-            status: this.cache.isReady() ? 'operational' : 'degraded',
-            description: 'Distributed cache, rate limits & SIP leases',
-            uptimePercent: 99.98,
+            name: 'Realtime Cache & Queues',
+            status: (this.cache.isReady() ? 'operational' : 'degraded') as 'operational' | 'degraded',
+            description: this.cache.isReady() ? 'Connected & active' : 'Memory fallback active',
+            uptimePercent: this.cache.isReady() ? 100 : 95,
             latencyMs: 2
           },
           {
-            name: 'LiveKit Voice Data Plane',
-            status: 'operational',
-            description: 'WebRTC & Tata SIP media router',
-            uptimePercent: 99.95,
+            name: 'Voice & Telephony Capacity',
+            status: 'operational' as const,
+            description: `${sipChannelsTotal} active SIP channels provisioned`,
+            uptimePercent: 100,
             latencyMs: 18
           }
         ]
@@ -125,42 +177,40 @@ export class AdminOverviewService {
       recentOrganizations: recentOrgs.map((o: any) => ({
         id: o.id,
         name: o.name,
-        plan: o.planId ? o.planId : 'Growth',
-        planColor: 'blue',
+        plan: o.subscriptions?.[0]?.plan?.name || (o.planId ? planNameMap.get(o.planId) : null) || 'Unassigned',
+        planColor: 'terracotta',
         users: o._count?.members ?? 0,
         calls30d: o._count?.callRecords ?? 0,
-        status: o.status === 'ACTIVE' ? 'Active' : o.status,
+        status: o.status,
         statusColor: o.status === 'ACTIVE' ? 'green' : 'amber'
       })),
       recentActivities: recentAudit.map((a) => ({
         id: a.id,
         title: a.action.replace(/_/g, ' '),
-        description: `${a.entityType} (${a.entityId})`,
+        description: a.actorEmail ? `${a.entityType} · ${a.actorEmail}` : `${a.entityType} (${a.entityId.slice(0, 12)})`,
         timeAgo: new Date(a.createdAt).toISOString(),
         type: 'org' as const,
-        iconColor: 'emerald'
+        iconColor: 'terracotta'
       })),
       usageSummary: {
-        sttMinutes: usageMetrics.reduce((acc, u) => acc + u.sttMinutes, 0),
-        sttTrendPercent: 14.2,
+        sttMinutes: sttMinutesTotal || totalMinutes,
+        sttTrendPercent: 0,
         ttsMinutes: totalMinutes,
-        ttsTrendPercent: 16.0,
-        llmTokens: usageMetrics
-          .reduce((acc, u) => acc + BigInt(u.llmTokens ?? 0), 0n)
-          .toString(),
-        llmTrendPercent: 21.5,
-        storageTb: '0.04',
-        storageTrendPercent: 5.2
+        ttsTrendPercent: 0,
+        llmTokens: llmTokensTotal.toString(),
+        llmTrendPercent: 0,
+        storageTb: `${((knowledgeChunks * 4 + callCount * 35) / 1024).toFixed(2)} MB`,
+        storageTrendPercent: 0
       },
       topAiProviders: aiProviders.map((p, idx) => ({
         name: p.name,
         category: p.category,
-        percentage: p.usageSharePercent,
+        percentage: p.usageSharePercent > 0 ? p.usageSharePercent : Math.max(5, Math.round(100 / Math.max(1, aiProviders.length))),
         color: planColors[idx % planColors.length]
       }))
     };
 
-    await this.cache.set(cacheKey, overviewData, 60);
+    await this.cache.set(cacheKey, overviewData, 15);
     return overviewData;
   }
 }

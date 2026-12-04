@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -16,7 +16,7 @@ import {
 import { VOICE_PROVIDER_CATALOG, resolveAgentCreditMultiplierBps } from '@talknex/config';
 import type { VoiceAgentModel } from '@talknex/shared';
 import type { VoiceTokenResponse } from '@talknex/contracts';
-import { portalApi } from '../../../../services/portal';
+import { portalApi, type PortalActiveProviders } from '../../../../services/portal';
 import { LiveKitTestCallPanel } from '../../../../components/portal/LiveKitTestCallPanel';
 
 const LANGUAGE_OPTIONS = [
@@ -71,12 +71,43 @@ export default function NewAgentWizardPage() {
   const [systemPrompt, setSystemPrompt] = useState(PERSONA_TEMPLATES[0].prompt);
 
   // Step 3: Voice, Channel & Test Call
+  const [liveProviders, setLiveProviders] = useState<PortalActiveProviders | null>(null);
   const [sttProvider, setSttProvider] = useState('sarvam');
   const [llmProvider, setLlmProvider] = useState('groq');
   const [ttsProvider, setTtsProvider] = useState('azure_neural');
   const [voiceId, setVoiceId] = useState('hi-IN-SwaraNeural');
   const [allowWhatsAppTransfer, setAllowWhatsAppTransfer] = useState(true);
   const [transferPhoneNumber, setTransferPhoneNumber] = useState('');
+
+  useEffect(() => {
+    portalApi
+      .listActiveProviders()
+      .then((res) => {
+        setLiveProviders(res);
+        if (res.stt?.length && !res.stt.some((p) => p.adapterId === sttProvider)) {
+          setSttProvider(res.stt[0].adapterId);
+        }
+        if (res.llm?.length && !res.llm.some((p) => p.adapterId === llmProvider)) {
+          setLlmProvider(res.llm[0].adapterId);
+        }
+        if (res.tts?.length && !res.tts.some((p) => p.adapterId === ttsProvider)) {
+          setTtsProvider(res.tts[0].adapterId);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const sttOptions = liveProviders?.stt?.length
+    ? liveProviders.stt.map((p) => ({ id: p.adapterId, label: `${p.name} (${p.latencyMs}ms)` }))
+    : VOICE_PROVIDER_CATALOG.stt.map((p) => ({ id: p.id, label: p.label }));
+
+  const llmOptions = liveProviders?.llm?.length
+    ? liveProviders.llm.map((p) => ({ id: p.adapterId, label: p.name }))
+    : VOICE_PROVIDER_CATALOG.llm.map((p) => ({ id: p.id, label: `${p.label} (${p.tierLabel})` }));
+
+  const ttsOptions = liveProviders?.tts?.length
+    ? liveProviders.tts.map((p) => ({ id: p.adapterId, label: p.name }))
+    : VOICE_PROVIDER_CATALOG.tts.map((p) => ({ id: p.id, label: `${p.label} (${p.tierLabel})` }));
 
   const multiplierBps = resolveAgentCreditMultiplierBps(llmProvider, ttsProvider);
 
@@ -384,7 +415,7 @@ export default function NewAgentWizardPage() {
                   onChange={(e) => setSttProvider(e.target.value)}
                   className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
-                  {VOICE_PROVIDER_CATALOG.stt.map((item) => (
+                  {sttOptions.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.label}
                     </option>
@@ -402,9 +433,9 @@ export default function NewAgentWizardPage() {
                   onChange={(e) => setLlmProvider(e.target.value)}
                   className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
-                  {VOICE_PROVIDER_CATALOG.llm.map((item) => (
+                  {llmOptions.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.label} ({item.tierLabel})
+                      {item.label}
                     </option>
                   ))}
                 </select>
@@ -425,9 +456,9 @@ export default function NewAgentWizardPage() {
                   }}
                   className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
-                  {VOICE_PROVIDER_CATALOG.tts.map((item) => (
+                  {ttsOptions.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.label} ({item.tierLabel})
+                      {item.label}
                     </option>
                   ))}
                 </select>

@@ -11,7 +11,12 @@ export class AdminSettingsService {
   ) {}
 
   async getSettings(): Promise<
-    WebsiteSettingModel & { platformOwner: string; environment: string; apiVersion: string }
+    WebsiteSettingModel & {
+      platformOwner: string;
+      environment: string;
+      sandboxMode: boolean;
+      apiVersion: string;
+    }
   > {
     const settings = await this.prisma.websiteSetting.findFirst();
     if (!settings) {
@@ -22,7 +27,60 @@ export class AdminSettingsService {
       ...(settings as unknown as WebsiteSettingModel),
       platformOwner: 'Emperor Smart Solutions',
       environment: process.env.NODE_ENV || 'development',
+      sandboxMode: process.env.VOICE_SANDBOX_MODE === 'true',
       apiVersion: 'v1.0.0'
+    };
+  }
+
+  async getDataSummary() {
+    const [
+      organizations,
+      demoOrganizations,
+      users,
+      voiceAgents,
+      campaigns,
+      callRecords,
+      leadQualifications,
+      transactions,
+      demoBookings,
+      contactEnquiries,
+      auditLogs
+    ] = await Promise.all([
+      this.prisma.organization.count(),
+      this.prisma.organization.count({
+        where: {
+          slug: {
+            in: ['emperor-demo-realty', 'swiftcart-d2c-demo', 'careplus-clinics-demo']
+          }
+        }
+      }),
+      this.prisma.user.count(),
+      this.prisma.voiceAgent.count(),
+      this.prisma.campaign.count(),
+      this.prisma.callRecord.count(),
+      this.prisma.leadQualification.count(),
+      this.prisma.transaction.count(),
+      this.prisma.demoBooking.count(),
+      this.prisma.contactEnquiry.count(),
+      this.prisma.auditLog.count()
+    ]);
+
+    return {
+      demoDataLoaded: demoOrganizations > 0,
+      sandboxMode: process.env.VOICE_SANDBOX_MODE === 'true',
+      counts: {
+        organizations,
+        demoOrganizations,
+        users,
+        voiceAgents,
+        campaigns,
+        callRecords,
+        leadQualifications,
+        transactions,
+        demoBookings,
+        contactEnquiries,
+        auditLogs
+      }
     };
   }
 

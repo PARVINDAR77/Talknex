@@ -2,20 +2,29 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { Search, Bell, HelpCircle, LogOut, ShieldCheck, ChevronDown, Activity, ExternalLink, Menu } from 'lucide-react';
-import { getAdminUser, clearAdminSession, AuthUser } from '../../services/auth';
 import Link from 'next/link';
+import {
+  Search,
+  LogOut,
+  ShieldCheck,
+  ChevronDown,
+  ExternalLink,
+  Settings
+} from 'lucide-react';
+import { getAdminUser, clearAdminSession, AuthUser } from '../../services/auth';
 
 interface AdminHeaderProps {
   title?: string;
   subtitle?: string;
-  onOpenMobileSidebar?: () => void;
+  mobileOpen?: boolean;
+  onToggleMobileSidebar?: () => void;
 }
 
 export function AdminHeader({
-  title = 'Platform Administration',
-  subtitle = 'Manage your TalkNex platform, customers, providers, billing, and overall operations.',
-  onOpenMobileSidebar
+  title = 'Platform Overview',
+  subtitle = 'Manage organizations, subscriptions, telecom routes, and live operations.',
+  mobileOpen = false,
+  onToggleMobileSidebar
 }: AdminHeaderProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
@@ -25,17 +34,21 @@ export function AdminHeader({
 
   useEffect(() => {
     setAdminUser(getAdminUser());
-
     const handleOutsideClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-    };
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    if (!q) return;
+    router.push(`/admin/organizations?search=${encodeURIComponent(q)}`);
+  };
 
   const handleLogout = async () => {
     await clearAdminSession();
@@ -44,120 +57,122 @@ export function AdminHeader({
 
   const adminName = adminUser?.name || 'Platform Administrator';
   const adminEmail = adminUser?.email || 'admin@talknex.com';
-  const adminAvatar = adminUser?.avatar || 'PA';
+  const adminAvatar =
+    adminUser?.avatar ||
+    adminName
+      .split(' ')
+      .slice(0, 2)
+      .map((p) => p[0])
+      .join('')
+      .toUpperCase();
 
   return (
-    <header className="h-16 bg-[#060b18]/90 border-b border-slate-800/80 px-4 sm:px-8 flex items-center justify-between shrink-0 sticky top-0 z-30 backdrop-blur-xl shadow-lg shadow-black/20">
-      {/* Mobile Hamburger + Title & Subtitle */}
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="h-16 bg-white border-b border-[#E6E2DA] px-4 sm:px-6 lg:px-8 flex items-center justify-between shrink-0 sticky top-0 z-30">
+      {/* Left: Animated Morphing Hamburger + Page Title */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
-          onClick={onOpenMobileSidebar}
-          className="lg:hidden p-2 -ml-1 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors shrink-0"
-          aria-label="Open Navigation Menu"
+          onClick={onToggleMobileSidebar}
+          aria-expanded={mobileOpen}
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="lg:hidden relative w-10 h-10 -ml-1.5 rounded-xl flex items-center justify-center text-[#141311] hover:bg-[#F3EFE8] transition-colors shrink-0 cursor-pointer"
         >
-          <Menu className="w-5 h-5 text-white" />
+          <span className="sr-only">Toggle navigation</span>
+          <span
+            className={`absolute block w-5 h-[2px] bg-[#141311] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              mobileOpen ? 'rotate-45 translate-y-0' : '-translate-y-[6px]'
+            }`}
+          />
+          <span
+            className={`absolute block w-5 h-[2px] bg-[#141311] rounded-full transition-all duration-200 ${
+              mobileOpen ? 'opacity-0 scale-x-50' : 'opacity-100 scale-x-100'
+            }`}
+          />
+          <span
+            className={`absolute block w-5 h-[2px] bg-[#141311] rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              mobileOpen ? '-rotate-45 translate-y-0' : 'translate-y-[6px]'
+            }`}
+          />
         </button>
 
         <div className="min-w-0">
-          <h1 className="text-sm sm:text-base font-extrabold text-white leading-tight flex items-center gap-2 truncate">
-            <span className="truncate">{title}</span>
-            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[10px] font-mono font-semibold text-emerald-400 shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Gateway 99.98%</span>
-            </span>
+          <h1 className="text-base sm:text-lg font-bold text-[#141311] leading-tight truncate">
+            {title}
           </h1>
-          <p className="text-[11px] text-slate-400 mt-0.5 leading-none hidden sm:block truncate max-w-xl">{subtitle}</p>
+          <p className="text-xs text-[#6B655D] mt-0.5 hidden sm:block truncate max-w-xl">
+            {subtitle}
+          </p>
         </div>
       </div>
 
-      {/* Middle & Right Controls */}
-      <div className="flex items-center gap-4">
-        {/* Search Bar */}
-        <div className="relative w-48 sm:w-64 hidden md:block">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+      {/* Right Controls */}
+      <div className="flex items-center gap-3">
+        <form onSubmit={handleSearchSubmit} className="relative w-56 hidden md:block">
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#8A837A]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search tenant, calls, logs..."
-            className="w-full bg-slate-900/80 hover:bg-slate-900 focus:bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-12 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#00f59b] focus:border-[#00f59b] transition-all"
+            placeholder="Find organization..."
+            className="w-full bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#8A837A] focus:outline-none focus:border-[#D94E28] focus:bg-white transition-colors"
           />
-          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-semibold text-slate-500 bg-slate-800 border border-slate-700/60 rounded px-1.5 py-0.5">
-            ⌘K
-          </span>
-        </div>
+        </form>
 
-        {/* Action Icons */}
-        <div className="flex items-center gap-2 border-l border-slate-800/80 pl-3">
-          <Link
-            href="/"
-            target="_blank"
-            title="Open Public Website"
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors hidden sm:flex items-center gap-1.5 text-xs"
-          >
-            <span>Live Site</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </Link>
+        <Link
+          href="/"
+          target="_blank"
+          className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E6E2DA] text-xs font-medium text-[#4A453E] hover:text-[#141311] hover:bg-[#FAF8F5] transition-colors"
+        >
+          <span>Live Site</span>
+          <ExternalLink className="w-3 h-3" />
+        </Link>
 
-          <button
-            title="System Notifications"
-            className="relative p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition-colors"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#060b18]" />
-          </button>
-        </div>
-
-        {/* User Profile Dropdown */}
-        <div className="relative border-l border-slate-800/80 pl-3" ref={menuRef}>
+        {/* Admin Profile Menu */}
+        <div className="relative pl-2 border-l border-[#E6E2DA]" ref={menuRef}>
           <button
             type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="flex items-center gap-2.5 cursor-pointer hover:opacity-90 transition-opacity p-1.5 rounded-xl hover:bg-slate-800/50 border border-transparent hover:border-slate-800"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[#FAF8F5] transition-colors cursor-pointer"
           >
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-amber-500 to-amber-600 text-[#060b18] font-black text-xs flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-[#141311] text-[#FAF8F5] font-bold text-xs flex items-center justify-center shrink-0">
               {adminAvatar}
             </div>
             <div className="text-left hidden lg:block">
-              <p className="text-xs font-bold text-white leading-tight truncate max-w-[120px]">{adminName}</p>
-              <p className="text-[10px] text-amber-400 font-mono font-medium">Super Admin</p>
+              <p className="text-xs font-semibold text-[#141311] leading-tight truncate max-w-[140px]">
+                {adminName}
+              </p>
+              <p className="text-[11px] text-[#D94E28] font-medium">Super Admin</p>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-[#6B655D]" />
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-[#0a1329] border border-slate-800 shadow-2xl py-2 z-50 animate-in fade-in slide-in-from-top-1 text-white">
-              <div className="px-4 py-2.5 border-b border-slate-800">
-                <p className="text-xs font-bold text-white truncate">{adminName}</p>
-                <p className="text-[11px] text-slate-400 truncate mt-0.5">{adminEmail}</p>
-                <div className="mt-1.5 flex items-center gap-1.5">
-                  <span className="text-[9px] font-mono font-bold bg-amber-500/15 text-amber-400 px-2 py-0.5 rounded border border-amber-500/30">
-                    SUPER ADMIN ACCESS
-                  </span>
-                  <span className="text-[9px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                    ACTIVE
-                  </span>
-                </div>
+            <div className="absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-[#E6E2DA] shadow-xl py-2 z-50">
+              <div className="px-4 py-2.5 border-b border-[#EFECE6]">
+                <p className="text-xs font-bold text-[#141311] truncate">{adminName}</p>
+                <p className="text-[11px] text-[#6B655D] truncate mt-0.5">{adminEmail}</p>
+                <span className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDF1EC] text-[#B83B1A] text-[10px] font-semibold">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>Full Platform Access</span>
+                </span>
               </div>
 
               <div className="px-2 py-1 space-y-0.5 text-xs">
                 <Link
                   href="/admin/settings"
                   onClick={() => setMenuOpen(false)}
-                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/60 transition-colors"
+                  className="flex items-center gap-2 px-3 py-2 rounded-xl text-[#4A453E] hover:text-[#141311] hover:bg-[#FAF8F5] transition-colors"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                  <Settings className="w-3.5 h-3.5 text-[#6B655D]" />
                   <span>Platform Settings</span>
                 </Link>
-
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors text-left cursor-pointer font-semibold"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-700 hover:bg-rose-50 transition-colors text-left cursor-pointer font-semibold"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>Lock &amp; Sign Out</span>
+                  <span>Sign Out</span>
                 </button>
               </div>
             </div>

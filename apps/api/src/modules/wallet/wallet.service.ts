@@ -45,23 +45,60 @@ export class WalletService {
     };
   }
 
-  async getWalletSummary(organizationId: string): Promise<WalletSummaryResponse> {
+  async getWalletSummary(organizationId: string): Promise<
+    WalletSummaryResponse & {
+      subscription?: {
+        id: string;
+        planName: string;
+        planSlug: string;
+        monthlyPriceInr: number;
+        callMinutesIncluded: number;
+        minutesUsedThisPeriod: number;
+        voiceAgentsLimit: number;
+        activeAgentsCount: number;
+        billingCycle: string;
+        status: string;
+        currentPeriodEnd: Date;
+      } | null;
+    }
+  > {
     const org = await this.prisma.organization.findUnique({
-      where: { id: organizationId }
+      where: { id: organizationId },
+      include: {
+        subscriptions: {
+          orderBy: { updatedAt: 'desc' },
+          take: 1,
+          include: { plan: true }
+        },
+        _count: { select: { voiceAgents: true } }
+      }
     });
     if (!org) {
       throw new NotFoundException(`Organization '${organizationId}' not found`);
     }
 
     const walletAccount = `ORG_WALLET:${organizationId}`;
-    const entries = await this.prisma.walletLedgerEntry.findMany({
-      where: {
-        organizationId,
-        accountCode: walletAccount
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 15
-    });
+    const activeSub = org.subscriptions?.[0] ?? null;
+
+    const [entries, periodCallsAgg] = await Promise.all([
+      this.prisma.walletLedgerEntry.findMany({
+        where: {
+          organizationId,
+          accountCode: walletAccount
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 25
+      }),
+      this.prisma.callRecord.aggregate({
+        where: {
+          organizationId,
+          createdAt: {
+            gte: activeSub?.currentPeriodStart ?? new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+          }
+        },
+        _sum: { durationSeconds: true }
+      })
+    ]);
 
     const walletBalancePaise = BigInt(org.walletBalancePaise ?? 0);
     const reservedPaise = BigInt(org.reservedPaise ?? 0);
@@ -76,7 +113,22 @@ export class WalletService {
       walletBalanceInr: paiseToInrNumber(walletBalancePaise),
       reservedInr: paiseToInrNumber(reservedPaise),
       availableInr: paiseToInrNumber(availablePaise),
-      recentEntries: entries.map((e) => this.mapLedgerEntry(e))
+      recentEntries: entries.map((e) => this.mapLedgerEntry(e)),
+      subscription: activeSub
+        ? {
+            id: activeSub.id,
+            planName: activeSub.plan.name,
+            planSlug: activeSub.plan.slug,
+            monthlyPriceInr: activeSub.plan.monthlyPriceInr,
+            callMinutesIncluded: activeSub.plan.callMinutesIncluded,
+            minutesUsedThisPeriod: Math.ceil(Number(periodCallsAgg._sum.durationSeconds ?? 0) / 60),
+            voiceAgentsLimit: activeSub.plan.voiceAgentsLimit,
+            activeAgentsCount: org._count.voiceAgents,
+            billingCycle: activeSub.billingCycle,
+            status: activeSub.status,
+            currentPeriodEnd: activeSub.currentPeriodEnd
+          }
+        : null
     };
   }
 

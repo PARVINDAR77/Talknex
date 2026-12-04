@@ -14,7 +14,7 @@ import {
   Webhook
 } from 'lucide-react';
 import type { WebhookEndpointModel } from '@talknex/shared';
-import { portalApi } from '../../../services/portal';
+import { portalApi, type PortalWebhookDelivery } from '../../../services/portal';
 
 export default function PortalIntegrationsPage() {
   const [loading, setLoading] = useState(true);
@@ -37,6 +37,8 @@ export default function PortalIntegrationsPage() {
 
   // Webhooks
   const [webhooks, setWebhooks] = useState<WebhookEndpointModel[]>([]);
+  const [deliveries, setDeliveries] = useState<PortalWebhookDelivery[]>([]);
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   const [hookName, setHookName] = useState('');
   const [hookUrl, setHookUrl] = useState('');
   const [hookSecret, setHookSecret] = useState('');
@@ -52,9 +54,10 @@ export default function PortalIntegrationsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [wa, hooks] = await Promise.all([
+      const [wa, hooks, deliveryRes] = await Promise.all([
         portalApi.getWhatsAppConfig().catch(() => null),
-        portalApi.listWebhookEndpoints().catch(() => [])
+        portalApi.listWebhookEndpoints().catch(() => []),
+        portalApi.listWebhookDeliveries().catch(() => ({ items: [], total: 0 }))
       ]);
       if (wa) {
         setWabaId(wa.wabaId || '');
@@ -65,6 +68,7 @@ export default function PortalIntegrationsPage() {
         setCallingEnabled(Boolean(wa.callingEnabled));
       }
       setWebhooks(Array.isArray(hooks) ? hooks : []);
+      setDeliveries(Array.isArray(deliveryRes?.items) ? deliveryRes.items : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load integrations.');
     } finally {
@@ -135,6 +139,19 @@ export default function PortalIntegrationsPage() {
       setDeletingHook(null);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Unable to remove webhook.');
+    }
+  };
+
+  const handleRetryDelivery = async (deliveryId: string) => {
+    setRetryingId(deliveryId);
+    try {
+      const updated = await portalApi.retryWebhookDelivery(deliveryId);
+      setDeliveries((prev) => prev.map((d) => (d.id === deliveryId ? updated : d)));
+      showToast('Webhook delivery queued for immediate retry.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not retry webhook delivery.');
+    } finally {
+      setRetryingId(null);
     }
   };
 
@@ -441,6 +458,66 @@ export default function PortalIntegrationsPage() {
             ))}
           </div>
         )}
+
+        {/* Recent Webhook Deliveries & 1-Click Retry */}
+        <div className="pt-4 border-t border-[#E6E0D6] space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="font-bold text-[#141311]">Recent Event Deliveries ({deliveries.length})</h4>
+            <button
+              type="button"
+              onClick={loadData}
+              className="text-[11px] font-semibold text-[#D94E28] hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Refresh
+            </button>
+          </div>
+          {deliveries.length === 0 ? (
+            <p className="text-[11px] text-[#78716C]">
+              No outbound webhook deliveries recorded yet. Events fire automatically when calls finish or leads qualify.
+            </p>
+          ) : (
+            <div className="divide-y divide-[#E6E0D6] rounded-xl border border-[#E6E0D6] overflow-hidden">
+              {deliveries.slice(0, 10).map((d) => (
+                <div key={d.id} className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#FAF8F5]">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-[#141311]">{d.eventType}</span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          d.status === 'DELIVERED'
+                            ? 'bg-[#ECFDF3] text-[#166534] border-[#BBF7D0]'
+                            : d.status === 'DLQ'
+                            ? 'bg-red-50 text-[#B91C1C] border-red-200'
+                            : 'bg-amber-50 text-[#B45309] border-amber-200'
+                        }`}
+                      >
+                        {d.status}
+                      </span>
+                      {d.lastHttpStatus && (
+                        <span className="text-[10px] font-mono text-[#78716C]">HTTP {d.lastHttpStatus}</span>
+                      )}
+                    </div>
+                    {d.lastError && (
+                      <p className="text-[11px] text-[#B91C1C] mt-0.5 truncate">{d.lastError}</p>
+                    )}
+                  </div>
+                  {(d.status === 'DLQ' || d.status === 'RETRYING') && (
+                    <button
+                      type="button"
+                      disabled={retryingId === d.id}
+                      onClick={() => handleRetryDelivery(d.id)}
+                      className="px-3 py-1.5 rounded-lg bg-[#141311] text-[#FAF8F5] text-[11px] font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${retryingId === d.id ? 'animate-spin' : ''}`} />
+                      <span>{retryingId === d.id ? 'Retrying...' : 'Retry Now'}</span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {deletingHook && (

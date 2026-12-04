@@ -1,503 +1,787 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Building2,
-  Search,
-  Filter,
   Plus,
-  MoreVertical,
-  CheckCircle,
-  AlertTriangle,
-  Ban,
+  Search,
+  RefreshCw,
+  Eye,
+  EyeOff,
   Wallet,
-  Phone,
-  Mail,
-  UserCheck,
-  ArrowUpRight,
-  Sparkles,
-  Download
+  Ban,
+  CheckCircle2,
+  Trash2,
+  Users,
+  Bot,
+  PhoneCall,
+  Megaphone
 } from 'lucide-react';
-import type { OrganizationModel } from '@talknex/shared';
-import { apiFetch } from '../../../services/client';
+import { AdminLayout } from '../../../components/admin/AdminLayout';
+import {
+  AdminAlert,
+  AdminDrawer,
+  AdminEmptyState,
+  AdminModal,
+  AdminPaginationBar,
+  AdminTableSkeleton,
+  StatusBadge,
+  formatDateTime,
+  formatInr,
+  formatShortDate
+} from '../../../components/admin/AdminPrimitives';
+import {
+  adminApi,
+  AdminOrganizationDetail,
+  AdminOrganizationItem,
+  AdminPlanItem
+} from '../../../services/admin';
 
-export default function OrganizationsAdminPage() {
-  const [organizations, setOrganizations] = useState<any[]>([
-    {
-      id: 'org_1',
-      name: 'RealVista Properties Ltd',
-      businessEmail: 'ops@realvista.com',
-      industry: 'Real Estate',
-      planName: 'Growth Tier',
-      walletBalanceInr: 14200,
-      usersCount: 6,
-      calls30d: 14200,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'org_2',
-      name: 'Medicare Health Super-Specialty',
-      businessEmail: 'admin@medicare.in',
-      industry: 'Healthcare',
-      planName: 'Business Tier',
-      walletBalanceInr: 48000,
-      usersCount: 14,
-      calls30d: 38900,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'org_3',
-      name: 'EduSmart EdTech Academy',
-      businessEmail: 'hello@edusmart.org',
-      industry: 'Education',
-      planName: 'Starter Tier',
-      walletBalanceInr: 3500,
-      usersCount: 3,
-      calls30d: 4120,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'org_4',
-      name: 'AutoDrive Motors India',
-      businessEmail: 'contact@autodrive.com',
-      industry: 'Automotive',
-      planName: 'Growth Tier',
-      walletBalanceInr: 9800,
-      usersCount: 5,
-      calls30d: 11450,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'org_5',
-      name: 'ShopKart E-Commerce Retail',
-      businessEmail: 'tech@shopkart.in',
-      industry: 'E-commerce',
-      planName: 'Business Tier',
-      walletBalanceInr: 24500,
-      usersCount: 18,
-      calls30d: 48900,
-      status: 'ACTIVE'
-    },
-    {
-      id: 'org_6',
-      name: 'Aarav Conglomerate Industries',
-      businessEmail: 'corporate@aarav.co',
-      industry: 'Manufacturing',
-      planName: 'Enterprise SLA',
-      walletBalanceInr: 125000,
-      usersCount: 42,
-      calls30d: 84200,
-      status: 'ACTIVE'
-    }
-  ]);
+function OrganizationsContent() {
+  const searchParams = useSearchParams();
+  const [orgs, setOrgs] = useState<AdminOrganizationItem[]>([]);
+  const [plans, setPlans] = useState<AdminPlanItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(searchParams.get('search') || '');
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [industryFilter, setIndustryFilter] = useState('ALL');
   const [page, setPage] = useState(1);
-  const [selectedOrg, setSelectedOrg] = useState<any | null>(null);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
 
-  const [newOrgForm, setNewOrgForm] = useState({
+  // Create modal
+  const [createOpen, setCreateOpen] = useState(searchParams.get('create') === '1');
+  const [savingCreate, setSavingCreate] = useState(false);
+  const [showOwnerPwd, setShowOwnerPwd] = useState(false);
+  const [form, setForm] = useState({
     name: '',
     businessEmail: '',
     phone: '',
     industry: 'Real Estate',
-    planId: 'growth',
-    walletBalanceInr: 10000
+    planId: '',
+    walletBalanceInr: '5000',
+    ownerName: '',
+    ownerEmail: '',
+    ownerPassword: ''
   });
 
-  async function loadOrganizations() {
+  // 360° Detail Drawer
+  const [selectedOrg, setSelectedOrg] = useState<AdminOrganizationDetail | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // Quick wallet adjust inside drawer
+  const [adjustAmount, setAdjustAmount] = useState('1000');
+  const [adjustDirection, setAdjustDirection] = useState<'CREDIT' | 'DEBIT'>('CREDIT');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [adjusting, setAdjusting] = useState(false);
+
+  // Delete confirmation
+  const [deleteTarget, setDeleteTarget] = useState<AdminOrganizationItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const data = await apiFetch<{ items?: any[] }>(
-        `/admin/organizations?search=${encodeURIComponent(search)}&status=${encodeURIComponent(statusFilter)}&industry=${encodeURIComponent(industryFilter)}&page=${page}`
-      );
-      if (data?.items && data.items.length > 0) {
-        setOrganizations(data.items);
-      }
-    } catch {
-      // Keep fallback snapshot when backend has no matching rows
+      const [orgRes, plansRes] = await Promise.all([
+        adminApi.listOrganizations({ search: search.trim() || undefined, status: statusFilter, page, limit: 12 }),
+        adminApi.listPlans()
+      ]);
+      setOrgs(orgRes.data || []);
+      setPagination({
+        total: orgRes.pagination?.total ?? 0,
+        totalPages: orgRes.pagination?.totalPages ?? 1
+      });
+      setPlans(plansRes || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load organizations.');
+    } finally {
+      setLoading(false);
     }
-  }
+  }, [search, statusFilter, page]);
 
   useEffect(() => {
-    loadOrganizations();
-  }, [search, statusFilter, industryFilter, page]);
+    loadData();
+  }, [loadData]);
 
-  function handleToggleStatus(org: any) {
-    const newStatus = org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
-    setOrganizations((prev) =>
-      prev.map((o) => (o.id === org.id ? { ...o, status: newStatus } : o))
-    );
-    setToast(`${org.name} status updated to ${newStatus}`);
-    setTimeout(() => setToast(null), 3000);
-  }
+  const openOrgDetail = useCallback(async (id: string) => {
+    setDrawerOpen(true);
+    setLoadingDetail(true);
+    setSelectedOrg(null);
+    try {
+      const detail = await adminApi.getOrganization(id);
+      setSelectedOrg(detail);
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Could not load workspace details.' });
+      setDrawerOpen(false);
+    } finally {
+      setLoadingDetail(false);
+    }
+  }, []);
 
-  function handleCreateOrg(e: React.FormEvent) {
+  useEffect(() => {
+    const openId = searchParams.get('open');
+    if (openId) {
+      openOrgDetail(openId);
+    }
+  }, [searchParams, openOrgDetail]);
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newOrg = {
-      id: `org_${Date.now()}`,
-      name: newOrgForm.name,
-      businessEmail: newOrgForm.businessEmail,
-      industry: newOrgForm.industry,
-      planName: `${newOrgForm.planId.charAt(0).toUpperCase() + newOrgForm.planId.slice(1)} Tier`,
-      walletBalanceInr: newOrgForm.walletBalanceInr,
-      usersCount: 1,
-      calls30d: 0,
-      status: 'ACTIVE'
-    };
-    setOrganizations([newOrg, ...organizations]);
-    setShowAddModal(false);
-    setToast(`Organization ${newOrg.name} registered successfully.`);
-    setTimeout(() => setToast(null), 4000);
-  }
+    setSavingCreate(true);
+    setNotice(null);
+    try {
+      await adminApi.createOrganization({
+        name: form.name.trim(),
+        businessEmail: form.businessEmail.trim(),
+        phone: form.phone.trim() || undefined,
+        industry: form.industry.trim(),
+        planId: form.planId || undefined,
+        walletBalanceInr: Number(form.walletBalanceInr || 0),
+        ownerName: form.ownerName.trim() || undefined,
+        ownerEmail: form.ownerEmail.trim() || undefined,
+        ownerPassword: form.ownerPassword || undefined
+      });
+      setCreateOpen(false);
+      setForm({
+        name: '',
+        businessEmail: '',
+        phone: '',
+        industry: 'Real Estate',
+        planId: '',
+        walletBalanceInr: '5000',
+        ownerName: '',
+        ownerEmail: '',
+        ownerPassword: ''
+      });
+      setNotice({ type: 'success', text: 'Customer workspace provisioned and ready.' });
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Failed to create workspace.' });
+    } finally {
+      setSavingCreate(false);
+    }
+  };
 
-  const filteredOrgs = useMemo(() => {
-    return organizations.filter((org) => {
-      const matchSearch =
-        org.name.toLowerCase().includes(search.toLowerCase()) ||
-        org.businessEmail.toLowerCase().includes(search.toLowerCase()) ||
-        org.industry.toLowerCase().includes(search.toLowerCase());
-      const matchStatus = statusFilter === 'ALL' || org.status === statusFilter;
-      const matchIndustry = industryFilter === 'ALL' || org.industry === industryFilter;
-      return matchSearch && matchStatus && matchIndustry;
-    });
-  }, [organizations, search, statusFilter, industryFilter]);
+  const handleToggleStatus = async (org: AdminOrganizationItem) => {
+    const nextStatus = org.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    try {
+      await adminApi.updateOrganizationStatus(org.id, nextStatus);
+      setNotice({
+        type: 'success',
+        text: `${org.name} is now ${nextStatus === 'ACTIVE' ? 'Active' : 'Suspended'}.`
+      });
+      await loadData();
+      if (selectedOrg?.id === org.id) {
+        await openOrgDetail(org.id);
+      }
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Status update failed.' });
+    }
+  };
+
+  const handleWalletAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrg) return;
+    const inr = Number(adjustAmount);
+    if (!Number.isFinite(inr) || inr <= 0) {
+      setNotice({ type: 'error', text: 'Enter a positive INR amount.' });
+      return;
+    }
+    setAdjusting(true);
+    try {
+      const paise = Math.round(inr * 100);
+      const signedPaise = adjustDirection === 'DEBIT' ? `-${paise}` : `${paise}`;
+      await adminApi.adjustOrganizationWallet({
+        organizationId: selectedOrg.id,
+        deltaPaise: signedPaise,
+        entryType: adjustDirection === 'CREDIT' ? 'TOPUP_CREDIT' : 'MANUAL_ADJUSTMENT',
+        idempotencyKey: `admin-org-${selectedOrg.id.slice(0, 8)}-${Date.now()}`,
+        description:
+          adjustReason.trim() ||
+          `${adjustDirection === 'CREDIT' ? 'Admin wallet credit' : 'Admin wallet deduction'} (${formatInr(inr)})`
+      });
+      setAdjustReason('');
+      setNotice({
+        type: 'success',
+        text: `Wallet ${adjustDirection === 'CREDIT' ? 'credited' : 'debited'} by ${formatInr(inr)} for ${selectedOrg.name}.`
+      });
+      await Promise.all([loadData(), openOrgDetail(selectedOrg.id)]);
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Wallet adjustment failed.' });
+    } finally {
+      setAdjusting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await adminApi.deleteOrganization(deleteTarget.id);
+      setNotice({ type: 'success', text: `Deleted workspace ${deleteTarget.name}.` });
+      setDeleteTarget(null);
+      if (selectedOrg?.id === deleteTarget.id) setDrawerOpen(false);
+      await loadData();
+    } catch (err) {
+      setNotice({ type: 'error', text: err instanceof Error ? err.message : 'Delete failed.' });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12">
-      {/* Toast */}
-      {toast && (
-        <div className="bg-[#00f59b] text-[#060b18] font-bold text-xs p-3.5 rounded-xl flex items-center gap-2 shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
-          <CheckCircle className="w-4 h-4 shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+    <AdminLayout
+      title="Organizations"
+      subtitle="Provision customer workspaces, inspect usage, adjust wallets, and control workspace access."
+    >
+      <div className="space-y-5 pb-8">
+        {/* Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 flex-1">
+            <div className="relative flex-1 min-w-[220px] max-w-sm">
+              <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search workspace name, email, or industry..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] placeholder:text-[#78716C] focus:outline-none focus:border-[#D94E28]"
+              />
+            </div>
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-extrabold text-white tracking-tight">Organization Management</h2>
-            <span className="text-[10px] font-bold text-[#00f59b] bg-[#00f59b]/10 border border-[#00f59b]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-              <Building2 className="w-3 h-3" />
-              {organizations.length} Enterprise Tenants
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage customer workspaces, subscription tiers, calling allowances, and tenant accounts.
-          </p>
-        </div>
-
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2.5 rounded-xl transition-all shadow-[0_0_15px_rgba(0,245,155,0.25)] flex items-center gap-2 self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4 stroke-[2.5]" />
-          <span>Add Organization</span>
-        </button>
-      </div>
-
-      {/* 4 Tenant KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Total Active Tenants</span>
-          <p className="text-2xl font-extrabold text-white mt-1">248 Accounts</p>
-          <p className="text-xs text-[#00f59b] font-semibold mt-2 flex items-center gap-1">
-            <ArrowUpRight className="w-3.5 h-3.5" /> +12.4% MoM Growth
-          </p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Total Prepaid Wallets</span>
-          <p className="text-2xl font-extrabold text-white mt-1">₹4,25,000</p>
-          <p className="text-xs text-blue-400 font-semibold mt-2">Zero overdraft liability</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Total Provisioned Users</span>
-          <p className="text-2xl font-extrabold text-white mt-1">3,420 Users</p>
-          <p className="text-xs text-purple-400 font-semibold mt-2">Across 6 verticals</p>
-        </div>
-
-        <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800/80 shadow-xl backdrop-blur-xl">
-          <span className="text-xs font-semibold text-slate-400">Monthly Call Volume</span>
-          <p className="text-2xl font-extrabold text-white mt-1">1,24,560 Calls</p>
-          <p className="text-xs text-emerald-400 font-semibold mt-2">99.8% Connection rate</p>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-3 bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800/80 backdrop-blur-xl">
-        <div className="relative w-full md:w-80">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search organizations, emails, domains..."
-            className="w-full bg-[#060b18] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
-          />
-        </div>
-
-        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0 no-scrollbar max-w-full">
-          {/* Status Filter */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-[#060b18] border border-slate-800 text-slate-300 text-xs rounded-xl px-3 py-1.5 focus:border-[#00f59b] focus:outline-none"
-          >
-            <option value="ALL">All Statuses</option>
-            <option value="ACTIVE">Active</option>
-            <option value="SUSPENDED">Suspended</option>
-          </select>
-
-          {/* Industry Filter */}
-          <select
-            value={industryFilter}
-            onChange={(e) => setIndustryFilter(e.target.value)}
-            className="bg-[#060b18] border border-slate-800 text-slate-300 text-xs rounded-xl px-3 py-1.5 focus:border-[#00f59b] focus:outline-none"
-          >
-            <option value="ALL">All Industries</option>
-            <option value="Real Estate">Real Estate</option>
-            <option value="Healthcare">Healthcare</option>
-            <option value="Education">Education</option>
-            <option value="Automotive">Automotive</option>
-            <option value="E-commerce">E-commerce</option>
-            <option value="Manufacturing">Manufacturing</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Organizations Table */}
-      <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800/80 shadow-xl overflow-hidden backdrop-blur-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400 font-semibold">
-                <th className="py-3.5 px-4">Organization & Email</th>
-                <th className="py-3.5 px-4">Industry</th>
-                <th className="py-3.5 px-4">Plan Tier</th>
-                <th className="py-3.5 px-4">Wallet Balance</th>
-                <th className="py-3.5 px-4">Users</th>
-                <th className="py-3.5 px-4">30d Calls</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {filteredOrgs.map((org) => (
-                <tr key={org.id} className="hover:bg-slate-800/40 transition-colors">
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-800 text-slate-300 flex items-center justify-center shrink-0 font-bold">
-                        {org.name.charAt(0)}
-                      </div>
-                      <div>
-                        <p className="font-bold text-white leading-tight">{org.name}</p>
-                        <p className="text-[11px] text-slate-400 leading-none mt-0.5">{org.businessEmail}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 font-medium">{org.industry}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="text-[11px] font-semibold text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 rounded-full capitalize">
-                      {org.planName || org.planId}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 font-extrabold text-white font-mono">
-                    ₹{(org.walletBalanceInr || 0).toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3.5 px-4 font-mono text-slate-400">{org.usersCount || 1} Users</td>
-                  <td className="py-3.5 px-4 font-mono text-slate-300 font-semibold">
-                    {(org.calls30d || 0).toLocaleString('en-IN')}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                        org.status === 'ACTIVE'
-                          ? 'bg-[#00f59b]/10 text-[#00f59b] border-[#00f59b]/30'
-                          : 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                      }`}
-                    >
-                      {org.status}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
-                      <button
-                        onClick={() => setSelectedOrg(org)}
-                        className="bg-[#060b18] hover:bg-[#00f59b] hover:text-[#060b18] border border-slate-700 hover:border-[#00f59b] text-slate-300 font-semibold px-2.5 py-1 rounded-lg transition-all text-xs"
-                      >
-                        Details
-                      </button>
-                      <button
-                        onClick={() => handleToggleStatus(org)}
-                        className={`text-xs font-semibold px-2.5 py-1 rounded-lg transition-all border ${
-                          org.status === 'ACTIVE'
-                            ? 'bg-rose-500/10 border-rose-500/20 text-rose-400 hover:bg-rose-500/20'
-                            : 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/20'
-                        }`}
-                      >
-                        {org.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
+            <div className="inline-flex rounded-xl bg-white border border-[#E6E2DA] p-1 text-xs">
+              {['ALL', 'ACTIVE', 'SUSPENDED', 'PENDING'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter(st);
+                    setPage(1);
+                  }}
+                  className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
+                    statusFilter === st ? 'bg-[#141311] text-white' : 'text-[#57534E] hover:text-[#141311]'
+                  }`}
+                >
+                  {st === 'ALL' ? 'All' : st.charAt(0) + st.slice(1).toLowerCase()}
+                </button>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Details Modal */}
-      {selectedOrg && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#0a1329] border border-slate-800 rounded-2xl max-w-lg w-full p-4 sm:p-6 space-y-4 shadow-2xl animate-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center font-bold">
-                  {selectedOrg.name.charAt(0)}
-                </div>
-                <div>
-                  <h3 className="text-base font-extrabold text-white">{selectedOrg.name}</h3>
-                  <p className="text-xs text-slate-400">{selectedOrg.businessEmail}</p>
-                </div>
-              </div>
-              <button onClick={() => setSelectedOrg(null)} className="text-slate-400 hover:text-white text-base font-bold">
-                ✕
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-              <div className="bg-[#060b18] p-3 rounded-xl border border-slate-800">
-                <p className="text-slate-400 font-medium">Industry Vertical</p>
-                <p className="text-white font-bold text-sm mt-0.5">{selectedOrg.industry}</p>
-              </div>
-              <div className="bg-[#060b18] p-3 rounded-xl border border-slate-800">
-                <p className="text-slate-400 font-medium">Subscription Tier</p>
-                <p className="text-white font-bold text-sm mt-0.5 capitalize">{selectedOrg.planName || selectedOrg.planId}</p>
-              </div>
-              <div className="bg-[#060b18] p-3 rounded-xl border border-slate-800">
-                <p className="text-slate-400 font-medium">Prepaid Calling Wallet</p>
-                <p className="text-[#00f59b] font-bold text-sm mt-0.5">₹{(selectedOrg.walletBalanceInr || 0).toLocaleString('en-IN')}</p>
-              </div>
-              <div className="bg-[#060b18] p-3 rounded-xl border border-slate-800">
-                <p className="text-slate-400 font-medium">Tenant Status</p>
-                <p className="text-white font-bold text-sm mt-0.5">{selectedOrg.status}</p>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={() => setSelectedOrg(null)}
-                className="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-4 py-2 rounded-xl transition-all"
-              >
-                Close
-              </button>
             </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadData}
+              className="p-2 rounded-xl bg-white border border-[#E6E2DA] hover:bg-[#FAF8F5] text-[#141311] cursor-pointer"
+              aria-label="Refresh organizations"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold shadow-xs cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              New Organization
+            </button>
+          </div>
         </div>
-      )}
 
-      {/* Add Org Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleCreateOrg} className="bg-[#0a1329] border border-slate-800 rounded-2xl max-w-md w-full p-4 sm:p-6 shadow-2xl space-y-4 animate-in zoom-in-95 max-h-[90vh] overflow-y-auto no-scrollbar">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h3 className="text-base font-extrabold text-white">Register Customer Enterprise</h3>
-              <button type="button" onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-white text-base font-bold">
-                ✕
-              </button>
-            </div>
+        {notice && (
+          <AdminAlert type={notice.type} message={notice.text} onDismiss={() => setNotice(null)} />
+        )}
+        {error && <AdminAlert type="error" message={error} onRetry={loadData} />}
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Company / Organization Name</label>
-                <input
-                  required
-                  type="text"
-                  value={newOrgForm.name}
-                  onChange={(e) => setNewOrgForm({ ...newOrgForm, name: e.target.value })}
-                  placeholder="e.g. Apex Health Logistics"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Official Business Email</label>
-                <input
-                  required
-                  type="email"
-                  value={newOrgForm.businessEmail}
-                  onChange={(e) => setNewOrgForm({ ...newOrgForm, businessEmail: e.target.value })}
-                  placeholder="contact@company.com"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Industry</label>
-                  <select
-                    value={newOrgForm.industry}
-                    onChange={(e) => setNewOrgForm({ ...newOrgForm, industry: e.target.value })}
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                  >
-                    <option value="Real Estate">Real Estate</option>
-                    <option value="Healthcare">Healthcare</option>
-                    <option value="Education">Education</option>
-                    <option value="Automotive">Automotive</option>
-                    <option value="E-commerce">E-commerce</option>
-                    <option value="Manufacturing">Manufacturing</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="text-slate-300 font-semibold block mb-1">Plan Tier</label>
-                  <select
-                    value={newOrgForm.planId}
-                    onChange={(e) => setNewOrgForm({ ...newOrgForm, planId: e.target.value })}
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                  >
-                    <option value="starter">Starter (₹2,999)</option>
-                    <option value="growth">Growth (₹7,999)</option>
-                    <option value="business">Business (₹19,999)</option>
-                    <option value="scale">Scale (₹49,999)</option>
-                    <option value="enterprise">Enterprise (Custom)</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="text-slate-300 font-semibold block mb-1">Initial Calling Wallet (₹)</label>
-                <input
-                  type="number"
-                  value={newOrgForm.walletBalanceInr}
-                  onChange={(e) => setNewOrgForm({ ...newOrgForm, walletBalanceInr: Number(e.target.value) })}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end gap-2 border-t border-slate-800">
+        {/* Table */}
+        {loading ? (
+          <AdminTableSkeleton rows={5} cols={6} />
+        ) : orgs.length === 0 ? (
+          <AdminEmptyState
+            title="No customer organizations found"
+            description="Provision a workspace with an owner login, subscription plan, and starting wallet balance."
+            action={
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
               >
-                Cancel
+                <Plus className="w-4 h-4" />
+                Create First Organization
               </button>
-              <button
-                type="submit"
-                className="bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-bold text-xs px-4 py-2 rounded-xl transition-all shadow-[0_0_12px_rgba(0,245,155,0.3)]"
-              >
-                Create Account
-              </button>
+            }
+          />
+        ) : (
+          <div className="bg-white rounded-2xl border border-[#E6E2DA] overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="bg-[#FAF8F5] text-[#57534E] border-b border-[#EFECE6]">
+                    <th className="py-3.5 px-5 font-semibold">Organization</th>
+                    <th className="py-3.5 px-4 font-semibold">Plan</th>
+                    <th className="py-3.5 px-4 font-semibold text-right">Wallet Balance</th>
+                    <th className="py-3.5 px-4 font-semibold text-right">Usage</th>
+                    <th className="py-3.5 px-4 font-semibold">Status</th>
+                    <th className="py-3.5 px-5 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFECE6]">
+                  {orgs.map((org) => (
+                    <tr key={org.id} className="hover:bg-[#FAF8F5] transition-colors">
+                      <td className="py-3.5 px-5">
+                        <button
+                          type="button"
+                          onClick={() => openOrgDetail(org.id)}
+                          className="text-left group cursor-pointer"
+                        >
+                          <p className="font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors">
+                            {org.name}
+                          </p>
+                          <p className="text-[11px] text-[#6B655D]">
+                            {org.businessEmail} · {org.industry}
+                          </p>
+                        </button>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <span className="px-2.5 py-1 rounded-lg bg-[#FAF8F5] border border-[#E6E2DA] font-semibold text-[#141311]">
+                          {org.planName || 'Unassigned'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-bold text-[#141311] tabular-nums">
+                        {formatInr(org.walletBalanceInr)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right text-[#57534E] tabular-nums">
+                        {org.agentsCount ?? 0} agents · {org.callsCount ?? 0} calls
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <StatusBadge status={org.status} />
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openOrgDetail(org.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#EFECE6] border border-[#E6E2DA] text-[#141311] font-semibold cursor-pointer"
+                          >
+                            Inspect
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(org)}
+                            title={org.status === 'ACTIVE' ? 'Suspend workspace' : 'Activate workspace'}
+                            className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-[#FAF8F5] text-[#57534E] hover:text-[#141311] cursor-pointer"
+                          >
+                            {org.status === 'ACTIVE' ? (
+                              <Ban className="w-3.5 h-3.5 text-amber-600" />
+                            ) : (
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(org)}
+                            title="Delete workspace"
+                            className="p-1.5 rounded-lg border border-[#E6E2DA] hover:bg-rose-50 text-[#57534E] hover:text-rose-700 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </form>
+
+            <AdminPaginationBar
+              page={page}
+              totalPages={pagination.totalPages}
+              total={pagination.total}
+              onPageChange={setPage}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Create Organization Modal */}
+      <AdminModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Provision Customer Workspace"
+        subtitle="Create a new tenant organization with optional initial owner login, plan, and starting credits."
+        maxWidth="max-w-xl"
+      >
+        <form onSubmit={handleCreate} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Organization Name *</label>
+              <input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="e.g. Horizon Realty Pvt Ltd"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Business Email *</label>
+              <input
+                required
+                type="email"
+                value={form.businessEmail}
+                onChange={(e) => setForm({ ...form, businessEmail: e.target.value })}
+                placeholder="contact@company.in"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Industry *</label>
+              <input
+                required
+                value={form.industry}
+                onChange={(e) => setForm({ ...form, industry: e.target.value })}
+                placeholder="Real Estate, Healthcare, D2C..."
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Phone</label>
+              <input
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                placeholder="+91 98200 11223"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Subscription Plan</label>
+              <select
+                value={form.planId}
+                onChange={(e) => setForm({ ...form, planId: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              >
+                <option value="">Default (Growth)</option>
+                {plans.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.monthlyPriceInr > 0 ? `${formatInr(p.monthlyPriceInr)}/mo` : 'Custom'})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-[#141311] mb-1">Starting Wallet Credit (₹)</label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={form.walletBalanceInr}
+                onChange={(e) => setForm({ ...form, walletBalanceInr: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#EFECE6]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B655D] mb-2.5">
+              Optional: Create Workspace Owner Login Immediately
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input
+                value={form.ownerName}
+                onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
+                placeholder="Owner Full Name"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+              <input
+                type="email"
+                value={form.ownerEmail}
+                onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
+                placeholder="owner@company.in"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+              />
+              <div className="relative">
+                <input
+                  type={showOwnerPwd ? 'text' : 'password'}
+                  value={form.ownerPassword}
+                  onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })}
+                  placeholder="Initial password"
+                  className="w-full pl-3 pr-9 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowOwnerPwd((p) => !p)}
+                  aria-label={showOwnerPwd ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#6B655D] cursor-pointer"
+                >
+                  {showOwnerPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-[#EFECE6]">
+            <button
+              type="button"
+              onClick={() => setCreateOpen(false)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white text-[#141311] font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingCreate}
+              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {savingCreate ? 'Provisioning...' : 'Create Workspace'}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* 360° Organization Detail Slide-Over Drawer */}
+      <AdminDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={selectedOrg?.name || 'Loading workspace...'}
+        subtitle={selectedOrg ? `${selectedOrg.businessEmail} · ${selectedOrg.industry}` : ''}
+      >
+        {loadingDetail || !selectedOrg ? (
+          <div className="py-12 text-center text-xs text-[#6B655D]">Loading live workspace data...</div>
+        ) : (
+          <div className="space-y-6 text-xs">
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFECE6]">
+                <p className="text-[10px] font-semibold uppercase text-[#6B655D]">Wallet</p>
+                <p className="text-base font-bold text-[#141311] mt-1 tabular-nums">
+                  {formatInr(selectedOrg.walletBalanceInr)}
+                </p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFECE6]">
+                <p className="text-[10px] font-semibold uppercase text-[#6B655D]">Status</p>
+                <div className="mt-1.5">
+                  <StatusBadge status={selectedOrg.status} />
+                </div>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFECE6]">
+                <p className="text-[10px] font-semibold uppercase text-[#6B655D]">Voice Agents</p>
+                <p className="text-base font-bold text-[#141311] mt-1">{selectedOrg.voiceAgents.length}</p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#EFECE6]">
+                <p className="text-[10px] font-semibold uppercase text-[#6B655D]">Total Calls</p>
+                <p className="text-base font-bold text-[#141311] mt-1">{selectedOrg.callsCount ?? 0}</p>
+              </div>
+            </div>
+
+            {/* Inline Audited Wallet Credit/Debit */}
+            <form
+              onSubmit={handleWalletAdjust}
+              className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E2DA] space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 font-bold text-[#141311]">
+                  <Wallet className="w-4 h-4 text-[#D94E28]" />
+                  <span>Direct Wallet Credit / Debit</span>
+                </div>
+                <span className="text-[11px] text-[#6B655D]">Updates Customer Portal immediately</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <select
+                  value={adjustDirection}
+                  onChange={(e) => setAdjustDirection(e.target.value as 'CREDIT' | 'DEBIT')}
+                  className="px-3 py-2 rounded-xl bg-white border border-[#E6E2DA] font-semibold text-[#141311]"
+                >
+                  <option value="CREDIT">+ Credit Funds</option>
+                  <option value="DEBIT">- Debit Funds</option>
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  value={adjustAmount}
+                  onChange={(e) => setAdjustAmount(e.target.value)}
+                  placeholder="Amount in ₹"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-[#141311]"
+                />
+                <input
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
+                  placeholder="Audit note / reason"
+                  className="px-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-[#141311]"
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => handleToggleStatus(selectedOrg)}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#EFECE6] text-[#141311] font-semibold cursor-pointer"
+                >
+                  {selectedOrg.status === 'ACTIVE' ? 'Suspend Workspace' : 'Reactivate Workspace'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={adjusting}
+                  className="px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                >
+                  {adjusting ? 'Posting...' : 'Apply Wallet Adjustment'}
+                </button>
+              </div>
+            </form>
+
+            {/* Members */}
+            <div>
+              <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-[#D94E28]" />
+                Workspace Team ({selectedOrg.members.length})
+              </h4>
+              <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
+                {selectedOrg.members.length === 0 ? (
+                  <p className="p-3 text-[#6B655D]">No team members assigned.</p>
+                ) : (
+                  selectedOrg.members.map((m) => (
+                    <div key={m.id} className="p-3 flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-[#141311]">{m.user.name}</p>
+                        <p className="text-[11px] text-[#6B655D]">{m.user.email}</p>
+                      </div>
+                      <StatusBadge status={m.role} />
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            {/* Agents & Campaigns */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
+                  <Bot className="w-3.5 h-3.5 text-[#D94E28]" />
+                  Voice Agents ({selectedOrg.voiceAgents.length})
+                </h4>
+                <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
+                  {selectedOrg.voiceAgents.length === 0 ? (
+                    <p className="p-3 text-[#6B655D]">None configured</p>
+                  ) : (
+                    selectedOrg.voiceAgents.map((a) => (
+                      <div key={a.id} className="p-3">
+                        <p className="font-semibold text-[#141311]">{a.name}</p>
+                        <p className="text-[11px] text-[#6B655D]">
+                          {a.languagePrimary} · {a.sttProvider} / {a.llmProvider} / {a.ttsProvider}
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
+                  <Megaphone className="w-3.5 h-3.5 text-[#D94E28]" />
+                  Campaigns ({selectedOrg.campaigns.length})
+                </h4>
+                <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
+                  {selectedOrg.campaigns.length === 0 ? (
+                    <p className="p-3 text-[#6B655D]">None created</p>
+                  ) : (
+                    selectedOrg.campaigns.map((c) => (
+                      <div key={c.id} className="p-3 flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-semibold text-[#141311] truncate">{c.name}</p>
+                          <p className="text-[11px] text-[#6B655D]">
+                            {c.completedLeads}/{c.totalLeads} leads · {c.channel}
+                          </p>
+                        </div>
+                        <StatusBadge status={c.status} />
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Recent Wallet Ledger */}
+            <div>
+              <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
+                <PhoneCall className="w-3.5 h-3.5 text-[#D94E28]" />
+                Recent Wallet Ledger Entries ({selectedOrg.recentLedger.length})
+              </h4>
+              <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
+                {selectedOrg.recentLedger.length === 0 ? (
+                  <p className="p-3 text-[#6B655D]">No ledger entries recorded yet.</p>
+                ) : (
+                  selectedOrg.recentLedger.map((e) => (
+                    <div key={e.id} className="p-3 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#141311] truncate">{e.description}</p>
+                        <p className="text-[11px] text-[#6B655D]">{formatDateTime(e.createdAt)}</p>
+                      </div>
+                      <div className="text-right shrink-0 tabular-nums">
+                        <p className={`font-bold ${e.deltaInr >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                          {e.deltaInr >= 0 ? '+' : ''}
+                          {formatInr(e.deltaInr)}
+                        </p>
+                        <p className="text-[10px] text-[#6B655D]">Bal: {formatInr(e.balanceAfterInr)}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <p className="text-[11px] text-[#7A736A]">
+              Created on {formatShortDate(selectedOrg.createdAt)} · Workspace slug: {selectedOrg.slug}
+            </p>
+          </div>
+        )}
+      </AdminDrawer>
+
+      {/* Delete Confirm Modal */}
+      <AdminModal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Organization Workspace"
+        subtitle="This permanently removes the workspace, its voice agents, campaigns, and call history."
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-[#4A453E] leading-relaxed">
+            Are you sure you want to permanently delete{' '}
+            <strong className="text-[#141311]">{deleteTarget?.name}</strong>? This action cannot be undone.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+              className="px-4 py-2 rounded-xl border border-[#E6E2DA] bg-white font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={handleDelete}
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold disabled:opacity-50 cursor-pointer"
+            >
+              {deleting ? 'Deleting...' : 'Delete Permanently'}
+            </button>
+          </div>
         </div>
-      )}
-    </div>
+      </AdminModal>
+    </AdminLayout>
+  );
+}
+
+export default function AdminOrganizationsPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF8F5]" />}>
+      <OrganizationsContent />
+    </Suspense>
   );
 }

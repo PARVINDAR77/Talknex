@@ -14,6 +14,7 @@ import {
   Wallet,
   Blocks,
   Settings,
+  Users,
   X,
   LogOut,
   Building2
@@ -63,7 +64,8 @@ export function PortalSidebar({
           icon: Inbox,
           badge: pendingTransfers > 0 ? pendingTransfers : undefined
         },
-        { label: 'Wallet & Usage', href: '/app/wallet', icon: Wallet }
+        { label: 'Wallet & Usage', href: '/app/wallet', icon: Wallet },
+        { label: 'Team', href: '/app/team', icon: Users }
       ]
     }
   ];

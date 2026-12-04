@@ -32,6 +32,15 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   }, [pathname]);
 
   useEffect(() => {
+    if (!mobileSidebarOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileSidebarOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileSidebarOpen]);
+
+  useEffect(() => {
     if (isLoginPage) {
       setIsChecking(false);
       return;
@@ -78,11 +87,11 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
 
   if (isChecking) {
     return (
-      <div className="min-h-screen bg-[#040814] text-white flex items-center justify-center bg-tech-grid">
+      <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mx-auto shadow-lg shadow-amber-400/20" />
-          <p className="text-xs text-slate-400 font-mono tracking-wider">
-            Verifying Administrator Access...
+          <div className="w-9 h-9 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-xs font-medium text-[#6B655D]">
+            Checking administrator session...
           </p>
         </div>
       </div>
@@ -94,23 +103,21 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
   }
 
   return (
-    <div className="flex h-screen bg-[#050a17] text-white font-sans antialiased relative overflow-hidden bg-tech-grid">
-      <div className="absolute top-0 right-1/4 w-[600px] h-[600px] bg-emerald-500/5 rounded-full blur-[200px] pointer-events-none" />
-      <div className="absolute bottom-0 left-1/3 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[220px] pointer-events-none" />
-
+    <div className="flex h-screen bg-[#FAF8F5] text-[#141311] font-sans antialiased overflow-hidden">
       <AdminSidebar
         mobileOpen={mobileSidebarOpen}
         onCloseMobile={() => setMobileSidebarOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden relative z-10">
+      <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
         <AdminHeader
           title={title}
           subtitle={subtitle}
-          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          mobileOpen={mobileSidebarOpen}
+          onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
         />
-        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 overflow-y-auto">
-          {children}
+        <main className="flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-7 overflow-y-auto">
+          <div className="max-w-[1440px] mx-auto">{children}</div>
         </main>
       </div>
     </div>

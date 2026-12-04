@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
+import { CacheService } from '../../../infrastructure/cache/cache.service';
 import { WalletService } from '../../wallet/wallet.service';
 import {
   LedgerEntryType,
@@ -12,6 +13,7 @@ import {
 export class AdminBillingService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
     private readonly walletService: WalletService
   ) {}
 
@@ -137,6 +139,7 @@ export class AdminBillingService {
       }
     });
 
+    await this.cache.invalidatePattern('admin:overview:*');
     return {
       success: true,
       message: `Refund of ₹${mapped.amountInr.toLocaleString('en-IN')} approved and initiated to ${mapped.paymentMethod}`,
@@ -153,7 +156,7 @@ export class AdminBillingService {
     actorId?: string;
     actorEmail?: string;
   }) {
-    return this.walletService.adminAdjustBalance({
+    const res = await this.walletService.adminAdjustBalance({
       organizationId: params.organizationId,
       deltaPaise: BigInt(params.deltaPaise),
       entryType: params.entryType,
@@ -162,5 +165,7 @@ export class AdminBillingService {
       actorId: params.actorId,
       actorEmail: params.actorEmail
     });
+    await this.cache.invalidatePattern('admin:overview:*');
+    return res;
   }
 }

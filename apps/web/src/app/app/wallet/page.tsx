@@ -5,13 +5,13 @@ import {
   AlertTriangle,
   CheckCircle2,
   CreditCard,
+  Layers,
   Plus,
   RefreshCw,
   Wallet,
   X
 } from 'lucide-react';
-import type { WalletSummaryResponse } from '@talknex/contracts';
-import { portalApi } from '../../../services/portal';
+import { portalApi, type PortalWalletSummary } from '../../../services/portal';
 
 const MULTIPLIER_TIERS = [
   {
@@ -29,7 +29,7 @@ const MULTIPLIER_TIERS = [
 ];
 
 export default function PortalWalletPage() {
-  const [summary, setSummary] = useState<WalletSummaryResponse | null>(null);
+  const [summary, setSummary] = useState<PortalWalletSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showTopup, setShowTopup] = useState(false);
@@ -173,6 +173,77 @@ export default function PortalWalletPage() {
           <span className="text-[11px] text-[#57534E]">Released automatically on call hangup</span>
         </div>
       </div>
+
+      {/* Active Subscription Plan & Quotas */}
+      {summary?.subscription && (
+        <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#FDF0EC] border border-[#F8D0C2] flex items-center justify-center text-[#D94E28]">
+                <Layers className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-extrabold text-[#141311]">
+                    {summary.subscription.planName} Plan
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#166534] border border-[#BBF7D0]">
+                    {summary.subscription.status}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#57534E]">
+                  {summary.subscription.billingCycle} · ₹
+                  {summary.subscription.monthlyPriceInr.toLocaleString('en-IN')}/mo · Renews{' '}
+                  {new Date(summary.subscription.currentPeriodEnd).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                    year: 'numeric'
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="text-xs text-[#57534E]">
+              Voice Agents:{' '}
+              <strong className="text-[#141311] tabular-nums">
+                {summary.subscription.activeAgentsCount} /{' '}
+                {summary.subscription.voiceAgentsLimit > 0
+                  ? summary.subscription.voiceAgentsLimit
+                  : 'Unlimited'}
+              </strong>
+            </div>
+          </div>
+
+          {summary.subscription.callMinutesIncluded > 0 && (
+            <div className="space-y-1.5 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-[#57534E] font-medium">Included Monthly Calling Minutes</span>
+                <span className="font-bold text-[#141311] tabular-nums">
+                  {summary.subscription.minutesUsedThisPeriod.toLocaleString('en-IN')} /{' '}
+                  {summary.subscription.callMinutesIncluded.toLocaleString('en-IN')} mins
+                </span>
+              </div>
+              <div className="h-2 w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#D94E28] rounded-full transition-all"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.max(
+                        3,
+                        Math.round(
+                          (summary.subscription.minutesUsedThisPeriod /
+                            summary.subscription.callMinutesIncluded) *
+                            100
+                        )
+                      )
+                    )}%`
+                  }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Voice Tier Credit Multiplier Guide */}
       <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-3">

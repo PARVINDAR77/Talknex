@@ -9,6 +9,23 @@ export class AdminHealthService {
     private readonly cache: CacheService
   ) {}
 
+  private async probeHttp(url: string): Promise<{ status: 'operational' | 'degraded' | 'down'; latencyMs: number | null; detail: string }> {
+    const start = Date.now();
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 2500);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
+      const latencyMs = Date.now() - start;
+      if (res.ok || res.status < 500) {
+        return { status: latencyMs > 1200 ? 'degraded' : 'operational', latencyMs, detail: `HTTP ${res.status}` };
+      }
+      return { status: 'degraded', latencyMs, detail: `HTTP ${res.status}` };
+    } catch {
+      return { status: 'down', latencyMs: null, detail: 'Unreachable' };
+    }
+  }
+
   async getHealthStatus() {
     const memUsage = process.memoryUsage();
 
@@ -37,43 +54,87 @@ export class AdminHealthService {
       }
     }
 
+    const voiceEngineUrl = (process.env.VOICE_ENGINE_URL || 'http://voice-engine:8081').replace(/\/$/, '');
+    const livekitUrl = (process.env.LIVEKIT_HTTP_URL || process.env.LIVEKIT_URL || 'http://livekit:7880')
+      .replace(/^wss?:\/\//i, 'http://')
+      .replace(/\/$/, '');
+
+    const [voiceProbe, livekitProbe, activeSipPools, recentAudit] = await Promise.all([
+      this.probeHttp(`${voiceEngineUrl}/health`),
+      this.probeHttp(`${livekitUrl}/`),
+      this.prisma.sipTrunkPool.count({ where: { isActive: true } }),
+      this.prisma.auditLog.findMany({ orderBy: { createdAt: 'desc' }, take: 8 })
+    ]);
+
     const overallStatus =
-      dbStatus === 'operational' && redisStatus === 'operational'
-        ? 'healthy'
-        : dbStatus === 'down'
+      dbStatus === 'down'
         ? 'unhealthy'
+        : dbStatus === 'operational' && redisStatus === 'operational'
+        ? 'healthy'
         : 'degraded';
 
     return {
       status: overallStatus,
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
+      sandboxMode: process.env.VOICE_SANDBOX_MODE === 'true',
+      activeSipPools,
       services: [
         {
-          name: 'API Control Plane',
+          id: 'api',
+          name: 'Control Plane Service',
+          cluster: 'Core Backend',
           status: 'operational',
-          latencyMs: 0,
-          version: '1.0.0'
+          latencyMs: 1,
+          detail: `Uptime ${Math.floor(process.uptime() / 60)}m · Node ${process.version}`
         },
         {
-          name: 'PostgreSQL Database Engine',
+          id: 'db',
+          name: 'Primary Database',
+          cluster: 'Transactional & Knowledge Store',
           status: dbStatus,
-          latencyMs: dbLatencyMs
+          latencyMs: dbLatencyMs,
+          detail: dbLatencyMs !== null ? `Query verified in ${dbLatencyMs}ms` : 'Connection failed'
         },
         {
-          name: 'Redis Cache & Rate Limiter',
+          id: 'cache',
+          name: 'Session & Queue Cache',
+          cluster: 'Rate Limits & Dialer Leases',
           status: redisStatus,
-          mode: redisActive ? 'redis' : 'bounded_lru_fallback',
           latencyMs: redisLatencyMs,
-          memoryEntries: this.cache.getMemorySize()
+          detail: redisActive ? 'Distributed cache online' : 'Local memory fallback active'
+        },
+        {
+          id: 'livekit',
+          name: 'Live Voice Media Router',
+          cluster: 'WebRTC & SIP Signaling',
+          status: livekitProbe.status,
+          latencyMs: livekitProbe.latencyMs,
+          detail: `${livekitProbe.detail} · ${activeSipPools} active SIP pool(s)`
+        },
+        {
+          id: 'voice-engine',
+          name: 'AI Voice Agent Runtime',
+          cluster: 'STT / LLM / TTS Pipeline',
+          status: voiceProbe.status,
+          latencyMs: voiceProbe.latencyMs,
+          detail: voiceProbe.detail
         }
       ],
       system: {
         memoryRssMb: Math.round(memUsage.rss / 1024 / 1024),
         heapUsedMb: Math.round(memUsage.heapUsed / 1024 / 1024),
+        heapTotalMb: Math.round(memUsage.heapTotal / 1024 / 1024),
         nodeVersion: process.version,
         platform: process.platform
-      }
+      },
+      recentEvents: recentAudit.map((a) => ({
+        id: a.id,
+        time: a.createdAt,
+        node: a.entityType,
+        event: a.action.replace(/_/g, ' '),
+        actor: a.actorEmail || 'system'
+      }))
     };
   }
 }

@@ -1,19 +1,25 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import { WalletService } from '../wallet/wallet.service';
 import { TelephonyService } from '../telephony/telephony.service';
 import { LeadsQualificationService } from '../leads-qualification/leads-qualification.service';
 import {
+  AuthProvider,
   CallRecordModel,
+  CallStatus,
   CampaignStatus,
   LeadTemperature,
+  OrgMemberRole,
+  UserRole,
   VoiceAgentModel,
   VoiceChannel,
   paiseToInrNumber
@@ -21,8 +27,11 @@ import {
 import { resolveAgentCreditMultiplierBps } from '@talknex/config';
 import {
   CreateAgentRequestDto,
+  InviteTeamMemberDto,
+  SimulateAgentCallDto,
   UpdateAgentRequestDto,
-  UpdateOrgSettingsRequestDto
+  UpdateOrgSettingsRequestDto,
+  UpdateTeamMemberDto
 } from './dto/app-portal.dto';
 
 @Injectable()
@@ -239,6 +248,8 @@ export class AppPortalService {
         walletBalanceInr: wallet.walletBalanceInr,
         availableInr: wallet.availableInr
       },
+      subscription: wallet.subscription ?? null,
+      sandboxMode: process.env.VOICE_SANDBOX_MODE === 'true',
       urgentActions,
       urgentQueue,
       callVolumeTrend,
@@ -549,5 +560,457 @@ export class AppPortalService {
     }
 
     return this.getSettings(organizationId);
+  }
+
+  // ==========================================
+  // ACTIVE AI PROVIDERS (CONTROLLED BY SUPER ADMIN)
+  // ==========================================
+
+  async listActiveProviders() {
+    const providers = await this.prisma.aiProvider.findMany({
+      where: { isActive: true },
+      orderBy: [{ category: 'asc' }, { priority: 'asc' }]
+    });
+    return providers.map((p) => ({
+      id: p.id,
+      adapterId: p.adapterId,
+      name: p.name,
+      category: p.category,
+      supportedModels: p.supportedModels,
+      supportedLanguages: p.supportedLanguages,
+      latencyMs: p.latencyMs,
+      priority: p.priority,
+      status: p.status
+    }));
+  }
+
+  // ==========================================
+  // WORKSPACE TEAM MANAGEMENT
+  // ==========================================
+
+  async listTeamMembers(organizationId: string) {
+    const members = await this.prisma.organizationMember.findMany({
+      where: { organizationId },
+      orderBy: { createdAt: 'asc' },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            isActive: true,
+            lastLoginAt: true,
+            createdAt: true
+          }
+        }
+      }
+    });
+
+    return members.map((m) => ({
+      id: m.id,
+      userId: m.userId,
+      role: m.role,
+      name: m.user.name,
+      email: m.user.email,
+      isActive: m.user.isActive,
+      lastLoginAt: m.user.lastLoginAt,
+      joinedAt: m.createdAt
+    }));
+  }
+
+  async inviteTeamMember(organizationId: string, actorUserId: string, dto: InviteTeamMemberDto) {
+    const email = dto.email.trim().toLowerCase();
+    let user = await this.prisma.user.findUnique({ where: { email } });
+
+    if (user) {
+      const existingMember = await this.prisma.organizationMember.findUnique({
+        where: { organizationId_userId: { organizationId, userId: user.id } }
+      });
+      if (existingMember) {
+        throw new ConflictException(`'${email}' is already a member of this workspace`);
+      }
+    } else {
+      const passwordHash = await argon2.hash(dto.password, {
+        type: argon2.argon2id,
+        memoryCost: 19456,
+        timeCost: 2,
+        parallelism: 1
+      });
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          name: dto.name.trim(),
+          passwordHash,
+          role: UserRole.CUSTOMER as any,
+          authProvider: AuthProvider.LOCAL as any,
+          isActive: true
+        }
+      });
+    }
+
+    const member = await this.prisma.organizationMember.create({
+      data: {
+        organizationId,
+        userId: user.id,
+        role: (dto.role || OrgMemberRole.MEMBER) as any
+      },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, isActive: true, lastLoginAt: true }
+        }
+      }
+    });
+
+    await this.cacheService.invalidatePattern('admin:overview:*');
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'TEAM_MEMBER_ADDED',
+        entityType: 'OrganizationMember',
+        entityId: member.id,
+        actorId: actorUserId,
+        payload: { organizationId, email, role: member.role }
+      }
+    });
+
+    return {
+      id: member.id,
+      userId: member.userId,
+      role: member.role,
+      name: member.user.name,
+      email: member.user.email,
+      isActive: member.user.isActive,
+      lastLoginAt: member.user.lastLoginAt,
+      joinedAt: member.createdAt
+    };
+  }
+
+  async updateTeamMember(
+    organizationId: string,
+    memberId: string,
+    actorUserId: string,
+    dto: UpdateTeamMemberDto
+  ) {
+    const member = await this.prisma.organizationMember.findFirst({
+      where: { id: memberId, organizationId },
+      include: { user: true }
+    });
+    if (!member) {
+      throw new NotFoundException('Team member not found in workspace');
+    }
+
+    if (dto.role && member.role === 'OWNER' && dto.role !== OrgMemberRole.OWNER) {
+      const ownerCount = await this.prisma.organizationMember.count({
+        where: { organizationId, role: 'OWNER' }
+      });
+      if (ownerCount <= 1) {
+        throw new BadRequestException('Workspace must retain at least one Owner');
+      }
+    }
+
+    const updated = await this.prisma.organizationMember.update({
+      where: { id: memberId },
+      data: {
+        ...(dto.role ? { role: dto.role as any } : {})
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true, isActive: true, lastLoginAt: true } }
+      }
+    });
+
+    if (dto.isActive !== undefined && member.userId !== actorUserId) {
+      await this.prisma.user.update({
+        where: { id: member.userId },
+        data: { isActive: dto.isActive }
+      });
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'TEAM_MEMBER_UPDATED',
+        entityType: 'OrganizationMember',
+        entityId: memberId,
+        actorId: actorUserId,
+        payload: { organizationId, ...dto }
+      }
+    });
+
+    return {
+      id: updated.id,
+      userId: updated.userId,
+      role: updated.role,
+      name: updated.user.name,
+      email: updated.user.email,
+      isActive: dto.isActive !== undefined ? dto.isActive : updated.user.isActive,
+      lastLoginAt: updated.user.lastLoginAt,
+      joinedAt: updated.createdAt
+    };
+  }
+
+  async removeTeamMember(organizationId: string, memberId: string, actorUserId: string) {
+    const member = await this.prisma.organizationMember.findFirst({
+      where: { id: memberId, organizationId }
+    });
+    if (!member) {
+      throw new NotFoundException('Team member not found in workspace');
+    }
+    if (member.userId === actorUserId) {
+      throw new BadRequestException('You cannot remove yourself from the workspace');
+    }
+    if (member.role === 'OWNER') {
+      const ownerCount = await this.prisma.organizationMember.count({
+        where: { organizationId, role: 'OWNER' }
+      });
+      if (ownerCount <= 1) {
+        throw new BadRequestException('Cannot remove the sole workspace owner');
+      }
+    }
+
+    await this.prisma.organizationMember.delete({ where: { id: memberId } });
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'TEAM_MEMBER_REMOVED',
+        entityType: 'OrganizationMember',
+        entityId: memberId,
+        actorId: actorUserId,
+        payload: { organizationId, removedUserId: member.userId }
+      }
+    });
+    return { success: true };
+  }
+
+  // ==========================================
+  // CAMPAIGN LEADS & DELETE
+  // ==========================================
+
+  async listCampaignLeads(organizationId: string, campaignId: string, page = 1, limit = 50) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id: campaignId, organizationId }
+    });
+    if (!campaign) {
+      throw new NotFoundException('Campaign not found in workspace');
+    }
+
+    const safePage = Math.max(1, Number(page) || 1);
+    const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
+
+    const [total, items] = await Promise.all([
+      this.prisma.campaignLead.count({ where: { campaignId, organizationId } }),
+      this.prisma.campaignLead.findMany({
+        where: { campaignId, organizationId },
+        orderBy: { createdAt: 'desc' },
+        skip: (safePage - 1) * safeLimit,
+        take: safeLimit
+      })
+    ]);
+
+    return {
+      items,
+      total,
+      page: safePage,
+      limit: safeLimit,
+      totalPages: Math.max(1, Math.ceil(total / safeLimit))
+    };
+  }
+
+  async deleteCampaign(organizationId: string, campaignId: string) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id: campaignId, organizationId }
+    });
+    if (!campaign) {
+      throw new NotFoundException('Campaign not found in workspace');
+    }
+    if (campaign.status === CampaignStatus.RUNNING) {
+      throw new BadRequestException('Pause the running campaign before deleting it');
+    }
+    await this.prisma.campaign.delete({ where: { id: campaignId } });
+    await this.cacheService.invalidatePattern('admin:overview:*');
+    return { success: true };
+  }
+
+  // ==========================================
+  // SANDBOX END-TO-END CALL SIMULATION (VOICE_SANDBOX_MODE=true)
+  // ==========================================
+
+  async simulateSandboxCall(organizationId: string, agentId: string, dto: SimulateAgentCallDto) {
+    if (process.env.VOICE_SANDBOX_MODE !== 'true') {
+      throw new ForbiddenException(
+        'Sandbox call simulation is disabled in live production mode'
+      );
+    }
+
+    const agent = await this.prisma.voiceAgent.findFirst({
+      where: { id: agentId, organizationId }
+    });
+    if (!agent) {
+      throw new NotFoundException(`Voice agent '${agentId}' not found in workspace`);
+    }
+
+    const callerName = dto.callerName?.trim() || 'Siddharth Kulkarni';
+    const callerNumber = dto.callerNumber?.trim() || `+9198${Math.floor(10000000 + Math.random() * 89999999)}`;
+    const channel = dto.channel || VoiceChannel.PSTN_SIP;
+    const durationSeconds = 68 + Math.floor(Math.random() * 52);
+    const multiplierBps = agent.creditMultiplierBps || 100;
+    const billedMinutes = Math.max(1, Math.ceil(durationSeconds / 60));
+    const billedPaise = BigInt(Math.round(billedMinutes * 320 * (multiplierBps / 100)));
+    const costPaise = BigInt(Math.round(billedMinutes * 112));
+    const roomName = `demo-room-sim-${crypto.randomBytes(4).toString('hex')}`;
+    const now = new Date();
+    const startedAt = new Date(now.getTime() - durationSeconds * 1000);
+
+    // Execute real wallet reservation + settlement so ledger & balance stay 100% double-entry consistent
+    const idempotencyKey = `sim-call-${roomName}`;
+    await this.walletService.reserveCallFunds({
+      organizationId,
+      amountPaise: billedPaise,
+      idempotencyKey,
+      multiplierBps,
+      description: `Sandbox test call hold (${agent.name})`
+    });
+
+    const callRecord = await this.prisma.callRecord.create({
+      data: {
+        organizationId,
+        agentId: agent.id,
+        livekitRoomName: roomName,
+        callerNumber,
+        agentName: agent.name,
+        direction: 'outbound',
+        channel: channel as any,
+        durationSeconds,
+        status: CallStatus.COMPLETED as any,
+        sttProvider: agent.sttProvider,
+        llmProvider: agent.llmProvider,
+        ttsProvider: agent.ttsProvider,
+        amdResult: 'HUMAN',
+        endedReason: 'COMPLETED',
+        latencyP50Ms: 395,
+        costPaise,
+        billedPaise,
+        startedAt,
+        endedAt: now
+      }
+    });
+
+    await this.walletService.settleCallReservation({
+      organizationId,
+      reservedAmountPaise: billedPaise,
+      actualBilledPaise: billedPaise,
+      idempotencyKey,
+      callRecordId: callRecord.id,
+      multiplierBps,
+      description: `Call charge (${durationSeconds}s · ${agent.name})`
+    });
+
+    const isGujarati = agent.languagePrimary.startsWith('gu');
+    const isEnglish = agent.languagePrimary.startsWith('en');
+    const detectedLang = isGujarati ? 'gu' : isEnglish ? 'en' : 'hi';
+
+    await this.prisma.callTranscriptTurn.createMany({
+      data: [
+        {
+          callRecordId: callRecord.id,
+          organizationId,
+          turnIndex: 1,
+          speaker: 'AGENT',
+          text: agent.greetingMessage,
+          language: agent.languagePrimary,
+          ttsTtfbMs: 112
+        },
+        {
+          callRecordId: callRecord.id,
+          organizationId,
+          turnIndex: 2,
+          speaker: 'USER',
+          text: isEnglish
+            ? `Hi, I am ${callerName}. Please share pricing details and earliest available appointment slot.`
+            : `Namaste, main ${callerName} bol raha hoon. Pricing aur earliest slot ke baare mein batayiye.`,
+          language: agent.languagePrimary,
+          vadMs: 58,
+          sttMs: 124
+        },
+        {
+          callRecordId: callRecord.id,
+          organizationId,
+          turnIndex: 3,
+          speaker: 'AGENT',
+          text: isEnglish
+            ? 'Certainly! We have a slot open tomorrow at 11:30 AM and I have sent our official brochure to your WhatsApp right now.'
+            : 'Bilkul! Kal subah 11:30 AM ka slot khali hai, aur maine aapke WhatsApp par details bhej di hain. Kya main slot confirm kar doon?',
+          language: agent.languagePrimary,
+          ragMs: 21,
+          llmTtftMs: 148,
+          ttsTtfbMs: 108
+        },
+        {
+          callRecordId: callRecord.id,
+          organizationId,
+          turnIndex: 4,
+          speaker: 'USER',
+          text: isEnglish ? 'Yes, please confirm 11:30 AM tomorrow.' : 'Haan ji, kal 11:30 AM confirm kar dijiye.',
+          language: agent.languagePrimary,
+          vadMs: 52,
+          sttMs: 118
+        }
+      ]
+    });
+
+    const qualification = await this.prisma.leadQualification.create({
+      data: {
+        organizationId,
+        callRecordId: callRecord.id,
+        temperature: LeadTemperature.HOT as any,
+        score: 91,
+        budget: 'Verified Ready',
+        authority: 'Decision Maker',
+        need: `${agent.industry} Inquiry (${callerName})`,
+        timeline: 'Tomorrow 11:30 AM Confirmed',
+        languageDetected: detectedLang,
+        summary: `${callerName} (${callerNumber}) confirmed interest during live conversation with ${agent.name} and booked tomorrow 11:30 AM slot.`,
+        nextAction: 'Follow up with confirmed calendar slot & WhatsApp brochure',
+        extractedData: { callerName, channel, simulatedInSandbox: true },
+        crmSyncStatus: 'PENDING'
+      }
+    });
+
+    const todayUtc = new Date();
+    todayUtc.setUTCHours(0, 0, 0, 0);
+    await this.prisma.usageMetric.upsert({
+      where: { date: todayUtc },
+      update: {
+        callsCount: { increment: 1 },
+        callMinutes: { increment: billedMinutes },
+        sttMinutes: { increment: billedMinutes },
+        ttsCharacters: { increment: 420n },
+        llmTokens: { increment: 1250n },
+        revenuePaise: { increment: billedPaise }
+      },
+      create: {
+        date: todayUtc,
+        callsCount: 1,
+        callMinutes: billedMinutes,
+        sttMinutes: billedMinutes,
+        ttsCharacters: 420n,
+        llmTokens: 1250n,
+        revenuePaise: billedPaise
+      }
+    });
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'SANDBOX_CALL_COMPLETED',
+        entityType: 'CallRecord',
+        entityId: callRecord.id,
+        payload: { organizationId, agentName: agent.name, billedPaise: billedPaise.toString() }
+      }
+    });
+
+    await this.cacheService.invalidatePattern('admin:overview:*');
+
+    return {
+      callRecord: await this.mapCallRecord(callRecord),
+      qualification,
+      debitedInr: paiseToInrNumber(billedPaise)
+    };
   }
 }
