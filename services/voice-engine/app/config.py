@@ -42,10 +42,17 @@ class Settings(BaseSettings):
         alias="INTERNAL_SERVICE_SECRET",
     )
 
-    # Default Pluggable Provider IDs
-    stt_provider: str = Field(default="sarvam", alias="STT_PROVIDER")
-    llm_provider: str = Field(default="gemini_flash", alias="LLM_PROVIDER")
-    tts_provider: str = Field(default="azure_neural", alias="TTS_PROVIDER")
+    # Default Pluggable Provider IDs (Zero-Card Free-Tier Trio ready)
+    stt_provider: str = Field(default="deepgram", alias="STT_PROVIDER")
+    llm_provider: str = Field(default="groq", alias="LLM_PROVIDER")
+    tts_provider: str = Field(default="sarvam_bulbul", alias="TTS_PROVIDER")
+
+    # Configurable Provider Model IDs
+    deepgram_stt_model: str = Field(default="nova-2", alias="DEEPGRAM_STT_MODEL")
+    sarvam_stt_model: str = Field(default="saarika:v2.5", alias="SARVAM_STT_MODEL")
+    sarvam_tts_model: str = Field(default="bulbul:v2", alias="SARVAM_TTS_MODEL")
+    groq_llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_LLM_MODEL")
+    gemini_llm_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_LLM_MODEL")
 
     # Provider API Keys
     sarvam_api_key: str = Field(default="", alias="SARVAM_API_KEY")
@@ -68,7 +75,7 @@ class Settings(BaseSettings):
     circuit_breaker_recovery_timeout_s: float = Field(
         default=30.0, alias="CIRCUIT_BREAKER_RECOVERY_TIMEOUT_S"
     )
-    vad_min_silence_ms: int = Field(default=90, alias="VAD_MIN_SILENCE_MS")
+    vad_min_silence_ms: int = Field(default=320, alias="VAD_MIN_SILENCE_MS")
 
     @property
     def asyncpg_dsn(self) -> str:

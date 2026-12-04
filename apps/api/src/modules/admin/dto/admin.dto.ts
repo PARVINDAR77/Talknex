@@ -225,7 +225,37 @@ export class CreateAiProviderDto {
 
   @IsOptional()
   @IsString()
+  apiKey?: string;
+
+  @IsOptional()
+  @IsString()
   apiKeyMasked?: string;
+
+  @IsOptional()
+  @IsEmail()
+  accountEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  unitType?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  creditLimitUnits?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  creditLimitInr?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoFailover?: boolean;
 
   @IsOptional()
   @IsArray()
@@ -265,6 +295,47 @@ export class UpdateAiProviderDto {
   name?: string;
 
   @IsOptional()
+  @IsString()
+  endpointUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  apiKey?: string;
+
+  @IsOptional()
+  @IsEmail()
+  accountEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  unitType?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  creditLimitUnits?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  creditLimitInr?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  estimatedCostPerUnit?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  supportedModels?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  supportedLanguages?: string[];
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   priority?: number;
@@ -273,6 +344,14 @@ export class UpdateAiProviderDto {
   @IsInt()
   @Min(0)
   latencyMs?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  autoFailover?: boolean;
 
   @IsOptional()
   @IsBoolean()

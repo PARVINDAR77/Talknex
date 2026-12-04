@@ -1,5 +1,5 @@
-import { Body, Controller, Post, Req } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import {
@@ -16,19 +16,41 @@ export class VoiceController {
   constructor(private readonly voiceService: VoiceService) {}
 
   @Public()
+  @Get('showcase-agents')
+  @ApiOperation({
+    summary: 'List all active public industry showcase voice agents with grounded KB topics and sample questions'
+  })
+  @ApiQuery({ name: 'industry', required: false })
+  async listShowcaseAgents(@Query('industry') industry?: string) {
+    return this.voiceService.listShowcaseAgents(industry);
+  }
+
+  @Public()
   @SkipCsrf()
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('token')
   @ApiOperation({
-    summary: 'Issue rate-limited LiveKit WebRTC token (180s guest cap) or sandbox mode payload'
+    summary: 'Issue rate-limited LiveKit WebRTC token (180s guest cap, 600s tenant cap) and dispatch live AI voice agent'
   })
   async createToken(
     @Body() dto: CreateVoiceTokenRequestDto,
     @Req() req: Request
   ) {
     const user = (req as any).user as AuthenticatedUser | undefined;
+    const rawIp =
+      req.ip ||
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0].trim()
+        : 'unknown');
+    const maskedIp = rawIp.includes('.')
+      ? `${rawIp.split('.').slice(0, 3).join('.')}.xxx`
+      : rawIp.slice(0, 12);
+
     return this.voiceService.createWidgetOrTestToken(dto, {
       organizationId: user?.organizationId ?? undefined,
+      userId: user?.id ?? undefined,
+      callerLabel: user?.email || dto.callerName?.trim() || `Demo (${maskedIp})`,
+      clientIp: rawIp,
       isAuthenticatedTenant: Boolean(user?.id && user?.organizationId)
     });
   }

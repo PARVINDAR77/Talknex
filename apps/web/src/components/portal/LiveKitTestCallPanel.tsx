@@ -24,7 +24,9 @@ export function LiveKitTestCallPanel({
   const [statusText, setStatusText] = useState('Connecting audio session...');
   const [isMuted, setIsMuted] = useState(false);
   const [seconds, setSeconds] = useState(0);
-  const [transcript, setTranscript] = useState<Array<{ speaker: string; text: string }>>([]);
+  const [transcript, setTranscript] = useState<
+    Array<{ speaker: string; text: string; latencyMs?: number }>
+  >([]);
   const [textInput, setTextInput] = useState('');
   const [sendingText, setSendingText] = useState(false);
 
@@ -69,6 +71,30 @@ export function LiveKitTestCallPanel({
 
         room.on(RoomEvent.TrackUnsubscribed, (track) => {
           track.detach().forEach((el) => el.remove());
+        });
+
+        room.on(RoomEvent.DataReceived, (payload) => {
+          if (!mounted) return;
+          try {
+            const msg = JSON.parse(new TextDecoder().decode(payload));
+            if (msg?.type === 'transcript' && msg.text) {
+              setTranscript((prev) => [
+                ...prev,
+                {
+                  speaker: msg.speaker === 'USER' ? 'You' : tokenData.agentName || 'AI Agent',
+                  text: String(msg.text),
+                  latencyMs: typeof msg.latencyMs === 'number' ? msg.latencyMs : undefined
+                }
+              ]);
+            } else if (msg?.type === 'status') {
+              if (msg.state === 'speaking') setStatusText('AI Speaking · Interrupt anytime');
+              else if (msg.state === 'thinking') setStatusText('Thinking...');
+              else if (msg.state === 'interrupted') setStatusText('Listening to you...');
+              else setStatusText('Connected · Speak naturally');
+            }
+          } catch {
+            // Ignore malformed packets
+          }
         });
 
         room.on(RoomEvent.Disconnected, () => {
@@ -215,12 +241,13 @@ export function LiveKitTestCallPanel({
                 key={idx}
                 className={`p-2.5 rounded-xl ${
                   item.speaker === 'You'
-                    ? 'bg-[#ECFDF3] border border-[#D1FAE5] text-emerald-200 ml-6'
-                    : 'bg-[#FAF8F5] border border-[#E6E0D6] text-[#141311] mr-6'
+                    ? 'bg-[#ECFDF3] border border-[#BBF7D0] text-[#141311] ml-6'
+                    : 'bg-white border border-[#E6E0D6] text-[#141311] mr-6'
                 }`}
               >
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-0.5">
-                  {item.speaker}
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-0.5">
+                  <span>{item.speaker}</span>
+                  {item.latencyMs ? <span className="font-mono text-[#D94E28]">{item.latencyMs}ms</span> : null}
                 </div>
                 <p className="leading-relaxed">{item.text}</p>
               </div>

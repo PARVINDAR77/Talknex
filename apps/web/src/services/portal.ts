@@ -244,11 +244,40 @@ export const portalApi = {
         }))
     };
   },
-  createPublicVoiceToken(dto: CreateVoiceTokenDto): Promise<VoiceTokenResponse> {
-    return apiFetch<VoiceTokenResponse>('/voice/token', {
+  createPublicVoiceToken(dto: CreateVoiceTokenDto): Promise<
+    VoiceTokenResponse & {
+      callRecordId?: string;
+      dispatched?: boolean;
+      industry?: string;
+      greetingMessage?: string | null;
+      activeProviders?: { stt: string; llm: string; tts: string };
+    }
+  > {
+    return apiFetch('/voice/token', {
       method: 'POST',
       body: JSON.stringify(dto)
     });
+  },
+  listShowcaseAgents(industry?: string): Promise<{
+    sandboxMode: boolean;
+    activeStack: { stt: string; llm: string; tts: string };
+    total: number;
+    items: Array<{
+      id: string;
+      name: string;
+      industry: string;
+      organizationName: string;
+      organizationSlug: string | null;
+      languagePrimary: string;
+      supportedLanguages: string[];
+      greetingMessage: string;
+      voiceId: string;
+      sampleQuestions: string[];
+      knowledgeTopics: string[];
+    }>;
+  }> {
+    const qs = industry && industry !== 'ALL' ? `?industry=${encodeURIComponent(industry)}` : '';
+    return apiFetch(`/voice/showcase-agents${qs}`);
   },
 
   // Knowledge Base

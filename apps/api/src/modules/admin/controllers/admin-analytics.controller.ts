@@ -18,4 +18,12 @@ export class AdminAnalyticsController {
   async getAnalytics(@Query('timeRange') timeRange?: string) {
     return this.analyticsService.getAnalytics(timeRange || 'Last 30 Days');
   }
+
+  @Get('usage-attribution')
+  @RequirePermissions('analytics.read')
+  @ApiOperation({ summary: 'Get live remaining AI provider limits and per-organization/user/agent usage breakdown' })
+  @ApiQuery({ name: 'timeRange', required: false })
+  async getUsageAttribution(@Query('timeRange') timeRange?: string) {
+    return this.analyticsService.getUsageAttribution(timeRange || 'Last 30 Days');
+  }
 }

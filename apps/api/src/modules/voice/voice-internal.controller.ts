@@ -28,6 +28,12 @@ export class VoiceInternalController {
     return this.voiceService.getInternalAgentConfig(organizationId, agentId);
   }
 
+  @Get('runtime-providers')
+  @ApiOperation({ summary: 'Fetch ordered non-exhausted AI providers with decrypted keys for Voice Engine' })
+  async getRuntimeProviders() {
+    return this.voiceService.getInternalRuntimeProviders();
+  }
+
   @Post('calls/started')
   @ApiOperation({ summary: 'Mark LiveKit voice session as IN_PROGRESS' })
   async callStarted(@Body() dto: VoiceCallStartedRequestDto) {

@@ -113,6 +113,9 @@ class VoiceSessionRunner:
     tools: VoiceToolRegistry
     http_client: httpx.AsyncClient | None = None
     on_finalize: Callable[[str], None] | None = None
+    runtime_providers: dict[str, list[dict[str, Any]]] | None = None
+    user_id: str | None = None
+    caller_label: str | None = None
     turns: list[dict[str, Any]] = field(default_factory=list)
     turn_latencies_ms: list[int] = field(default_factory=list)
     _started_at: float = field(default_factory=time.monotonic)
@@ -120,11 +123,25 @@ class VoiceSessionRunner:
     _turn_counter: int = 0
     _finalized: bool = False
     _started_marked: bool = False
+    _stt_seconds_used: float = 0.0
+    _llm_input_tokens_used: int = 0
+    _llm_output_tokens_used: int = 0
+    _tts_chars_used: int = 0
+    _last_stt_provider: str = ""
+    _last_llm_provider: str = ""
+    _last_tts_provider: str = ""
 
     def __post_init__(self) -> None:
-        self.stt_router = build_stt_router(self.settings, self.agent_config.stt_provider)
-        self.llm_router = build_llm_router(self.settings, self.agent_config.llm_provider)
-        self.tts_router = build_tts_router(self.settings, self.agent_config.tts_provider)
+        rp = self.runtime_providers or {}
+        self.stt_router = build_stt_router(
+            self.settings, self.agent_config.stt_provider, runtime_providers=rp.get("stt")
+        )
+        self.llm_router = build_llm_router(
+            self.settings, self.agent_config.llm_provider, runtime_providers=rp.get("llm")
+        )
+        self.tts_router = build_tts_router(
+            self.settings, self.agent_config.tts_provider, runtime_providers=rp.get("tts")
+        )
         self.s2s_adapter = build_s2s_adapter(self.settings, self.agent_config.llm_provider)
         self.s2s_router = build_s2s_router(self.settings, self.agent_config.llm_provider)
         self.scorer = LeadQualificationScorer(
@@ -134,6 +151,32 @@ class VoiceSessionRunner:
         self.history: list[LLMMessage] = [
             LLMMessage(role="system", content=self.agent_config.system_prompt)
         ]
+
+    async def synthesize_text(self, text: str) -> tuple[list[TTSAudioFrame], str]:
+        """Synthesize arbitrary text (e.g., greeting) through the active failover TTS router."""
+        if not text.strip():
+            return [], self.agent_config.tts_provider
+
+        async def _synth(adapter: Any) -> list[TTSAudioFrame]:
+            out: list[TTSAudioFrame] = []
+            async for frame in adapter.synthesize_stream(
+                text,
+                voice_id=self.agent_config.voice_id,
+                language=self.agent_config.language_primary,
+            ):
+                if self._barge_in_event.is_set():
+                    break
+                pcm = strip_wav_header(frame.audio_bytes)
+                if pcm:
+                    frame.audio_bytes = pcm
+                    frame.mime_type = "audio/pcm"
+                    out.append(frame)
+            return out
+
+        frames, used_tts = await self.tts_router.execute(_synth)
+        self._tts_chars_used += len(text)
+        self._last_tts_provider = used_tts
+        return frames, used_tts
 
     def trigger_barge_in(self) -> None:
         """Immediately halt outbound TTS streaming when Silero VAD detects caller speech (<100ms)."""
@@ -526,6 +569,15 @@ class VoiceSessionRunner:
             _synthesize
         )
 
+        # Track real provider usage for live Super Admin remaining-quota ledger
+        self._stt_seconds_used += max(0.5, len(audio_bytes) / (16000.0 * 2.0))
+        self._llm_input_tokens_used += max(50, sum(len(m.content) for m in turn_messages) // 4)
+        self._llm_output_tokens_used += max(10, len(agent_text) // 4)
+        self._tts_chars_used += len(agent_text)
+        self._last_stt_provider = used_stt
+        self._last_llm_provider = used_llm
+        self._last_tts_provider = used_tts
+
         total_ms = int(round((time.perf_counter() - turn_start) * 1000.0)) + vad_ms
         self.turn_latencies_ms.append(total_ms)
 
@@ -599,17 +651,49 @@ class VoiceSessionRunner:
             "livekitRoomName": self.call_ctx.room_name,
             "channel": self.call_ctx.channel,
             "durationSeconds": duration_seconds,
-            "sttProvider": self.agent_config.stt_provider,
-            "llmProvider": self.agent_config.llm_provider,
-            "ttsProvider": self.agent_config.tts_provider,
+            "sttProvider": self._last_stt_provider or self.agent_config.stt_provider,
+            "llmProvider": self._last_llm_provider or self.agent_config.llm_provider,
+            "ttsProvider": self._last_tts_provider or self.agent_config.tts_provider,
             "amdResult": "HUMAN",
             "endedReason": ended_reason or self.call_ctx.ended_reason or "COMPLETED",
             "latencyP50Ms": p50_ms,
             "turns": self.turns,
             "qualification": qualification.to_internal_payload(),
+            "userId": self.user_id,
+            "callerLabel": self.caller_label,
+            "providerUsage": {
+                "sttAdapter": self._last_stt_provider or self.agent_config.stt_provider,
+                "sttSeconds": round(self._stt_seconds_used or float(duration_seconds), 2),
+                "llmAdapter": self._last_llm_provider or self.agent_config.llm_provider,
+                "llmInputTokens": self._llm_input_tokens_used,
+                "llmOutputTokens": self._llm_output_tokens_used,
+                "ttsAdapter": self._last_tts_provider or self.agent_config.tts_provider,
+                "ttsCharacters": self._tts_chars_used,
+            },
         }
         await self._post_internal("/api/v1/internal/voice/calls/completed", payload)
         return payload
+
+
+async def fetch_runtime_providers(
+    settings: Settings,
+) -> dict[str, list[dict[str, Any]]] | None:
+    """Fetch Super Admin ordered, quota-aware AI providers with decrypted keys."""
+    url = f"{settings.internal_api_url.rstrip('/')}/api/v1/internal/voice/runtime-providers"
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            resp = await client.get(
+                url,
+                headers={"X-TalkNex-Internal-Secret": settings.internal_service_secret},
+            )
+            if resp.status_code == 200:
+                body = resp.json()
+                data = body.get("data", body)
+                if isinstance(data, dict):
+                    return data
+    except Exception as exc:
+        logger.warning("Falling back to local env AI provider keys: %s", exc)
+    return None
 
 
 async def fetch_agent_runtime_config(
@@ -726,9 +810,14 @@ async def livekit_entrypoint(ctx: Any) -> None:
 
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
 
+    nested_meta = meta.get("metadata") if isinstance(meta.get("metadata"), dict) else {}
     agent_cfg = await fetch_agent_runtime_config(
         settings, organization_id=organization_id, agent_id=agent_id
     )
+    if nested_meta.get("language"):
+        agent_cfg.language_primary = str(nested_meta["language"])
+    runtime_providers = await fetch_runtime_providers(settings)
+
     retriever = HybridRetriever(
         settings=settings,
         pg_pool=pg_pool,
@@ -742,7 +831,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
         room_name=ctx.room.name,
         channel=channel,
         caller_number=str(meta.get("callerNumber") or ""),
-        participant_identity=str(meta.get("participantIdentity") or "sip-caller"),
+        participant_identity=str(meta.get("participantIdentity") or "web-caller"),
         transfer_phone_number=agent_cfg.transfer_phone_number,
         campaign_id=meta.get("campaignId"),
         campaign_lead_id=meta.get("campaignLeadId"),
@@ -753,10 +842,13 @@ async def livekit_entrypoint(ctx: Any) -> None:
         agent_config=agent_cfg,
         retriever=retriever,
         tools=tools,
+        runtime_providers=runtime_providers,
+        user_id=nested_meta.get("userId"),
+        caller_label=nested_meta.get("callerLabel") or str(meta.get("callerNumber") or ""),
     )
     await runner.mark_started()
 
-    # Load Silero VAD tuned for <100ms barge-in
+    # Load Silero VAD tuned for <100ms barge-in and natural Indian speech pauses
     vad = silero.VAD.load(
         min_speech_duration=0.05,
         min_silence_duration=settings.vad_min_silence_ms / 1000.0,
@@ -765,7 +857,76 @@ async def livekit_entrypoint(ctx: Any) -> None:
     local_track = rtc.LocalAudioTrack.create_audio_track("talknex-agent-voice", audio_source)
     await ctx.room.local_participant.publish_track(local_track)
 
+    async def _publish_data(payload: dict[str, Any]) -> None:
+        try:
+            raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            await ctx.room.local_participant.publish_data(raw, reliable=True)
+        except Exception as exc:
+            logger.debug("LiveKit DataChannel publish skipped: %s", exc)
+
+    active_playback_task: asyncio.Task[None] | None = None
+
+    async def _play_frames(frames: list[TTSAudioFrame]) -> None:
+        await _publish_data({"type": "status", "state": "speaking"})
+        try:
+            for tts_frame in frames:
+                if runner._barge_in_event.is_set():
+                    break
+                pcm_payload = strip_wav_header(tts_frame.audio_bytes)
+                # Stream in 20ms chunks (640 bytes @ 16kHz 16-bit mono) for instant barge-in cancellation
+                chunk_bytes = 640
+                for offset in range(0, len(pcm_payload), chunk_bytes):
+                    if runner._barge_in_event.is_set():
+                        return
+                    chunk = pcm_payload[offset : offset + chunk_bytes]
+                    samples = len(chunk) // 2
+                    if samples > 0:
+                        rtc_frame = rtc.AudioFrame(
+                            data=chunk,
+                            sample_rate=tts_frame.sample_rate,
+                            num_channels=tts_frame.channels,
+                            samples_per_channel=samples,
+                        )
+                        await audio_source.capture_frame(rtc_frame)
+        except asyncio.CancelledError:
+            pass
+        finally:
+            await _publish_data({"type": "status", "state": "listening"})
+
+    def _cancel_playback() -> None:
+        nonlocal active_playback_task
+        runner.trigger_barge_in()
+        if active_playback_task is not None and not active_playback_task.done():
+            active_playback_task.cancel()
+        clear_fn = getattr(audio_source, "clear_queue", None)
+        if callable(clear_fn):
+            try:
+                clear_fn()
+            except Exception:
+                pass
+
+    # Immediately speak greeting on join so the caller hears the AI agent right away!
+    if agent_cfg.greeting_message:
+        try:
+            greet_frames, greet_tts = await runner.synthesize_text(agent_cfg.greeting_message)
+            await _publish_data(
+                {
+                    "type": "transcript",
+                    "speaker": "AGENT",
+                    "text": agent_cfg.greeting_message,
+                    "providers": {
+                        "stt": runner.agent_config.stt_provider,
+                        "llm": runner.agent_config.llm_provider,
+                        "tts": greet_tts,
+                    },
+                }
+            )
+            active_playback_task = asyncio.create_task(_play_frames(greet_frames))
+        except Exception as exc:
+            logger.warning("Greeting synthesis failed: %s", exc)
+
     async def _handle_track(track: rtc.Track) -> None:
+        nonlocal active_playback_task
         audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
         vad_stream = vad.stream()
 
@@ -779,31 +940,52 @@ async def livekit_entrypoint(ctx: Any) -> None:
             async for vad_event in vad_stream:
                 evt_name = str(getattr(vad_event, "type", ""))
                 if "START_OF_SPEECH" in evt_name:
-                    runner.trigger_barge_in()
+                    _cancel_playback()
+                    await _publish_data({"type": "status", "state": "interrupted"})
                 elif "END_OF_SPEECH" in evt_name:
                     frames = getattr(vad_event, "frames", []) or []
                     pcm_bytes = b"".join(bytes(f.data) for f in frames)
                     if pcm_bytes:
+                        await _publish_data({"type": "status", "state": "thinking"})
                         turn_out = await runner.run_turn(
                             pcm_bytes, vad_ms=settings.vad_min_silence_ms
                         )
-                        for tts_frame in turn_out.audio_frames:
-                            if runner._barge_in_event.is_set():
-                                break
-                            pcm_payload = strip_wav_header(tts_frame.audio_bytes)
-                            samples = len(pcm_payload) // 2
-                            if samples > 0:
-                                rtc_frame = rtc.AudioFrame(
-                                    data=pcm_payload,
-                                    sample_rate=tts_frame.sample_rate,
-                                    num_channels=tts_frame.channels,
-                                    samples_per_channel=samples,
-                                )
-                                await audio_source.capture_frame(rtc_frame)
+                        if turn_out.user_text:
+                            await _publish_data(
+                                {
+                                    "type": "transcript",
+                                    "speaker": "USER",
+                                    "text": turn_out.user_text,
+                                    "sttMs": turn_out.stt_ms,
+                                }
+                            )
+                        if turn_out.agent_text:
+                            await _publish_data(
+                                {
+                                    "type": "transcript",
+                                    "speaker": "AGENT",
+                                    "text": turn_out.agent_text,
+                                    "latencyMs": turn_out.total_ms,
+                                    "sttMs": turn_out.stt_ms,
+                                    "ragMs": turn_out.rag_ms,
+                                    "llmTtftMs": turn_out.llm_ttft_ms,
+                                    "ttsTtfbMs": turn_out.tts_ttfb_ms,
+                                    "providers": {
+                                        "stt": turn_out.stt_provider,
+                                        "llm": turn_out.llm_provider,
+                                        "tts": turn_out.tts_provider,
+                                    },
+                                }
+                            )
+                        if turn_out.audio_frames:
+                            active_playback_task = asyncio.create_task(
+                                _play_frames(turn_out.audio_frames)
+                            )
                         if runner.call_ctx.should_end_call:
                             break
         finally:
             pump_task.cancel()
+            _cancel_playback()
             await _cleanup_resources(runner)
 
     @ctx.room.on("track_subscribed")
@@ -819,7 +1001,12 @@ async def livekit_entrypoint(ctx: Any) -> None:
 def run_livekit_worker() -> None:
     from livekit.agents import WorkerOptions, cli  # type: ignore[import-untyped]
 
-    cli.run_app(WorkerOptions(entrypoint_fnc=livekit_entrypoint))
+    cli.run_app(
+        WorkerOptions(
+            entrypoint_fnc=livekit_entrypoint,
+            agent_name="talknex-voice-agent",
+        )
+    )
 
 
 if __name__ == "__main__":

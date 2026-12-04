@@ -56,4 +56,18 @@ export class AdminAiProvidersController {
   async testConnection(@Param('id') id: string) {
     return this.providersService.testConnection(id);
   }
+
+  @Post(':id/set-default')
+  @RequirePermissions('providers.configure')
+  @ApiOperation({ summary: 'Promote provider to Priority 1 active default for its category (STT/LLM/TTS)' })
+  async setDefault(@Param('id') id: string) {
+    return this.providersService.setDefaultProvider(id);
+  }
+
+  @Post(':id/reset-usage')
+  @RequirePermissions('providers.configure')
+  @ApiOperation({ summary: 'Reset tracked usage units and cost counters for a new free-tier billing cycle' })
+  async resetUsage(@Param('id') id: string) {
+    return this.providersService.resetUsage(id);
+  }
 }

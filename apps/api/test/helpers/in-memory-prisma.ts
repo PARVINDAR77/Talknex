@@ -561,6 +561,7 @@ export class InMemoryPrismaService {
     return out;
   });
   usageMetric = this.createDelegate('usageMetric');
+  providerUsageEvent = this.createDelegate('providerUsageEvent');
 
   async seedTestUsers(): Promise<void> {
     const adminHash = await argon2.hash('TalkNexAdmin#2026!', {

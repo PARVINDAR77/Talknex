@@ -595,6 +595,15 @@ model AiProvider {
   adapterId            String               @unique @map("adapter_id")
   endpointUrl          String?              @map("endpoint_url")
   apiKeyMasked         String               @map("api_key_masked")
+  apiKeyEncrypted      String?              @map("api_key_encrypted")
+  accountEmail         String?              @map("account_email")
+  unitType             String               @default("minutes") @map("unit_type")
+  creditLimitUnits     Float                @default(0) @map("credit_limit_units")
+  usedUnits            Float                @default(0) @map("used_units")
+  creditLimitInr       Float                @default(0) @map("credit_limit_inr")
+  usedCostInr          Float                @default(0) @map("used_cost_inr")
+  isDefault            Boolean              @default(false) @map("is_default")
+  autoFailover         Boolean              @default(true) @map("auto_failover")
   supportedModels      Json                 @map("supported_models")
   supportedLanguages   Json                 @map("supported_languages")
   status               ProviderHealthStatus @default(HEALTHY)
@@ -607,8 +616,34 @@ model AiProvider {
   createdAt            DateTime             @default(now()) @map("created_at")
   updatedAt            DateTime             @updatedAt @map("updated_at")
 
+  usageEvents ProviderUsageEvent[]
+
   @@index([category, isActive])
   @@map("ai_providers")
+}
+
+model ProviderUsageEvent {
+  id               String           @id @default(uuid())
+  providerId       String           @map("provider_id")
+  category         ProviderCategory
+  adapterId        String           @map("adapter_id")
+  organizationId   String?          @map("organization_id")
+  userId           String?          @map("user_id")
+  agentId          String?          @map("agent_id")
+  callRecordId     String?          @map("call_record_id")
+  callerLabel      String?          @map("caller_label")
+  unitsUsed        Float            @default(0) @map("units_used")
+  unitType         String           @default("minutes") @map("unit_type")
+  estimatedCostInr Float            @default(0) @map("estimated_cost_inr")
+  isFallback       Boolean          @default(false) @map("is_fallback")
+  createdAt        DateTime         @default(now()) @map("created_at")
+
+  provider AiProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@index([providerId, createdAt])
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+  @@map("provider_usage_events")
 }
 
 model TelephonyProvider {
@@ -704,6 +739,8 @@ model VoiceAgent {
   creditMultiplierBps   Int      @default(100) @map("credit_multiplier_bps")
   allowWhatsAppTransfer Boolean  @default(true) @map("allow_whatsapp_transfer")
   transferPhoneNumber   String?  @map("transfer_phone_number")
+  isPublicShowcase      Boolean  @default(false) @map("is_public_showcase")
+  sampleQuestions       Json?    @map("sample_questions")
   isActive              Boolean  @default(true) @map("is_active")
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
@@ -862,6 +899,8 @@ model CampaignLead {
 model CallRecord {
   id              String       @id @default(uuid())
   organizationId  String       @map("organization_id")
+  userId          String?      @map("user_id")
+  callerLabel     String?      @map("caller_label")
   agentId         String?      @map("agent_id")
   campaignId      String?      @map("campaign_id")
   campaignLeadId  String?      @map("campaign_lead_id")

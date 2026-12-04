@@ -76,6 +76,16 @@ export class VoiceCallStartedRequestDto {
   @IsString()
   callerNumber?: string;
 
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callerLabel?: string;
+
   @ApiProperty({ enum: VoiceChannel })
   @IsEnum(VoiceChannel)
   channel: VoiceChannel;
@@ -266,6 +276,31 @@ export class VoiceCallCompletedRequestDto {
   @ValidateNested()
   @Type(() => VoiceQualificationRequestDto)
   qualification?: VoiceQualificationRequestDto;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callerLabel?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  providerUsage?: {
+    sttAdapter?: string;
+    sttSeconds?: number;
+    llmAdapter?: string;
+    llmInputTokens?: number;
+    llmOutputTokens?: number;
+    ttsAdapter?: string;
+    ttsCharacters?: number;
+    fallbackUsed?: boolean;
+    fallbackReason?: string;
+  };
 }
 
 export class BookAppointmentToolDto {

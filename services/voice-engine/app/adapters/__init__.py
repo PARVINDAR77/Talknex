@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from app.adapters.base import (
     BaseLLMAdapter,
     BaseRealtimeS2SAdapter,
@@ -42,6 +44,37 @@ from app.adapters.tts import (
 from app.config import Settings
 
 
+def _canonical_adapter_key(raw: str | None) -> str:
+    val = (raw or "").strip().lower()
+    if not val:
+        return ""
+    if "deepgram" in val:
+        return "deepgram"
+    if "groq_whisper" in val or "whisper" in val:
+        return "groq_whisper"
+    if "sarvam_tts" in val or "sarvam_bulbul" in val or "bulbul" in val:
+        return "sarvam_bulbul"
+    if "sarvam" in val:
+        return "sarvam"
+    if "groq" in val:
+        return "groq"
+    if "gemini_live" in val:
+        return "gemini_live"
+    if "gemini" in val:
+        return "gemini_flash"
+    if "openai_realtime" in val:
+        return "openai_realtime"
+    if "openai" in val or "gpt" in val:
+        return "openai_gpt4o_mini"
+    if "azure" in val:
+        return "azure_neural"
+    if "cartesia" in val:
+        return "cartesia"
+    if "elevenlabs" in val:
+        return "elevenlabs"
+    return val
+
+
 def _prioritize_chain(
     preferred_id: str,
     registry: dict[str, object],
@@ -56,21 +89,64 @@ def _prioritize_chain(
     return [registry[pid] for pid in ordered_ids]
 
 
+def _extract_runtime_override(
+    runtime_entries: list[dict[str, Any]] | None,
+    canonical_key: str,
+) -> tuple[str | None, str | None]:
+    if not runtime_entries:
+        return None, None
+    for entry in runtime_entries:
+        if _canonical_adapter_key(entry.get("adapterId")) == canonical_key:
+            key = entry.get("apiKey") or None
+            model = entry.get("defaultModel") or None
+            return (str(key).strip() if key else None, str(model).strip() if model else None)
+    return None, None
+
+
 def build_stt_router(
-    settings: Settings, primary_provider: str | None = None
+    settings: Settings,
+    primary_provider: str | None = None,
+    runtime_providers: list[dict[str, Any]] | None = None,
 ) -> FailoverRouter[BaseSTTAdapter]:
-    preferred = (primary_provider or settings.stt_provider or "sarvam").lower()
     sandbox = SandboxSTTAdapter()
+
+    dg_key, dg_model = _extract_runtime_override(runtime_providers, "deepgram")
+    sv_key, sv_model = _extract_runtime_override(runtime_providers, "sarvam")
+    gw_key, gw_model = _extract_runtime_override(runtime_providers, "groq_whisper")
+
     registry: dict[str, BaseSTTAdapter] = {
-        "sarvam": SarvamSTTAdapter(settings.sarvam_api_key),
-        "deepgram": DeepgramSTTAdapter(settings.deepgram_api_key),
-        "groq_whisper": GroqWhisperSTTAdapter(settings.groq_api_key),
+        "deepgram": DeepgramSTTAdapter(
+            dg_key or settings.deepgram_api_key,
+            model=dg_model or settings.deepgram_stt_model,
+        ),
+        "sarvam": SarvamSTTAdapter(
+            sv_key or settings.sarvam_api_key,
+            model=sv_model or settings.sarvam_stt_model,
+        ),
+        "groq_whisper": GroqWhisperSTTAdapter(
+            gw_key or settings.groq_api_key,
+            model=gw_model or "whisper-large-v3-turbo",
+        ),
         "sandbox": sandbox,
     }
+
+    preferred = _canonical_adapter_key(primary_provider or settings.stt_provider or "deepgram")
     if preferred == "sandbox":
         chain: list[BaseSTTAdapter] = [sandbox]
+    elif runtime_providers:
+        # Respect Super Admin Priority + Quota Auto-Failover ordering first!
+        ordered: list[str] = []
+        for entry in runtime_providers:
+            ck = _canonical_adapter_key(entry.get("adapterId"))
+            if ck in registry and ck not in ordered:
+                ordered.append(ck)
+        for fallback_id in ("deepgram", "sarvam", "groq_whisper"):
+            if fallback_id not in ordered and fallback_id in registry:
+                ordered.append(fallback_id)
+        chain = [registry[pid] for pid in ordered]
     else:
-        chain = _prioritize_chain(preferred, registry, ["sarvam", "deepgram", "groq_whisper"])
+        chain = _prioritize_chain(preferred, registry, ["deepgram", "sarvam", "groq_whisper"])
+
     return FailoverRouter(
         category="stt",
         adapters=chain,
@@ -82,22 +158,50 @@ def build_stt_router(
 
 
 def build_llm_router(
-    settings: Settings, primary_provider: str | None = None
+    settings: Settings,
+    primary_provider: str | None = None,
+    runtime_providers: list[dict[str, Any]] | None = None,
 ) -> FailoverRouter[BaseLLMAdapter]:
-    preferred = (primary_provider or settings.llm_provider or "gemini_flash").lower()
     sandbox = SandboxLLMAdapter()
+
+    gr_key, gr_model = _extract_runtime_override(runtime_providers, "groq")
+    gm_key, gm_model = _extract_runtime_override(runtime_providers, "gemini_flash")
+    oa_key, oa_model = _extract_runtime_override(runtime_providers, "openai_gpt4o_mini")
+
     registry: dict[str, BaseLLMAdapter] = {
-        "groq": GroqLLMAdapter(settings.groq_api_key),
-        "gemini_flash": GeminiFlashLLMAdapter(settings.gemini_api_key),
-        "openai_gpt4o_mini": OpenAIGPT4oMiniAdapter(settings.openai_api_key),
+        "groq": GroqLLMAdapter(
+            gr_key or settings.groq_api_key,
+            model=gr_model or settings.groq_llm_model,
+        ),
+        "gemini_flash": GeminiFlashLLMAdapter(
+            gm_key or settings.gemini_api_key,
+            model=gm_model or settings.gemini_llm_model,
+        ),
+        "openai_gpt4o_mini": OpenAIGPT4oMiniAdapter(
+            oa_key or settings.openai_api_key,
+            model=oa_model or "gpt-4o-mini",
+        ),
         "sandbox": sandbox,
     }
+
+    preferred = _canonical_adapter_key(primary_provider or settings.llm_provider or "groq")
     if preferred == "sandbox":
         chain: list[BaseLLMAdapter] = [sandbox]
+    elif runtime_providers:
+        ordered: list[str] = []
+        for entry in runtime_providers:
+            ck = _canonical_adapter_key(entry.get("adapterId"))
+            if ck in registry and ck not in ordered:
+                ordered.append(ck)
+        for fallback_id in ("groq", "gemini_flash", "openai_gpt4o_mini"):
+            if fallback_id not in ordered and fallback_id in registry:
+                ordered.append(fallback_id)
+        chain = [registry[pid] for pid in ordered]
     else:
         chain = _prioritize_chain(
-            preferred, registry, ["gemini_flash", "groq", "openai_gpt4o_mini"]
+            preferred, registry, ["groq", "gemini_flash", "openai_gpt4o_mini"]
         )
+
     return FailoverRouter(
         category="llm",
         adapters=chain,
@@ -109,25 +213,54 @@ def build_llm_router(
 
 
 def build_tts_router(
-    settings: Settings, primary_provider: str | None = None
+    settings: Settings,
+    primary_provider: str | None = None,
+    runtime_providers: list[dict[str, Any]] | None = None,
 ) -> FailoverRouter[BaseTTSAdapter]:
-    preferred = (primary_provider or settings.tts_provider or "azure_neural").lower()
     sandbox = SandboxTTSAdapter()
+
+    sv_key, sv_model = _extract_runtime_override(runtime_providers, "sarvam_bulbul")
+    az_key, _ = _extract_runtime_override(runtime_providers, "azure_neural")
+    ct_key, ct_model = _extract_runtime_override(runtime_providers, "cartesia")
+    el_key, el_model = _extract_runtime_override(runtime_providers, "elevenlabs")
+
     registry: dict[str, BaseTTSAdapter] = {
-        "azure_neural": AzureNeuralTTSAdapter(
-            settings.azure_speech_key, settings.azure_speech_region
+        "sarvam_bulbul": SarvamBulbulTTSAdapter(
+            sv_key or settings.sarvam_api_key,
+            model=sv_model or settings.sarvam_tts_model,
         ),
-        "sarvam_bulbul": SarvamBulbulTTSAdapter(settings.sarvam_api_key),
-        "cartesia": CartesiaTTSAdapter(settings.cartesia_api_key),
-        "elevenlabs": ElevenLabsTTSAdapter(settings.elevenlabs_api_key),
+        "azure_neural": AzureNeuralTTSAdapter(
+            az_key or settings.azure_speech_key, settings.azure_speech_region
+        ),
+        "cartesia": CartesiaTTSAdapter(
+            ct_key or settings.cartesia_api_key,
+            model=ct_model or "sonic-2",
+        ),
+        "elevenlabs": ElevenLabsTTSAdapter(
+            el_key or settings.elevenlabs_api_key,
+            model=el_model or "eleven_flash_v2_5",
+        ),
         "sandbox": sandbox,
     }
+
+    preferred = _canonical_adapter_key(primary_provider or settings.tts_provider or "sarvam_bulbul")
     if preferred == "sandbox":
         chain: list[BaseTTSAdapter] = [sandbox]
+    elif runtime_providers:
+        ordered: list[str] = []
+        for entry in runtime_providers:
+            ck = _canonical_adapter_key(entry.get("adapterId"))
+            if ck in registry and ck not in ordered:
+                ordered.append(ck)
+        for fallback_id in ("sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"):
+            if fallback_id not in ordered and fallback_id in registry:
+                ordered.append(fallback_id)
+        chain = [registry[pid] for pid in ordered]
     else:
         chain = _prioritize_chain(
-            preferred, registry, ["azure_neural", "sarvam_bulbul", "cartesia", "elevenlabs"]
+            preferred, registry, ["sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"]
         )
+
     return FailoverRouter(
         category="tts",
         adapters=chain,

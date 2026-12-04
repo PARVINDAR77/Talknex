@@ -259,6 +259,21 @@ export interface AdminAiProviderItem {
   adapterId: string;
   endpointUrl?: string | null;
   apiKeyMasked: string;
+  accountEmail?: string | null;
+  unitType?: string;
+  creditLimitUnits?: number;
+  usedUnits?: number;
+  remainingUnits?: number | null;
+  creditLimitInr?: number;
+  usedCostInr?: number;
+  remainingInr?: number | null;
+  utilizationPercent?: number;
+  quotaStatus?: 'OK' | 'WARNING_80' | 'EXHAUSTED' | 'UNLIMITED';
+  isDefault?: boolean;
+  autoFailover?: boolean;
+  hasEncryptedKey?: boolean;
+  hasEnvKey?: boolean;
+  keyConfigured?: boolean;
   supportedModels: string[];
   supportedLanguages: string[];
   status: 'HEALTHY' | 'DEGRADED' | 'DOWN' | 'TESTING';
@@ -268,6 +283,93 @@ export interface AdminAiProviderItem {
   usageSharePercent: number;
   estimatedCostPerUnit: number;
   isActive: boolean;
+}
+
+export interface AdminUsageAttributionResponse {
+  timeRange: string;
+  totals: {
+    activeProviders: number;
+    exhaustedProviders: number;
+    totalCalls: number;
+    totalMinutes: number;
+    totalProviderCostInr: number;
+    uniqueActors: number;
+  };
+  providerLimits: Array<{
+    id: string;
+    name: string;
+    category: 'STT' | 'LLM' | 'TTS';
+    adapterId: string;
+    accountEmail: string | null;
+    unitType: string;
+    isDefault: boolean;
+    isActive: boolean;
+    autoFailover: boolean;
+    keyConfigured: boolean;
+    apiKeyMasked: string;
+    creditLimitUnits: number;
+    usedUnits: number;
+    remainingUnits: number | null;
+    creditLimitInr: number;
+    usedCostInr: number;
+    remainingInr: number | null;
+    utilizationPercent: number;
+    quotaStatus: 'OK' | 'WARNING_80' | 'EXHAUSTED' | 'UNLIMITED';
+    eventsInPeriod: number;
+    fallbackTriggers: number;
+    periodUnits: number;
+    periodCostInr: number;
+  }>;
+  byOrganization: Array<{
+    organizationId: string;
+    organizationName: string;
+    industry: string;
+    calls: number;
+    totalMinutes: number;
+    sttMinutes: number;
+    llmTokens: number;
+    ttsCharacters: number;
+    providerCostInr: number;
+    billedInr: number;
+    lastActivityAt: string | null;
+  }>;
+  byUser: Array<{
+    actorKey: string;
+    userId: string | null;
+    displayName: string;
+    emailOrIp: string;
+    actorType: 'REGISTERED_USER' | 'PUBLIC_VISITOR';
+    calls: number;
+    totalMinutes: number;
+    providerCostInr: number;
+    industries: string[];
+    lastActiveAt: string | null;
+  }>;
+  byAgent: Array<{
+    agentId: string;
+    agentName: string;
+    industry: string;
+    organizationName: string;
+    isPublicShowcase: boolean;
+    calls: number;
+    totalMinutes: number;
+    avgLatencyMs: number;
+    providerCostInr: number;
+  }>;
+  recentEvents: Array<{
+    id: string;
+    providerName: string;
+    category: string;
+    adapterId: string;
+    organizationName: string;
+    actor: string;
+    agentName: string | null;
+    unitsUsed: number;
+    unitType: string;
+    estimatedCostInr: number;
+    isFallback: boolean;
+    createdAt: string;
+  }>;
 }
 
 export interface AdminTelephonyProviderItem {
@@ -672,7 +774,14 @@ export const adminApi = {
     category: 'STT' | 'LLM' | 'TTS';
     adapterId: string;
     endpointUrl?: string;
+    apiKey?: string;
     apiKeyMasked?: string;
+    accountEmail?: string;
+    unitType?: string;
+    creditLimitUnits?: number;
+    creditLimitInr?: number;
+    isDefault?: boolean;
+    autoFailover?: boolean;
     supportedModels?: string[];
     supportedLanguages?: string[];
     priority?: number;
@@ -685,7 +794,15 @@ export const adminApi = {
     dto: Partial<{
       name: string;
       endpointUrl: string;
-      apiKeyMasked: string;
+      apiKey: string;
+      accountEmail: string;
+      unitType: string;
+      creditLimitUnits: number;
+      creditLimitInr: number;
+      isDefault: boolean;
+      autoFailover: boolean;
+      supportedModels: string[];
+      supportedLanguages: string[];
       status: string;
       priority: number;
       estimatedCostPerUnit: number;
@@ -697,11 +814,28 @@ export const adminApi = {
       body: JSON.stringify(dto)
     });
   },
-  testAiProvider(id: string): Promise<{ status: string; latencyMs: number; message?: string }> {
+  testAiProvider(
+    id: string
+  ): Promise<{ success?: boolean; status: string; latencyMs: number; message?: string; keyVerified?: boolean }> {
     return apiFetch(`/admin/ai-providers/${encodeURIComponent(id)}/test-connection`, {
       method: 'POST',
       body: JSON.stringify({})
     });
+  },
+  setDefaultAiProvider(id: string): Promise<AdminAiProviderItem> {
+    return apiFetch(`/admin/ai-providers/${encodeURIComponent(id)}/set-default`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
+  resetAiProviderUsage(id: string): Promise<AdminAiProviderItem> {
+    return apiFetch(`/admin/ai-providers/${encodeURIComponent(id)}/reset-usage`, {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
+  getUsageAttribution(timeRange = 'Last 30 Days'): Promise<AdminUsageAttributionResponse> {
+    return apiFetch(`/admin/analytics/usage-attribution${buildQuery({ timeRange })}`);
   },
 
   // Telephony Carriers & SIP Trunk Pools

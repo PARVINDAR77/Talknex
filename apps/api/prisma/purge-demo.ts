@@ -78,6 +78,10 @@ async function main() {
     let deletedOrgs = 0;
 
     if (demoOrgIds.length > 0) {
+      await tx.providerUsageEvent.deleteMany({
+        where: { organizationId: { in: demoOrgIds } }
+      });
+
       // Campaign -> VoiceAgent uses onDelete: Restrict, so delete campaigns first
       const campRes = await tx.campaign.deleteMany({
         where: { organizationId: { in: demoOrgIds } }

@@ -28,7 +28,7 @@ def _format_openai_messages(messages: list[LLMMessage]) -> list[dict[str, str]]:
 class GroqLLMAdapter(BaseLLMAdapter):
     provider_id = "groq"
 
-    def __init__(self, api_key: str, model: str = "llama-3.3-70b-versatile") -> None:
+    def __init__(self, api_key: str, model: str = "openai/gpt-oss-20b") -> None:
         self.api_key = api_key.strip()
         self.model = model
 

@@ -126,6 +126,46 @@ services:
     ports:
       - "127.0.0.1:${VOICE_ENGINE_HOST_PORT:-8081}:8081"
 
+  voice-worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/Dockerfile.voice-engine
+    container_name: talknex-voice-worker
+    restart: unless-stopped
+    command: ["python", "-m", "app.agent_worker", "start"]
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1G
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      livekit:
+        condition: service_started
+      api:
+        condition: service_started
+    env_file:
+      - path: .env
+        required: false
+      - path: services/voice-engine/.env
+        required: false
+    environment:
+      VOICE_SANDBOX_MODE: ${VOICE_SANDBOX_MODE:-true}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://talknex_user:talknex_dev_secret@postgres:5432/talknex_db}
+      REDIS_URL: redis://redis:6379/0
+      LIVEKIT_URL: ws://livekit:7880
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-talknex_lk_dev_key}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
+      INTERNAL_API_URL: http://api:4000
+      INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
+
   api:
     build:
       context: .

@@ -214,4 +214,354 @@ export class AdminAnalyticsService {
       }))
     };
   }
+
+  async getUsageAttribution(timeRange = 'Last 30 Days') {
+    const cutoff = this.resolveCutoff(timeRange);
+
+    const [providers, usageEvents, calls, orgs, users, agents] = await Promise.all([
+      this.prisma.aiProvider.findMany({
+        orderBy: [{ category: 'asc' }, { isDefault: 'desc' }, { priority: 'asc' }]
+      }),
+      this.prisma.providerUsageEvent.findMany({
+        where: { createdAt: { gte: cutoff } },
+        orderBy: { createdAt: 'desc' }
+      }),
+      this.prisma.callRecord.findMany({
+        where: { createdAt: { gte: cutoff } },
+        select: {
+          id: true,
+          organizationId: true,
+          agentId: true,
+          agentName: true,
+          userId: true,
+          callerLabel: true,
+          callerNumber: true,
+          channel: true,
+          durationSeconds: true,
+          latencyP50Ms: true,
+          costPaise: true,
+          billedPaise: true,
+          createdAt: true
+        },
+        orderBy: { createdAt: 'desc' }
+      }),
+      this.prisma.organization.findMany({
+        select: { id: true, name: true, slug: true, industry: true }
+      }),
+      this.prisma.user.findMany({
+        select: { id: true, name: true, email: true, role: true }
+      }),
+      this.prisma.voiceAgent.findMany({
+        select: { id: true, name: true, industry: true, organizationId: true, isPublicShowcase: true }
+      })
+    ]);
+
+    const orgById = new Map(orgs.map((o) => [o.id, o]));
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const agentById = new Map(agents.map((a) => [a.id, a]));
+    const providerById = new Map(providers.map((p) => [p.id, p]));
+
+    // 1. Provider limits & utilization
+    const eventsByProvider = new Map<string, { count: number; fallbacks: number; rangeUnits: number; rangeCostInr: number }>();
+    for (const ev of usageEvents) {
+      const cur = eventsByProvider.get(ev.providerId) || { count: 0, fallbacks: 0, rangeUnits: 0, rangeCostInr: 0 };
+      cur.count += 1;
+      if (ev.isFallback) cur.fallbacks += 1;
+      cur.rangeUnits += Number(ev.unitsUsed ?? 0);
+      cur.rangeCostInr += Number(ev.estimatedCostInr ?? 0);
+      eventsByProvider.set(ev.providerId, cur);
+    }
+
+    const providerLimits = providers.map((p: any) => {
+      const creditLimitUnits = Number(p.creditLimitUnits ?? 0);
+      const usedUnits = Number(p.usedUnits ?? 0);
+      const creditLimitInr = Number(p.creditLimitInr ?? 0);
+      const usedCostInr = Number(p.usedCostInr ?? 0);
+      const remainingUnits = creditLimitUnits > 0 ? Math.max(0, Number((creditLimitUnits - usedUnits).toFixed(2))) : null;
+      const remainingInr = creditLimitInr > 0 ? Math.max(0, Number((creditLimitInr - usedCostInr).toFixed(2))) : null;
+      const unitPct = creditLimitUnits > 0 ? (usedUnits / creditLimitUnits) * 100 : 0;
+      const inrPct = creditLimitInr > 0 ? (usedCostInr / creditLimitInr) * 100 : 0;
+      const utilizationPercent =
+        creditLimitUnits > 0 || creditLimitInr > 0
+          ? Math.min(100, Math.round(Math.max(unitPct, inrPct) * 10) / 10)
+          : 0;
+      const quotaStatus =
+        creditLimitUnits === 0 && creditLimitInr === 0
+          ? 'UNLIMITED'
+          : utilizationPercent >= 100
+            ? 'EXHAUSTED'
+            : utilizationPercent >= 80
+              ? 'WARNING_80'
+              : 'OK';
+      const evStat = eventsByProvider.get(p.id) || { count: 0, fallbacks: 0, rangeUnits: 0, rangeCostInr: 0 };
+
+      return {
+        id: p.id,
+        name: p.name,
+        category: p.category,
+        adapterId: p.adapterId,
+        accountEmail: p.accountEmail ?? null,
+        unitType: p.unitType ?? 'minutes',
+        isDefault: Boolean(p.isDefault),
+        isActive: Boolean(p.isActive),
+        autoFailover: p.autoFailover !== false,
+        keyConfigured: Boolean(p.apiKeyEncrypted),
+        apiKeyMasked: p.apiKeyMasked,
+        creditLimitUnits,
+        usedUnits,
+        remainingUnits,
+        creditLimitInr,
+        usedCostInr,
+        remainingInr,
+        utilizationPercent,
+        quotaStatus,
+        eventsInPeriod: evStat.count,
+        fallbackTriggers: evStat.fallbacks,
+        periodUnits: Math.round(evStat.rangeUnits * 100) / 100,
+        periodCostInr: Math.round(evStat.rangeCostInr * 100) / 100
+      };
+    });
+
+    // 2. Per-organization attribution
+    const orgAgg = new Map<string, {
+      organizationId: string;
+      organizationName: string;
+      industry: string;
+      calls: number;
+      totalSeconds: number;
+      sttMinutes: number;
+      llmTokens: number;
+      ttsCharacters: number;
+      providerCostInr: number;
+      billedInr: number;
+      lastActivityAt: string | null;
+    }>();
+
+    const ensureOrg = (orgId: string) => {
+      let entry = orgAgg.get(orgId);
+      if (!entry) {
+        const org = orgById.get(orgId);
+        entry = {
+          organizationId: orgId,
+          organizationName: org?.name ?? orgId,
+          industry: org?.industry ?? 'General',
+          calls: 0,
+          totalSeconds: 0,
+          sttMinutes: 0,
+          llmTokens: 0,
+          ttsCharacters: 0,
+          providerCostInr: 0,
+          billedInr: 0,
+          lastActivityAt: null
+        };
+        orgAgg.set(orgId, entry);
+      }
+      return entry;
+    };
+
+    for (const c of calls) {
+      const entry = ensureOrg(c.organizationId);
+      entry.calls += 1;
+      entry.totalSeconds += c.durationSeconds || 0;
+      entry.billedInr += paiseToInrNumber(BigInt(c.billedPaise ?? 0));
+      const iso = new Date(c.createdAt).toISOString();
+      if (!entry.lastActivityAt || iso > entry.lastActivityAt) entry.lastActivityAt = iso;
+    }
+
+    for (const ev of usageEvents) {
+      if (!ev.organizationId) continue;
+      const entry = ensureOrg(ev.organizationId);
+      if (ev.category === 'STT') entry.sttMinutes += Number(ev.unitsUsed ?? 0);
+      if (ev.category === 'LLM') entry.llmTokens += Number(ev.unitsUsed ?? 0);
+      if (ev.category === 'TTS') entry.ttsCharacters += Number(ev.unitsUsed ?? 0);
+      entry.providerCostInr += Number(ev.estimatedCostInr ?? 0);
+      const iso = new Date(ev.createdAt).toISOString();
+      if (!entry.lastActivityAt || iso > entry.lastActivityAt) entry.lastActivityAt = iso;
+    }
+
+    const byOrganization = Array.from(orgAgg.values())
+      .map((o) => ({
+        ...o,
+        totalMinutes: Math.round((o.totalSeconds / 60) * 10) / 10,
+        sttMinutes: Math.round(o.sttMinutes * 100) / 100,
+        llmTokens: Math.round(o.llmTokens),
+        ttsCharacters: Math.round(o.ttsCharacters),
+        providerCostInr: Math.round(o.providerCostInr * 100) / 100,
+        billedInr: Math.round(o.billedInr * 100) / 100
+      }))
+      .sort((a, b) => b.calls - a.calls || b.providerCostInr - a.providerCostInr);
+
+    // 3. Per-user / public visitor attribution
+    const userAgg = new Map<string, {
+      actorKey: string;
+      userId: string | null;
+      displayName: string;
+      emailOrIp: string;
+      actorType: 'REGISTERED_USER' | 'PUBLIC_VISITOR';
+      calls: number;
+      totalSeconds: number;
+      providerCostInr: number;
+      totalUnits: number;
+      industries: Set<string>;
+      lastActiveAt: string | null;
+    }>();
+
+    const ensureActor = (userId: string | null | undefined, callerLabel: string | null | undefined, orgId: string) => {
+      const user = userId ? userById.get(userId) : null;
+      const actorKey = user ? `user:${user.id}` : `visitor:${callerLabel || 'Public Demo Visitor'}`;
+      let entry = userAgg.get(actorKey);
+      if (!entry) {
+        entry = {
+          actorKey,
+          userId: user?.id ?? null,
+          displayName: user?.name ?? (callerLabel || 'Public Demo Visitor'),
+          emailOrIp: user?.email ?? (callerLabel || 'Public Studio'),
+          actorType: user ? 'REGISTERED_USER' : 'PUBLIC_VISITOR',
+          calls: 0,
+          totalSeconds: 0,
+          providerCostInr: 0,
+          totalUnits: 0,
+          industries: new Set<string>(),
+          lastActiveAt: null
+        };
+        userAgg.set(actorKey, entry);
+      }
+      const org = orgById.get(orgId);
+      if (org?.industry) entry.industries.add(org.industry);
+      return entry;
+    };
+
+    for (const c of calls) {
+      const entry = ensureActor(c.userId, c.callerLabel || c.callerNumber, c.organizationId);
+      entry.calls += 1;
+      entry.totalSeconds += c.durationSeconds || 0;
+      const iso = new Date(c.createdAt).toISOString();
+      if (!entry.lastActiveAt || iso > entry.lastActiveAt) entry.lastActiveAt = iso;
+    }
+
+    for (const ev of usageEvents) {
+      const entry = ensureActor(ev.userId, ev.callerLabel, ev.organizationId || 'public-showcase');
+      entry.providerCostInr += Number(ev.estimatedCostInr ?? 0);
+      entry.totalUnits += Number(ev.unitsUsed ?? 0);
+      const iso = new Date(ev.createdAt).toISOString();
+      if (!entry.lastActiveAt || iso > entry.lastActiveAt) entry.lastActiveAt = iso;
+    }
+
+    const byUser = Array.from(userAgg.values())
+      .map((u) => ({
+        actorKey: u.actorKey,
+        userId: u.userId,
+        displayName: u.displayName,
+        emailOrIp: u.emailOrIp,
+        actorType: u.actorType,
+        calls: u.calls,
+        totalMinutes: Math.round((u.totalSeconds / 60) * 10) / 10,
+        providerCostInr: Math.round(u.providerCostInr * 100) / 100,
+        industries: Array.from(u.industries),
+        lastActiveAt: u.lastActiveAt
+      }))
+      .sort((a, b) => b.calls - a.calls || b.providerCostInr - a.providerCostInr);
+
+    // 4. Per-agent breakdown
+    const agentAgg = new Map<string, {
+      agentId: string;
+      agentName: string;
+      industry: string;
+      organizationName: string;
+      isPublicShowcase: boolean;
+      calls: number;
+      totalSeconds: number;
+      latencySum: number;
+      latencyCount: number;
+      providerCostInr: number;
+    }>();
+
+    for (const a of agents) {
+      const org = orgById.get(a.organizationId);
+      agentAgg.set(a.id, {
+        agentId: a.id,
+        agentName: a.name,
+        industry: a.industry,
+        organizationName: org?.name ?? a.organizationId,
+        isPublicShowcase: Boolean(a.isPublicShowcase),
+        calls: 0,
+        totalSeconds: 0,
+        latencySum: 0,
+        latencyCount: 0,
+        providerCostInr: 0
+      });
+    }
+
+    for (const c of calls) {
+      if (!c.agentId) continue;
+      const entry = agentAgg.get(c.agentId);
+      if (!entry) continue;
+      entry.calls += 1;
+      entry.totalSeconds += c.durationSeconds || 0;
+      if (typeof c.latencyP50Ms === 'number' && c.latencyP50Ms > 0) {
+        entry.latencySum += c.latencyP50Ms;
+        entry.latencyCount += 1;
+      }
+    }
+
+    for (const ev of usageEvents) {
+      if (!ev.agentId) continue;
+      const entry = agentAgg.get(ev.agentId);
+      if (entry) {
+        entry.providerCostInr += Number(ev.estimatedCostInr ?? 0);
+      }
+    }
+
+    const byAgent = Array.from(agentAgg.values())
+      .map((a) => ({
+        agentId: a.agentId,
+        agentName: a.agentName,
+        industry: a.industry,
+        organizationName: a.organizationName,
+        isPublicShowcase: a.isPublicShowcase,
+        calls: a.calls,
+        totalMinutes: Math.round((a.totalSeconds / 60) * 10) / 10,
+        avgLatencyMs: a.latencyCount > 0 ? Math.round(a.latencySum / a.latencyCount) : 0,
+        providerCostInr: Math.round(a.providerCostInr * 100) / 100
+      }))
+      .sort((a, b) => b.calls - a.calls || a.industry.localeCompare(b.industry));
+
+    const recentEvents = usageEvents.slice(0, 30).map((ev) => {
+      const prov = providerById.get(ev.providerId);
+      const org = ev.organizationId ? orgById.get(ev.organizationId) : null;
+      const user = ev.userId ? userById.get(ev.userId) : null;
+      const agent = ev.agentId ? agentById.get(ev.agentId) : null;
+      return {
+        id: ev.id,
+        providerName: prov?.name ?? ev.providerId,
+        category: ev.category,
+        adapterId: ev.adapterId,
+        organizationName: org?.name ?? ev.organizationId ?? 'Public Showcase',
+        actor: user?.email ?? ev.callerLabel ?? 'Public Visitor',
+        agentName: agent?.name ?? null,
+        unitsUsed: ev.unitsUsed,
+        unitType: ev.unitType,
+        estimatedCostInr: ev.estimatedCostInr,
+        isFallback: ev.isFallback,
+        createdAt: ev.createdAt
+      };
+    });
+
+    return {
+      timeRange,
+      totals: {
+        activeProviders: providers.filter((p) => p.isActive).length,
+        exhaustedProviders: providerLimits.filter((p) => p.quotaStatus === 'EXHAUSTED').length,
+        totalCalls: calls.length,
+        totalMinutes: Math.round((calls.reduce((s, c) => s + (c.durationSeconds || 0), 0) / 60) * 10) / 10,
+        totalProviderCostInr: Math.round(usageEvents.reduce((s, e) => s + Number(e.estimatedCostInr ?? 0), 0) * 100) / 100,
+        uniqueActors: byUser.length
+      },
+      providerLimits,
+      byOrganization,
+      byUser,
+      byAgent,
+      recentEvents
+    };
+  }
 }

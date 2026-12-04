@@ -25,7 +25,7 @@ def _pcm16_to_wav(pcm_bytes: bytes, sample_rate: int = 16000) -> bytes:
 class SarvamSTTAdapter(BaseSTTAdapter):
     provider_id = "sarvam"
 
-    def __init__(self, api_key: str, model: str = "saaras:v2") -> None:
+    def __init__(self, api_key: str, model: str = "saarika:v2.5") -> None:
         self.api_key = api_key.strip()
         self.model = model
 
@@ -66,7 +66,7 @@ class SarvamSTTAdapter(BaseSTTAdapter):
 class DeepgramSTTAdapter(BaseSTTAdapter):
     provider_id = "deepgram"
 
-    def __init__(self, api_key: str, model: str = "nova-3") -> None:
+    def __init__(self, api_key: str, model: str = "nova-2") -> None:
         self.api_key = api_key.strip()
         self.model = model
 
@@ -81,6 +81,9 @@ class DeepgramSTTAdapter(BaseSTTAdapter):
             raise ProviderUnavailableError("DEEPGRAM_API_KEY is not configured")
         t0 = time.perf_counter()
         dg_lang = language.split("-")[0] if "-" in language else language
+        if dg_lang not in ("en", "hi", "ta", "te", "kn", "ml", "mr", "bn", "gu", "multi"):
+            dg_lang = "multi"
+        wav_bytes = _pcm16_to_wav(audio_bytes, sample_rate=sample_rate)
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.post(
                 "https://api.deepgram.com/v1/listen",
@@ -92,9 +95,9 @@ class DeepgramSTTAdapter(BaseSTTAdapter):
                 },
                 headers={
                     "Authorization": f"Token {self.api_key}",
-                    "Content-Type": "audio/wav" if audio_bytes[:4] == b"RIFF" else "audio/raw",
+                    "Content-Type": "audio/wav",
                 },
-                content=_pcm16_to_wav(audio_bytes, sample_rate=sample_rate),
+                content=wav_bytes,
             )
             if resp.status_code >= 400:
                 raise ProviderUnavailableError(

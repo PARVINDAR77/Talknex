@@ -501,6 +501,33 @@ export function VoiceCallWidget() {
         track.detach().forEach((el) => el.remove());
       });
 
+      room.on(RoomEvent.DataReceived, (payload) => {
+        if (!isLiveActiveRef.current) return;
+        try {
+          const msg = JSON.parse(new TextDecoder().decode(payload));
+          if (msg?.type === 'transcript' && msg.text) {
+            setLiveTranscript((prev) => [
+              ...prev,
+              {
+                speaker: msg.speaker === 'USER' ? 'You' : 'TalkNex AI',
+                text: String(msg.text)
+              }
+            ]);
+          } else if (msg?.type === 'status') {
+            if (msg.state === 'speaking') {
+              setIsAiSpeaking(true);
+              setLiveStatus('TalkNex AI Speaking · Interrupt anytime');
+            } else if (msg.state === 'thinking') {
+              setIsAiSpeaking(false);
+              setLiveStatus('TalkNex AI Thinking…');
+            } else {
+              setIsAiSpeaking(false);
+              setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Live Voice Connected · Speak now');
+            }
+          }
+        } catch {}
+      });
+
       room.on(RoomEvent.Disconnected, () => {
         if (isLiveActiveRef.current) {
           endLiveCall();

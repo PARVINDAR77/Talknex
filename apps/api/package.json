@@ -13,6 +13,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:seed": "ts-node prisma/seed.ts",
     "prisma:seed:demo": "ts-node prisma/seed-demo.ts",
+    "prisma:seed:showcase15": "ts-node prisma/seed-15-industries.ts",
     "prisma:purge:demo": "ts-node prisma/purge-demo.ts",
     "test": "jest",
     "test:watch": "jest --watch",
