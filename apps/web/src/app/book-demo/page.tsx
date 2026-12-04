@@ -104,22 +104,12 @@ export default function BookDemoPage() {
     availableDates: Array<{ date: string; dayName: string; slots: string[] }>;
   }>({
     timeZone: 'Asia/Kolkata (IST)',
-    availableDates: [
-      { date: '2026-11-14', dayName: 'Sat', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-16', dayName: 'Mon', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-17', dayName: 'Tue', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-18', dayName: 'Wed', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-19', dayName: 'Thu', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-20', dayName: 'Fri', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-21', dayName: 'Sat', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-23', dayName: 'Mon', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-24', dayName: 'Tue', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] },
-      { date: '2026-11-25', dayName: 'Wed', slots: ['10:30 AM', '11:30 AM', '02:00 PM', '03:30 PM', '04:30 PM', '05:30 PM'] }
-    ]
+    availableDates: []
   });
+  const [loadingAvailability, setLoadingAvailability] = useState<boolean>(true);
 
-  const [selectedDate, setSelectedDate] = useState<string>('2026-11-14');
-  const [selectedSlot, setSelectedSlot] = useState<string>('10:30 AM');
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [selectedSlot, setSelectedSlot] = useState<string>('');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('Hindi');
   const [selectedVolume, setSelectedVolume] = useState<string>('5K – 25K mins/mo');
   const [activeAudioSample, setActiveAudioSample] = useState<number>(0);
@@ -141,9 +131,12 @@ export default function BookDemoPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     async function loadAvailability() {
+      setLoadingAvailability(true);
       try {
         const data = await api.getDemoAvailability();
+        if (!active) return;
         if (data && Array.isArray(data.availableDates) && data.availableDates.length > 0) {
           setAvailability(data);
           setSelectedDate(data.availableDates[0].date);
@@ -152,10 +145,15 @@ export default function BookDemoPage() {
           }
         }
       } catch {
-        // Fallback initialized in state
+        // Honest empty state handled in UI
+      } finally {
+        if (active) setLoadingAvailability(false);
       }
     }
     loadAvailability();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -641,6 +639,20 @@ export default function BookDemoPage() {
                       </div>
 
                       {/* 5-Column Symmetrical Grid (2 Rows of 5) */}
+                      {loadingAvailability ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                          {Array.from({ length: 5 }).map((_, i) => (
+                            <div
+                              key={i}
+                              className="h-24 rounded-2xl border border-[#E6E0D6] bg-[#FAF8F5] animate-pulse"
+                            />
+                          ))}
+                        </div>
+                      ) : availability.availableDates.length === 0 ? (
+                        <div className="p-4 rounded-2xl border border-[#E6E0D6] bg-[#FAF8F5] text-xs text-[#57534E]">
+                          Live scheduling slots are temporarily unavailable. Please use our Contact page or retry shortly.
+                        </div>
+                      ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                         {availability.availableDates.map((d, idx) => {
                           const dateMeta = parseDateCard(d.date, d.dayName);
@@ -692,6 +704,7 @@ export default function BookDemoPage() {
                           );
                         })}
                       </div>
+                      )}
                     </div>
 
                     {/* Step 2: Time Slot Radio Grid */}

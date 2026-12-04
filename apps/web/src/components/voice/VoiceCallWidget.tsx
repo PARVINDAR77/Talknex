@@ -439,14 +439,15 @@ export function VoiceCallWidget() {
 
       const reply =
         data.answer ||
-        'TalkNex ke plans ₹2,999 per month se start hote hain jisme 750 calling minutes aur sub-500ms latency milti hai. Aap kya janna chahte hain?';
+        data.error ||
+        'Voice assistant is temporarily busy. Please try your question again in a moment.';
 
       setLiveTranscript((prev) => [...prev, { speaker: 'TalkNex AI', text: reply }]);
       speakAiReply(reply);
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') return;
       const fallback =
-        'TalkNex AI telephony native Hindi, Gujarati aur English fluently bolta hai. Boliye aap plans ke baare mein kya janna chahte hain?';
+        'Unable to reach the voice assistant right now. Please try again in a moment or book a live demo.';
       setLiveTranscript((prev) => [...prev, { speaker: 'TalkNex AI', text: fallback }]);
       speakAiReply(fallback);
     } finally {

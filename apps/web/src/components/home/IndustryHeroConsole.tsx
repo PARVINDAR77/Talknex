@@ -72,8 +72,8 @@ export function IndustryHeroConsole({
                 <span className="font-bold text-[#141311] text-xs mt-0.5 block">Dr. Ananya Sen, MD</span>
               </div>
               <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
-                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">No-Show Rate</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Reduced to 4%</span>
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Reminder Status</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Confirmed via Call</span>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-xs flex items-center justify-between gap-2">
@@ -104,8 +104,8 @@ export function IndustryHeroConsole({
                 <span className="font-bold text-[#141311] text-xs mt-0.5 block">B.Tech Computer Science</span>
               </div>
               <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
-                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Scholarship Eligibility</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">40% Merit Tier</span>
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Eligibility Status</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Merit Verified</span>
               </div>
             </div>
             <div className="p-3 rounded-xl bg-[#FDF0EC] border border-[#F5D2C5] text-xs flex items-center justify-between gap-2">

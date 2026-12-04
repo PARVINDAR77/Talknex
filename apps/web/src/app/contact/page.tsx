@@ -1,12 +1,25 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Mail, Phone, MapPin, Building, Send, CheckCircle2, AlertCircle, Sparkles, Clock, ShieldCheck } from 'lucide-react';
+import type { WebsiteSettingModel } from '@talknex/shared';
 import { api } from '../../services/api';
 import { CtaBanner } from '../../components/home/CtaBanner';
 import { ScrollReveal } from '../../components/shared/ScrollReveal';
 
 export default function ContactPage() {
+  const [settings, setSettings] = useState<WebsiteSettingModel | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.getWebsiteSettings().then((data) => {
+      if (active && data) setSettings(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -71,13 +84,13 @@ export default function ContactPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#57534E]">
             <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span className="text-[#D94E28] font-bold">&lt; 2 Hours</span> Enterprise SLA
+              <span className="text-[#D94E28] font-bold">Direct Team</span> Sales &amp; Support
             </div>
             <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span>Direct Technical Engineers</span>
+              <span>Voice Onboarding Specialists</span>
             </div>
             <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span className="text-[#D94E28] font-bold">Pan-India</span> Onboarding Support
+              <span className="text-[#D94E28] font-bold">Pan-India</span> Deployment Support
             </div>
           </div>
         </div>
@@ -93,9 +106,9 @@ export default function ContactPage() {
                 <div className="absolute top-0 right-0 w-48 h-48 bg-[#D94E28]/10 rounded-full blur-3xl pointer-events-none"></div>
 
                 <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-2 block">
-                  Emperor Smart Solutions
+                  {settings?.companyName || 'Emperor Smart Solutions'}
                 </span>
-                <h2 className="text-2xl font-extrabold text-white mb-6">Headquarters & Offices</h2>
+                <h2 className="text-2xl font-extrabold text-white mb-6">Direct Contact Details</h2>
 
                 <div className="space-y-6 text-xs sm:text-sm">
                   <div className="flex items-start gap-4">
@@ -103,13 +116,19 @@ export default function ContactPage() {
                       <Mail className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-xs text-slate-400 font-medium">Sales & Inquiries</div>
-                      <a href="mailto:sales@talknex.com" className="font-bold text-white hover:text-[#D94E28] transition-colors">
-                        sales@talknex.com
+                      <div className="text-xs text-slate-400 font-medium">Sales &amp; Inquiries</div>
+                      <a
+                        href={`mailto:${settings?.salesEmail || 'sales@talknex.com'}`}
+                        className="font-bold text-white hover:text-[#D94E28] transition-colors"
+                      >
+                        {settings?.salesEmail || 'Loading...'}
                       </a>
                       <div className="text-xs text-slate-400 font-medium mt-2">Technical Support</div>
-                      <a href="mailto:support@talknex.com" className="font-bold text-white hover:text-[#D94E28] transition-colors">
-                        support@talknex.com
+                      <a
+                        href={`mailto:${settings?.supportEmail || 'support@talknex.com'}`}
+                        className="font-bold text-white hover:text-[#D94E28] transition-colors"
+                      >
+                        {settings?.supportEmail || 'Loading...'}
                       </a>
                     </div>
                   </div>
@@ -119,8 +138,8 @@ export default function ContactPage() {
                       <Phone className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-xs text-slate-400 font-medium">Enterprise Helpline</div>
-                      <div className="font-bold text-white">+91 98765 43210</div>
+                      <div className="text-xs text-slate-400 font-medium">Business Helpline</div>
+                      <div className="font-bold text-white">{settings?.contactPhone || 'Loading...'}</div>
                       <div className="text-[11px] text-slate-400 mt-0.5">Monday – Friday: 9:00 AM – 7:00 PM IST</div>
                     </div>
                   </div>
@@ -130,13 +149,9 @@ export default function ContactPage() {
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
-                      <div className="text-xs text-slate-400 font-medium">Gujarat Office</div>
-                      <div className="font-semibold text-white">Emperor Smart Solutions HQ</div>
-                      <div className="text-slate-400 text-xs">SG Highway, Ahmedabad, Gujarat 380054</div>
-
-                      <div className="text-xs text-slate-400 font-medium mt-3">Karnataka Tech Hub</div>
-                      <div className="font-semibold text-white">AI Research Lab</div>
-                      <div className="text-slate-400 text-xs">Indiranagar, Bengaluru, Karnataka 560038</div>
+                      <div className="text-xs text-slate-400 font-medium">Office Address</div>
+                      <div className="font-semibold text-white">{settings?.companyName || 'Emperor Smart Solutions'}</div>
+                      <div className="text-slate-400 text-xs">{settings?.address || 'Loading address...'}</div>
                     </div>
                   </div>
                 </div>
