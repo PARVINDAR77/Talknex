@@ -63,15 +63,15 @@ export function IndustryHeroConsole({
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
                 <span className="text-[10px] text-slate-400 block">Budget Qualified</span>
-                <span className="font-bold text-[#00f59b] text-xs mt-0.5 block">₹1.4 Cr - ₹1.8 Cr</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">₹1.4 Cr - ₹1.8 Cr</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs flex items-center justify-between">
+            <div className="p-2.5 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/25 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-                <Calendar className="w-4 h-4 text-[#00f59b]" />
+                <Calendar className="w-4 h-4 text-[#D94E28]" />
                 <span>Site Visit Booked: Saturday, 11:30 AM</span>
               </div>
-              <span className="text-[10px] font-bold text-[#060b18] bg-[#00f59b] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#141311] bg-[#D94E28] px-2 py-0.5 rounded-full">
                 Confirmed
               </span>
             </div>
@@ -95,15 +95,15 @@ export function IndustryHeroConsole({
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
                 <span className="text-[10px] text-slate-400 block">No-Show Risk</span>
-                <span className="font-bold text-emerald-400 text-xs mt-0.5 block">Reduced to 4%</span>
+                <span className="font-bold text-[#F07A57] text-xs mt-0.5 block">Reduced to 4%</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20 text-xs flex items-center justify-between">
+            <div className="p-2.5 rounded-xl bg-transparent border border-cyan-500/20 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2 text-cyan-300 font-semibold">
                 <Clock className="w-4 h-4 text-cyan-400" />
                 <span>Reminder Delivered in Hindi: Tomorrow 10:00 AM</span>
               </div>
-              <span className="text-[10px] font-bold text-[#060b18] bg-cyan-400 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#141311] bg-cyan-400 px-2 py-0.5 rounded-full">
                 Verified
               </span>
             </div>
@@ -135,7 +135,7 @@ export function IndustryHeroConsole({
                 <GraduationCap className="w-4 h-4 text-purple-400" />
                 <span>Counselor Slot: Today 4:00 PM Confirmed</span>
               </div>
-              <span className="text-[10px] font-bold text-[#060b18] bg-purple-400 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#141311] bg-purple-400 px-2 py-0.5 rounded-full">
                 Lead Pushed
               </span>
             </div>
@@ -160,15 +160,15 @@ export function IndustryHeroConsole({
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
                 <span className="text-[10px] text-slate-400 block">RTO Fraud Probability</span>
-                <span className="font-bold text-[#00f59b] text-xs mt-0.5 block">3.1% (Safe to Dispatch)</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">3.1% (Safe to Dispatch)</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs flex items-center justify-between">
+            <div className="p-2.5 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/25 text-xs flex items-center justify-between">
               <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-                <ShoppingBag className="w-4 h-4 text-[#00f59b]" />
+                <ShoppingBag className="w-4 h-4 text-[#D94E28]" />
                 <span>Approved for Immediate Warehouse Dispatch</span>
               </div>
-              <span className="text-[10px] font-bold text-[#060b18] bg-[#00f59b] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#141311] bg-[#D94E28] px-2 py-0.5 rounded-full">
                 Passed
               </span>
             </div>
@@ -200,7 +200,7 @@ export function IndustryHeroConsole({
                 <Car className="w-4 h-4 text-blue-400" />
                 <span>Slot: Sunday 10:00 AM • Sales Rep Assigned</span>
               </div>
-              <span className="text-[10px] font-bold text-[#060b18] bg-blue-400 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-[#141311] bg-blue-400 px-2 py-0.5 rounded-full">
                 Calendar Synced
               </span>
             </div>
@@ -220,7 +220,7 @@ export function IndustryHeroConsole({
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
                 <span className="text-[10px] text-slate-400 block">Response Latency</span>
-                <span className="font-bold text-[#00f59b] text-xs mt-0.5 block">&lt;450ms Realtime</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">&lt;450ms Realtime</span>
               </div>
               <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
                 <span className="text-[10px] text-slate-400 block">Lead Conversion</span>
@@ -235,12 +235,12 @@ export function IndustryHeroConsole({
   return (
     <div className="w-full max-w-xl mx-auto rounded-3xl bg-[#081022]/95 border border-white/15 p-6 shadow-[0_25px_60px_rgba(0,0,0,0.7)] backdrop-blur-2xl ring-1 ring-white/10 relative overflow-hidden text-left">
       {/* Glow highlight */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#00f59b]/20 rounded-full blur-[80px] pointer-events-none" />
+      <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#D94E28]/20 rounded-full blur-[80px] pointer-events-none" />
 
       {/* Console Top Header */}
       <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#00f59b] to-[#00d284] flex items-center justify-center text-[#060b18] shadow-md shadow-[#00f59b]/20">
+          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#D94E28] to-[#BF3F1D] flex items-center justify-center text-[#141311] shadow-md shadow-[#D94E28]/20">
             <PhoneCall className="w-4 h-4 fill-current" />
           </div>
           <div>
@@ -253,8 +253,8 @@ export function IndustryHeroConsole({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#00f59b]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00f59b] animate-ping" />
+        <div className="flex items-center gap-1.5 bg-[#D94E28]/10 border border-emerald-500/25 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#D94E28]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28] animate-ping" />
           <span>Live Call Active</span>
         </div>
       </div>
@@ -265,7 +265,7 @@ export function IndustryHeroConsole({
       {/* Live Audio Equalizer Waveform */}
       <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs text-slate-300">
-          <Volume2 className="w-4 h-4 text-[#00f59b]" />
+          <Volume2 className="w-4 h-4 text-[#D94E28]" />
           <span className="font-mono text-[11px]">Bilingual Audio Stream</span>
         </div>
 
@@ -275,12 +275,12 @@ export function IndustryHeroConsole({
             <div
               key={i}
               style={{ height: `${h}px` }}
-              className="w-1 bg-gradient-to-t from-[#00f59b] to-emerald-400 rounded-full transition-all duration-200"
+              className="w-1 bg-gradient-to-t from-[#D94E28] to-emerald-400 rounded-full transition-all duration-200"
             />
           ))}
         </div>
 
-        <span className="text-[11px] font-mono font-bold text-emerald-400">
+        <span className="text-[11px] font-mono font-bold text-[#F07A57]">
           Sub-450ms
         </span>
       </div>

@@ -120,7 +120,7 @@ export default function PortalAgentsPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {toast && (
-        <div className="p-3.5 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold flex items-center gap-2 shadow-lg">
+        <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold flex items-center gap-2 shadow-lg">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toast}</span>
         </div>
@@ -128,33 +128,33 @@ export default function PortalAgentsPage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">AI Voice Agents</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">AI Voice Agents</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">
             Configure autonomous multilingual agents, assign voices, and test live calls in your browser.
           </p>
         </div>
 
         <Link
           href="/app/agents/new"
-          className="px-4 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-4 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-4 h-4 stroke-[2.5]" />
           <span>New AI Agent (3-Step Wizard)</span>
         </Link>
       </div>
 
-      <div className="bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="relative w-full sm:w-80">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#78716C]" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search agents by name, industry, or language..."
-            className="w-full bg-[#060b18] border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
           />
         </div>
-        <div className="text-xs text-slate-400 font-mono">
+        <div className="text-xs text-[#57534E] font-mono">
           {filteredAgents.length} {filteredAgents.length === 1 ? 'Agent' : 'Agents'}
         </div>
       </div>
@@ -162,30 +162,30 @@ export default function PortalAgentsPage() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-56 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+            <div key={idx} className="h-56 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
           ))}
         </div>
       ) : error ? (
-        <div className="p-8 rounded-2xl bg-[#0a1329] border border-rose-500/30 text-center space-y-3">
-          <AlertTriangle className="w-7 h-7 text-rose-400 mx-auto" />
-          <p className="text-sm font-bold text-white">Couldn&apos;t load AI agents</p>
-          <p className="text-xs text-slate-400">{error}</p>
+        <div className="p-8 rounded-2xl bg-white border border-red-200 text-center space-y-3">
+          <AlertTriangle className="w-7 h-7 text-[#B91C1C] mx-auto" />
+          <p className="text-sm font-bold text-[#141311]">Couldn&apos;t load AI agents</p>
+          <p className="text-xs text-[#57534E]">{error}</p>
           <button
             type="button"
             onClick={loadAgents}
-            className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
           </button>
         </div>
       ) : filteredAgents.length === 0 ? (
-        <div className="p-12 rounded-2xl bg-[#0a1329]/90 border border-slate-800 text-center space-y-3">
-          <Bot className="w-10 h-10 text-[#00f59b] mx-auto" />
-          <h3 className="text-base font-bold text-white">
+        <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-3">
+          <Bot className="w-10 h-10 text-[#D94E28] mx-auto" />
+          <h3 className="text-base font-bold text-[#141311]">
             {search ? 'No agents match your search' : 'No AI voice agents yet'}
           </h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+          <p className="text-xs text-[#57534E] max-w-md mx-auto">
             {search
               ? 'Try clearing your search filter to see all workspace agents.'
               : 'Use our 3-step setup wizard to configure your first multilingual voice agent and place a live test call.'}
@@ -194,14 +194,14 @@ export default function PortalAgentsPage() {
             <button
               type="button"
               onClick={() => setSearch('')}
-              className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#F3EFE8] text-[#141311] text-xs font-bold cursor-pointer"
             >
               Clear Search
             </button>
           ) : (
             <Link
               href="/app/agents/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold"
             >
               <Plus className="w-4 h-4" />
               <span>Create Your First AI Agent</span>
@@ -213,15 +213,15 @@ export default function PortalAgentsPage() {
           {filteredAgents.map((agent) => (
             <div
               key={agent.id}
-              className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-4"
+              className="bg-white rounded-2xl p-5 border border-[#E6E0D6] hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-extrabold text-white truncate">{agent.name}</h3>
+                      <h3 className="text-sm font-extrabold text-[#141311] truncate">{agent.name}</h3>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{agent.industry} · {agent.languagePrimary}</p>
+                    <p className="text-[11px] text-[#57534E] mt-0.5">{agent.industry} · {agent.languagePrimary}</p>
                   </div>
 
                   <button
@@ -229,37 +229,37 @@ export default function PortalAgentsPage() {
                     onClick={() => handleToggleActive(agent)}
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer shrink-0 ${
                       agent.isActive
-                        ? 'bg-emerald-500/10 text-[#00f59b] border-emerald-500/30'
-                        : 'bg-slate-800 text-slate-400 border-slate-700'
+                        ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
+                        : 'bg-[#F3EFE8] text-[#57534E] border-[#E6E0D6]'
                     }`}
                   >
                     {agent.isActive ? '● Active' : 'Paused'}
                   </button>
                 </div>
 
-                <p className="text-xs text-slate-300 line-clamp-2 bg-[#060b18] p-3 rounded-xl border border-slate-800/80">
+                <p className="text-xs text-[#3D3A35] line-clamp-2 bg-[#FAF8F5] p-3 rounded-xl border border-[#E6E0D6]">
                   &ldquo;{agent.greetingMessage}&rdquo;
                 </p>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
-                  <div className="p-2 rounded-lg bg-[#060b18] border border-slate-800/80">
-                    <span className="text-slate-500 block text-[10px]">Voice Stack</span>
-                    <span className="text-slate-200 font-semibold truncate block">{agent.ttsProvider}</span>
+                  <div className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6]">
+                    <span className="text-[#78716C] block text-[10px]">Voice Stack</span>
+                    <span className="text-[#141311] font-semibold truncate block">{agent.ttsProvider}</span>
                   </div>
-                  <div className="p-2 rounded-lg bg-[#060b18] border border-slate-800/80">
-                    <span className="text-slate-500 block text-[10px]">Credit Rate</span>
-                    <span className="text-[#00f59b] font-bold tabular-nums">
+                  <div className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6]">
+                    <span className="text-[#78716C] block text-[10px]">Credit Rate</span>
+                    <span className="text-[#D94E28] font-bold tabular-nums">
                       {(agent.creditMultiplierBps / 100).toFixed(1)}x Tier
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-3 border-t border-slate-800">
+              <div className="flex items-center gap-2 pt-3 border-t border-[#E6E0D6]">
                 <button
                   type="button"
                   onClick={() => handleStartTestCall(agent)}
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="flex-1 py-2 px-3 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
                   <span>Test Call</span>
@@ -268,7 +268,7 @@ export default function PortalAgentsPage() {
                   type="button"
                   onClick={() => setEditingAgent(agent)}
                   aria-label={`Edit ${agent.name}`}
-                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white cursor-pointer"
+                  className="p-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-[#3D3A35] hover:text-[#141311] cursor-pointer"
                 >
                   <Edit3 className="w-4 h-4" />
                 </button>
@@ -276,7 +276,7 @@ export default function PortalAgentsPage() {
                   type="button"
                   onClick={() => setDeletingAgent(agent)}
                   aria-label={`Delete ${agent.name}`}
-                  className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 cursor-pointer"
+                  className="p-2 rounded-xl bg-red-50 hover:bg-rose-500/20 border border-red-200 text-[#B91C1C] cursor-pointer"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -291,15 +291,15 @@ export default function PortalAgentsPage() {
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end">
           <form
             onSubmit={handleSaveEdit}
-            className="w-full max-w-md bg-[#091122] border-l border-slate-800 h-full p-6 overflow-y-auto flex flex-col justify-between space-y-6"
+            className="w-full max-w-md bg-white border-l border-[#E6E0D6] h-full p-6 overflow-y-auto flex flex-col justify-between space-y-6"
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h3 className="text-base font-extrabold text-white">Edit Agent: {editingAgent.name}</h3>
+              <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
+                <h3 className="text-base font-extrabold text-[#141311]">Edit Agent: {editingAgent.name}</h3>
                 <button
                   type="button"
                   onClick={() => setEditingAgent(null)}
-                  className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="p-1 text-[#57534E] hover:text-[#141311] cursor-pointer"
                   aria-label="Close edit drawer"
                 >
                   <X className="w-4 h-4" />
@@ -308,7 +308,7 @@ export default function PortalAgentsPage() {
 
               <div className="space-y-3 text-xs">
                 <div>
-                  <label htmlFor="edit-agent-name" className="block font-bold text-slate-300 mb-1">
+                  <label htmlFor="edit-agent-name" className="block font-bold text-[#3D3A35] mb-1">
                     Agent Name *
                   </label>
                   <input
@@ -317,12 +317,12 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.name}
                     onChange={(e) => setEditingAgent({ ...editingAgent, name: e.target.value })}
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="edit-agent-greeting" className="block font-bold text-slate-300 mb-1">
+                  <label htmlFor="edit-agent-greeting" className="block font-bold text-[#3D3A35] mb-1">
                     Opening Greeting *
                   </label>
                   <textarea
@@ -331,12 +331,12 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.greetingMessage}
                     onChange={(e) => setEditingAgent({ ...editingAgent, greetingMessage: e.target.value })}
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="edit-agent-prompt" className="block font-bold text-slate-300 mb-1">
+                  <label htmlFor="edit-agent-prompt" className="block font-bold text-[#3D3A35] mb-1">
                     Persona &amp; Instructions *
                   </label>
                   <textarea
@@ -345,12 +345,12 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.systemPrompt}
                     onChange={(e) => setEditingAgent({ ...editingAgent, systemPrompt: e.target.value })}
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="edit-agent-transfer" className="block font-bold text-slate-300 mb-1">
+                  <label htmlFor="edit-agent-transfer" className="block font-bold text-[#3D3A35] mb-1">
                     PSTN Human Handoff Number (Optional)
                   </label>
                   <input
@@ -359,36 +359,36 @@ export default function PortalAgentsPage() {
                     value={editingAgent.transferPhoneNumber || ''}
                     onChange={(e) => setEditingAgent({ ...editingAgent, transferPhoneNumber: e.target.value })}
                     placeholder="+919876543210"
-                    className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-slate-300 cursor-pointer pt-1">
+                <label className="flex items-center gap-2 text-[#3D3A35] cursor-pointer pt-1">
                   <input
                     type="checkbox"
                     checked={editingAgent.allowWhatsAppTransfer}
                     onChange={(e) =>
                       setEditingAgent({ ...editingAgent, allowWhatsAppTransfer: e.target.checked })
                     }
-                    className="rounded accent-[#00f59b]"
+                    className="rounded accent-[#D94E28]"
                   />
                   <span>Allow WhatsApp calls to transfer to Live Inbox</span>
                 </label>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-4 border-t border-[#E6E0D6]">
               <button
                 type="button"
                 onClick={() => setEditingAgent(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:text-[#141311] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingEdit}
-                className="px-4 py-2 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold disabled:opacity-50 cursor-pointer"
               >
                 {savingEdit ? 'Saving...' : 'Save Changes'}
               </button>
@@ -399,26 +399,26 @@ export default function PortalAgentsPage() {
 
       {/* Delete Confirmation Modal */}
       {deletingAgent && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#091122] border border-slate-800 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-extrabold text-white">
+        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#141311]">
               Delete agent &ldquo;{deletingAgent.name}&rdquo;?
             </h3>
-            <p className="text-xs text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#57534E] leading-relaxed">
               This will deactivate and remove this AI voice agent from your workspace. Existing call transcripts and qualified leads will remain preserved.
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E0D6]">
               <button
                 type="button"
                 onClick={() => setDeletingAgent(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:text-[#141311] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-[#B91C1C] text-white text-xs font-bold cursor-pointer"
               >
                 Delete Agent
               </button>

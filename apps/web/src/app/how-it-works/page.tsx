@@ -30,7 +30,7 @@ export default function HowItWorksPage() {
       title: 'Create Your Autonomous AI Agent',
       desc: 'Define your agent persona: Sales Qualifier, Customer Support Specialist, Patient Coordinator, or COD Verifier. Assign personality traits, tone of voice, and primary conversation objectives.',
       icon: Bot,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200'
+      color: 'bg-emerald-50 text-[#D94E28] border-emerald-200'
     },
     {
       num: '02',
@@ -65,7 +65,7 @@ export default function HowItWorksPage() {
       title: 'Launch Outbound Campaign or Enable Inbound',
       desc: 'Upload contact lists for immediate outreach or assign your AI agent to answer all incoming telephone lines 24/7 without wait queues.',
       icon: Play,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200'
+      color: 'bg-emerald-50 text-[#D94E28] border-emerald-200'
     },
     {
       num: '07',
@@ -77,23 +77,23 @@ export default function HowItWorksPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5" />
             <span>7-Step Deployment Architecture</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             How TalkNex Works from{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               Setup to Scale
             </span>
           </h1>
@@ -105,7 +105,7 @@ export default function HowItWorksPage() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/book-demo"
-              className="px-8 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+              className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
             >
               <span>Build Your First Voice Agent</span>
               <ArrowRight className="w-4 h-4" />
@@ -122,7 +122,7 @@ export default function HowItWorksPage() {
             return (
               <ScrollReveal key={s.num} delay={idx * 60} direction="up">
                 <div
-                  className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card flex flex-col sm:flex-row items-start gap-6 hover:border-emerald-400 hover:shadow-lg transition-all duration-300 relative z-10"
+                  className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card flex flex-col sm:flex-row items-start gap-6 hover:border-emerald-400 hover:shadow-lg transition-all duration-300 relative z-10"
                 >
                   <div className="flex items-center gap-4 shrink-0">
                     <div className={`w-14 h-14 rounded-2xl ${s.color} border flex items-center justify-center text-xl font-extrabold font-mono shadow-sm`}>
@@ -132,10 +132,10 @@ export default function HowItWorksPage() {
 
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <Icon className="w-4 h-4 text-emerald-600" />
-                      <h2 className="text-lg sm:text-xl font-bold text-slate-900">{s.title}</h2>
+                      <Icon className="w-4 h-4 text-[#D94E28]" />
+                      <h2 className="text-lg sm:text-xl font-bold text-[#141311]">{s.title}</h2>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed font-normal">
+                    <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal">
                       {s.desc}
                     </p>
                   </div>

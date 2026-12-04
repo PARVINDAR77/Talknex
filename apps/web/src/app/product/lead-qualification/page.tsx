@@ -52,7 +52,7 @@ export default function LeadQualificationPage() {
       title: 'Budget Verification',
       desc: 'Verify purchase budget range in local currency conversationally without awkward robotic questions.',
       metric: 'Budget Qualified',
-      color: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+      color: 'bg-[#D94E28]/10 text-[#D94E28] border-[#D94E28]/25'
     },
     {
       letter: 'A',
@@ -66,7 +66,7 @@ export default function LeadQualificationPage() {
       title: 'Need Discovery',
       desc: 'Probe core pain points, property unit preferences, vehicle specs, or enterprise software requirements.',
       metric: 'Need Verified',
-      color: 'bg-cyan-500/10 text-cyan-600 border-cyan-500/20'
+      color: 'bg-transparent text-cyan-600 border-cyan-500/20'
     },
     {
       letter: 'T',
@@ -82,7 +82,7 @@ export default function LeadQualificationPage() {
       title: 'Dynamic Intent Scoring (0-100)',
       desc: 'Objective algorithms evaluate vocal tone, urgency keywords, and answer quality into a standardized 100-point score.',
       icon: Target,
-      color: 'bg-emerald-50 text-emerald-600'
+      color: 'bg-emerald-50 text-[#D94E28]'
     },
     {
       title: 'Real-Time CRM Field Injection',
@@ -105,26 +105,26 @@ export default function LeadQualificationPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-32 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Pitch & CTAs */}
             <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#00f59b] mb-6 backdrop-blur-md">
-                <UserCheck className="w-3.5 h-3.5 text-[#00f59b]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+                <UserCheck className="w-3.5 h-3.5 text-[#D94E28]" />
                 <span>Automated Sales Pipeline Acceleration</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
                 Real-Time Lead Qualification &amp;{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                   Intent Scoring
                 </span>
               </h1>
@@ -136,7 +136,7 @@ export default function LeadQualificationPage() {
               {/* Verified Metrics Badges */}
               <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#00f59b]">94%</div>
+                  <div className="text-xl font-extrabold text-[#D94E28]">94%</div>
                   <div className="text-[11px] text-slate-400 font-medium">Scoring Accuracy</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
@@ -144,7 +144,7 @@ export default function LeadQualificationPage() {
                   <div className="text-[11px] text-slate-400 font-medium">Sales Velocity</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#00f59b]">Instant</div>
+                  <div className="text-xl font-extrabold text-[#D94E28]">Instant</div>
                   <div className="text-[11px] text-slate-400 font-medium">CRM Webhook Sync</div>
                 </div>
               </div>
@@ -152,7 +152,7 @@ export default function LeadQualificationPage() {
               <div className="flex flex-wrap items-center gap-4">
                 <Link
                   href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Schedule Qualification Demo</span>
                   <ArrowRight className="w-4 h-4" />
@@ -168,23 +168,23 @@ export default function LeadQualificationPage() {
 
             {/* Right Column: Live Intent Scoring Engine Console */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#060b18]/95 border-2 border-emerald-500/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
+              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#141311]/95 border-2 border-[#D94E28]/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
                 {/* Console Top Bar */}
                 <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                     <span className="text-xs font-bold text-white uppercase tracking-wider">BANT Intent Engine</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#00f59b] text-[10px] font-mono font-bold border border-emerald-500/30">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-mono font-bold border border-[#D94E28]/30">
                     Live Call In Progress
                   </span>
                 </div>
 
                 {/* Scored Lead Card */}
-                <div className="p-4 rounded-2xl bg-[#060b18] border border-white/5 mb-4">
+                <div className="p-4 rounded-2xl bg-[#141311] border border-white/5 mb-4">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-white">Rakesh Sharma</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#00f59b] text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-bold">
                       Score: 94/100 (Hot Lead 🔥)
                     </span>
                   </div>
@@ -193,26 +193,26 @@ export default function LeadQualificationPage() {
 
                 {/* BANT Evaluation Matrix */}
                 <div className="space-y-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 flex items-center justify-between">
                     <span className="text-slate-300 font-medium">Budget Check: ₹1.2 Cr - ₹1.5 Cr</span>
-                    <span className="text-emerald-400 font-bold text-[11px]">✓ Verified</span>
+                    <span className="text-[#F07A57] font-bold text-[11px]">✓ Verified</span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 flex items-center justify-between">
                     <span className="text-slate-300 font-medium">Authority: Sole Decision Maker</span>
-                    <span className="text-emerald-400 font-bold text-[11px]">✓ Confirmed</span>
+                    <span className="text-[#F07A57] font-bold text-[11px]">✓ Confirmed</span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 flex items-center justify-between">
                     <span className="text-slate-300 font-medium">Need: Ready-to-Move-In Unit</span>
-                    <span className="text-emerald-400 font-bold text-[11px]">✓ Matched</span>
+                    <span className="text-[#F07A57] font-bold text-[11px]">✓ Matched</span>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between">
+                  <div className="p-2.5 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 flex items-center justify-between">
                     <span className="text-slate-300 font-medium">Timeline: Ready within 30 Days</span>
-                    <span className="text-emerald-400 font-bold text-[11px]">✓ High Urgency</span>
+                    <span className="text-[#F07A57] font-bold text-[11px]">✓ High Urgency</span>
                   </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="text-emerald-400 font-bold">Pushed to Salesforce CRM</span>
+                  <span className="text-[#F07A57] font-bold">Pushed to Salesforce CRM</span>
                   <span className="font-mono">Sync: 0.12s</span>
                 </div>
               </div>
@@ -228,14 +228,14 @@ export default function LeadQualificationPage() {
             isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
           }`}
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D94E28]/10 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-3">
+            <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
             <span>Proven Sales Qualification</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mb-3">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#141311] tracking-tight leading-tight mb-3">
             Objective BANT Qualification on Every Single Call
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-[#57534E]">
             Extract structured buyer signals conversationally while maintaining natural, friendly dialogue.
           </p>
         </div>
@@ -253,7 +253,7 @@ export default function LeadQualificationPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`group p-7 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
+                className={`group p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-8 scale-95 pointer-events-none'
@@ -264,22 +264,22 @@ export default function LeadQualificationPage() {
                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-extrabold text-xl border shadow-sm ${b.color}`}>
                       {b.letter}
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-slate-200">
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-[#E6E0D6]">
                       {b.metric}
                     </span>
                   </div>
 
-                  <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors mb-2">
+                  <h3 className="text-base font-extrabold text-[#141311] group-hover:text-emerald-700 transition-colors mb-2">
                     {b.title}
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  <p className="text-xs text-[#57534E] leading-relaxed font-normal">
                     {b.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#D94E28]">
                   <span>BANT Signal</span>
-                  <Check className="w-4 h-4 text-emerald-600" />
+                  <Check className="w-4 h-4 text-[#D94E28]" />
                 </div>
               </div>
             );
@@ -300,7 +300,7 @@ export default function LeadQualificationPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`p-6 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-lg transition-all duration-300 ${
+                className={`p-6 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-lg transition-all duration-300 ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-6 scale-98 pointer-events-none'
@@ -309,8 +309,8 @@ export default function LeadQualificationPage() {
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${f.color}`}>
                   <Icon className="w-5 h-5" />
                 </div>
-                <h4 className="text-sm font-extrabold text-slate-900 mb-2">{f.title}</h4>
-                <p className="text-xs text-slate-600 leading-relaxed">{f.desc}</p>
+                <h4 className="text-sm font-extrabold text-[#141311] mb-2">{f.title}</h4>
+                <p className="text-xs text-[#57534E] leading-relaxed">{f.desc}</p>
               </div>
             );
           })}

@@ -3,94 +3,73 @@ import Link from 'next/link';
 import { PricingSection } from '../../components/home/PricingSection';
 import { FaqSection } from '../../components/home/FaqSection';
 import { CtaBanner } from '../../components/home/CtaBanner';
-import { CheckCircle2, ShieldCheck, Sparkles, ArrowRight, HelpCircle } from 'lucide-react';
-import { ScrollReveal } from '../../components/shared/ScrollReveal';
+import { Check, ArrowRight } from 'lucide-react';
 
 export const metadata = {
-  title: 'Pricing Plans — TalkNex Transparent Telephony & AI Voice Pricing',
-  description: 'Explore simple, predictable pricing for TalkNex AI voice agents. Choose from Starter, Growth, Business, Scale, and Enterprise plans with zero hidden fees.'
+  title: 'Pricing Plans — TalkNex Voice Calling',
+  description:
+    'Simple, predictable monthly and annual plans for TalkNex phone and WhatsApp voice agents.'
 };
 
 export default function PricingPage() {
   return (
-    <div className="bg-slate-50 min-h-screen">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
-        </div>
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Transparent, Usage-Based Telephony Pricing</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
-            Predictable Plans That Scale With{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
-              Your Growth
-            </span>
-          </h1>
-
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed">
-            Start free with included call minutes. Upgrade seamlessly as your call volume expands across India. No hidden telecom setup fees.
+    <div className="bg-[#FAF8F5] min-h-screen text-[#141311]">
+      {/* Warm Editorial Light Header */}
+      <section className="pt-32 pb-14 sm:pt-36 sm:pb-16 bg-[#FAF8F5] border-b border-[#E6E0D6]">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            Transparent Plans · Zero Hidden Fees
           </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-slate-300 font-mono pt-2">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#00f59b]" />
-              <span>14-Day Full-Featured Free Trial</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#00f59b]" />
-              <span>Zero Setup or Per-Seat Platform Fees</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#00f59b]" />
-              <span>Cancel or Switch Tiers Anytime</span>
-            </div>
+          <h1 className="font-editorial text-4xl sm:text-6xl text-[#141311] leading-[1.05]">
+            Predictable pricing that scales{' '}
+            <span className="italic text-[#D94E28]">with every call.</span>
+          </h1>
+          <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
+            Start free with included minutes, connect your business documents, and upgrade smoothly as your daily call volume grows.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs font-medium text-[#3D3A35]">
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#166534]" />
+              Free onboarding walkthrough
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#166534]" />
+              No per-seat platform fees
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check className="w-3.5 h-3.5 text-[#166534]" />
+              Switch or pause anytime
+            </span>
           </div>
         </div>
       </section>
 
-      {/* Main Pricing Section */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        <ScrollReveal direction="up" delay={50}>
-          <PricingSection />
-        </ScrollReveal>
+      <PricingSection />
 
-        {/* Detailed Feature Comparison Link Card */}
-        <ScrollReveal direction="up" delay={150}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card flex flex-col sm:flex-row items-center justify-between gap-6">
+      {/* Compare Plans Bar */}
+      <section className="py-12 bg-[#FAF8F5] border-b border-[#E6E0D6]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="p-7 sm:p-8 rounded-2xl bg-white border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <div>
-              <h3 className="text-xl font-bold text-slate-900 mb-1">
-                Need a Detailed Feature-by-Feature Breakdown?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600">
-                Inspect full capabilities, concurrency limits, calling features, and SLA guarantees across all plans.
+              <h2 className="text-lg font-bold text-[#141311]">
+                Want to compare every feature side by side?
+              </h2>
+              <p className="text-sm text-[#57534E] mt-1">
+                Review included calling minutes, WhatsApp calling support, live human transfer, and integrations across all tiers.
               </p>
             </div>
             <Link
               href="/pricing/compare"
-              className="px-6 py-3 rounded-full bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold transition-colors inline-flex items-center gap-2 shrink-0"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold shrink-0 w-fit transition-colors"
             >
-              <span>Compare All Plan Features</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Compare All Features</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-        </ScrollReveal>
-
-        {/* Pricing FAQs */}
-        <ScrollReveal direction="up" delay={200}>
-          <div className="max-w-4xl mx-auto">
-            <FaqSection />
-          </div>
-        </ScrollReveal>
+        </div>
       </section>
 
-      {/* CTA Banner */}
+      <FaqSection />
       <CtaBanner />
     </div>
   );

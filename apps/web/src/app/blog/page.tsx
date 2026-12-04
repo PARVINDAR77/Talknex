@@ -35,23 +35,23 @@ export default async function BlogIndexPage() {
   const regularPosts = posts.slice(1);
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Voice Engineering & Telephony Insights</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             Insights, Guides &{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               Best Practices
             </span>
           </h1>
@@ -76,7 +76,7 @@ export default async function BlogIndexPage() {
           <ScrollReveal direction="up" delay={50} className="mb-16">
             <Link
               href={`/blog/${featured.slug}`}
-              className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-400 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group block"
+              className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-400 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group block"
             >
               <div className="lg:col-span-7 h-72 sm:h-96 rounded-2xl overflow-hidden bg-slate-100 relative">
                 {featured.coverImageUrl ? (
@@ -91,7 +91,7 @@ export default async function BlogIndexPage() {
                   </div>
                 )}
                 {featured.category && (
-                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#060b18]/85 backdrop-blur-md text-[#00f59b] text-xs font-bold">
+                  <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#141311]/85 backdrop-blur-md text-[#D94E28] text-xs font-bold">
                     {featured.category.name}
                   </div>
                 )}
@@ -111,18 +111,18 @@ export default async function BlogIndexPage() {
                     </div>
                   </div>
 
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-600 mb-2 block">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#D94E28] mb-2 block">
                     Featured Publication
                   </span>
-                  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4 group-hover:text-emerald-600 transition-colors leading-tight">
+                  <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141311] mb-4 group-hover:text-[#D94E28] transition-colors leading-tight">
                     {featured.title}
                   </h2>
-                  <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                  <p className="text-sm text-[#57534E] leading-relaxed mb-6">
                     {featured.excerpt}
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-2 text-xs font-bold text-emerald-600 group-hover:underline">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-[#D94E28] group-hover:underline">
                   <span>Read Full Article</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>
@@ -137,7 +137,7 @@ export default async function BlogIndexPage() {
             <ScrollReveal key={post.slug} delay={idx * 70} direction="up">
               <Link
                 href={`/blog/${post.slug}`}
-                className="rounded-3xl bg-white border border-slate-200/90 overflow-hidden shadow-soft-card hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
+                className="rounded-3xl bg-white border border-[#E6E0D6] overflow-hidden shadow-soft-card hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
               >
                 <div>
                   <div className="h-52 w-full bg-slate-100 overflow-hidden relative">
@@ -153,7 +153,7 @@ export default async function BlogIndexPage() {
                       </div>
                     )}
                     {post.category && (
-                      <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#060b18]/85 backdrop-blur-md text-[#00f59b] text-[10px] font-bold">
+                      <div className="absolute top-4 left-4 px-3 py-1 rounded-full bg-[#141311]/85 backdrop-blur-md text-[#D94E28] text-[10px] font-bold">
                         {post.category.name}
                       </div>
                     )}
@@ -172,17 +172,17 @@ export default async function BlogIndexPage() {
                       </div>
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug mb-3">
+                    <h3 className="text-base font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors line-clamp-2 leading-snug mb-3">
                       {post.title}
                     </h3>
 
-                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
+                    <p className="text-xs text-[#57534E] leading-relaxed line-clamp-3">
                       {post.excerpt}
                     </p>
                   </div>
                 </div>
 
-                <div className="px-6 pb-6 pt-0 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                <div className="px-6 pb-6 pt-0 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#D94E28]">
                   <span>Read Article</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </div>

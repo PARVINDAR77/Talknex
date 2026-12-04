@@ -48,12 +48,12 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* 2-Column Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -62,13 +62,13 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             <div className="lg:col-span-7 text-left space-y-6">
               <Link
                 href="/use-cases"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] hover:text-emerald-300 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to All Industry Solutions</span>
               </Link>
 
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] backdrop-blur-md">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span>{uc.industry} Enterprise Speech Solution</span>
               </div>
@@ -84,7 +84,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Book Demo for {uc.industry}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -94,7 +94,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                   href="/contact"
                   className="px-6 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white text-sm font-semibold transition-all inline-flex items-center gap-2"
                 >
-                  <PhoneCall className="w-4 h-4 text-[#00f59b]" />
+                  <PhoneCall className="w-4 h-4 text-[#D94E28]" />
                   <span>Talk to Industry Specialist</span>
                 </Link>
               </div>
@@ -103,7 +103,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
               <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/10 max-w-lg">
                 <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
                   <span className="text-[10px] text-slate-400 font-mono block">Speed-to-Lead</span>
-                  <span className="text-sm font-extrabold text-[#00f59b]">&lt; 30 Seconds</span>
+                  <span className="text-sm font-extrabold text-[#D94E28]">&lt; 30 Seconds</span>
                 </div>
                 <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
                   <span className="text-[10px] text-slate-400 font-mono block">Languages</span>
@@ -151,7 +151,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             <div className="p-8 rounded-3xl bg-emerald-50/80 border border-emerald-200/90 shadow-soft-card flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 text-emerald-900 text-xs font-bold uppercase tracking-wider mb-3">
-                  <Sparkles className="w-4 h-4 text-emerald-600" />
+                  <Sparkles className="w-4 h-4 text-[#D94E28]" />
                   <span>The TalkNex Solution</span>
                 </div>
                 <h3 className="text-lg font-bold text-emerald-950 mb-3">
@@ -162,7 +162,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-emerald-200/60 flex items-center gap-2 text-xs font-bold text-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-[#00f59b]" />
+                <span className="w-2 h-2 rounded-full bg-[#D94E28]" />
                 <span>Result: Instant response & 3x higher meeting conversion</span>
               </div>
             </div>
@@ -172,14 +172,14 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
         {/* Real Live Audio Dialogue Flow Simulator */}
         {uc.sampleDialogue && uc.sampleDialogue.length > 0 && (
           <ScrollReveal direction="up" delay={150}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-100 pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#D94E28] flex items-center justify-center shrink-0">
                     <MessageSquare className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-slate-900">
+                    <h2 className="text-lg font-bold text-[#141311]">
                       Live Conversational Audio Flow
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -189,7 +189,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                 </div>
 
                 <div className="flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full shrink-0">
-                  <Volume2 className="w-4 h-4 text-emerald-600 animate-pulse" />
+                  <Volume2 className="w-4 h-4 text-[#D94E28] animate-pulse" />
                   <span>Full-Duplex Speech Active</span>
                 </div>
               </div>
@@ -200,16 +200,16 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                   return (
                     <div
                       key={idx}
-                      className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed transition-all hover:border-[#00f59b]/50 ${
+                      className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed transition-all hover:border-[#D94E28]/50 ${
                         isAgent
-                          ? 'bg-emerald-950/40 border border-emerald-500/30 text-emerald-100 ml-4 sm:ml-12 shadow-sm'
+                          ? 'bg-emerald-950/40 border border-[#D94E28]/30 text-emerald-100 ml-4 sm:ml-12 shadow-sm'
                           : 'bg-white/5 border border-white/10 text-slate-200 mr-4 sm:mr-12'
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] font-mono mb-2 opacity-80">
                         <div className="flex items-center gap-2">
                           {isAgent ? (
-                            <Bot className="w-4 h-4 text-[#00f59b]" />
+                            <Bot className="w-4 h-4 text-[#D94E28]" />
                           ) : (
                             <User className="w-4 h-4 text-cyan-400" />
                           )}
@@ -232,13 +232,13 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
         {/* Measurable Business Impact & Benefits */}
         {uc.benefits && uc.benefits.length > 0 && (
           <ScrollReveal direction="up" delay={200}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <div className="max-w-2xl mb-8">
-                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block mb-1">
+                <span className="text-xs font-bold text-[#D94E28] uppercase tracking-wider block mb-1">
                   Measurable ROI
                 </span>
-                <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-                  <TrendingUp className="w-6 h-6 text-emerald-600" />
+                <h2 className="text-2xl font-bold text-[#141311] flex items-center gap-2">
+                  <TrendingUp className="w-6 h-6 text-[#D94E28]" />
                   <span>Business Impact for {uc.industry} Leaders</span>
                 </h2>
               </div>
@@ -247,9 +247,9 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                 {uc.benefits.map((b, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-3.5 p-5 rounded-2xl bg-slate-50 hover:bg-emerald-50/40 border border-slate-200/70 hover:border-emerald-300 transition-all duration-300 group"
+                    className="flex items-start gap-3.5 p-5 rounded-2xl bg-[#FAF8F5] hover:bg-emerald-50/40 border border-[#E6E0D6] hover:border-emerald-300 transition-all duration-300 group"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#00f59b] group-hover:text-[#060b18] transition-colors">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#D94E28] group-hover:text-[#141311] transition-colors">
                       <Check className="w-4 h-4 stroke-[2.5]" />
                     </div>
                     <span className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">
@@ -264,7 +264,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
 
         {/* Customer Proof / Testimonial Quote */}
         <ScrollReveal direction="up" delay={250}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-slate-900 to-[#060b18] text-white border border-white/10 shadow-xl flex flex-col md:flex-row items-center gap-8">
+          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-slate-900 to-[#141311] text-white border border-white/10 shadow-xl flex flex-col md:flex-row items-center gap-8">
             <div className="flex-1 space-y-4">
               <div className="flex items-center gap-1 text-amber-400">
                 {[...Array(5)].map((_, i) => (
@@ -277,12 +277,12 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
               </p>
               <div>
                 <p className="text-sm font-bold text-white">Rakesh Patel</p>
-                <p className="text-xs text-[#00f59b]">Director of Growth &amp; Operations</p>
+                <p className="text-xs text-[#D94E28]">Director of Growth &amp; Operations</p>
               </div>
             </div>
 
             <div className="w-full md:w-auto shrink-0 flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-2xl p-6 text-center">
-              <span className="text-3xl font-extrabold text-[#00f59b]">+380%</span>
+              <span className="text-3xl font-extrabold text-[#D94E28]">+380%</span>
               <span className="text-xs text-slate-300 font-medium mt-1">First-Hour Contact Rate</span>
               <span className="text-[10px] text-slate-400 mt-2 font-mono">Real-time Telephony Telemetry</span>
             </div>

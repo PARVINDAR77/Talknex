@@ -42,23 +42,23 @@ export default function GuidesPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Operational Playbooks & Script Templates</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             Practical Voice Automation{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               Playbooks
             </span>
           </h1>
@@ -75,7 +75,7 @@ export default function GuidesPage() {
           {guides.map((g, i) => (
             <ScrollReveal key={i} delay={i * 80} direction="up">
               <div
-                className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
+                className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
               >
                 <div>
                   <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-4">
@@ -84,10 +84,10 @@ export default function GuidesPage() {
                     </span>
                     <span className="text-slate-400 font-mono">{g.readTime}</span>
                   </div>
-                  <h2 className="text-xl font-bold text-slate-900 mb-3 group-hover:text-emerald-600 transition-colors">
+                  <h2 className="text-xl font-bold text-[#141311] mb-3 group-hover:text-[#D94E28] transition-colors">
                     {g.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-8 font-normal">
+                  <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-8 font-normal">
                     {g.desc}
                   </p>
                 </div>
@@ -95,7 +95,7 @@ export default function GuidesPage() {
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <Link
                     href="/book-demo"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 group-hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D94E28] group-hover:underline"
                   >
                     <span>Request Full Playbook & Template</span>
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />

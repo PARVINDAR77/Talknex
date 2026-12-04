@@ -56,38 +56,38 @@ export default async function UseCasesPage() {
   const getIndustryIcon = (slug: string) => {
     switch (slug) {
       case 'real-estate':
-        return <Building2 className="w-5 h-5 text-emerald-400" />;
+        return <Building2 className="w-5 h-5 text-[#F07A57]" />;
       case 'healthcare':
         return <Stethoscope className="w-5 h-5 text-cyan-400" />;
       case 'education':
         return <GraduationCap className="w-5 h-5 text-purple-400" />;
       case 'ecommerce':
-        return <ShoppingBag className="w-5 h-5 text-emerald-400" />;
+        return <ShoppingBag className="w-5 h-5 text-[#F07A57]" />;
       case 'automotive':
         return <Car className="w-5 h-5 text-blue-400" />;
       default:
-        return <Factory className="w-5 h-5 text-emerald-400" />;
+        return <Factory className="w-5 h-5 text-[#F07A57]" />;
     }
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Pre-Trained Indian Speech Workflows</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
             Engineered for India&apos;s{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               High-Touch Industries
             </span>
           </h1>
@@ -98,13 +98,13 @@ export default async function UseCasesPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-slate-300 pt-2">
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-emerald-400 font-bold">+380%</span> Lead Touch Rate
+              <span className="text-[#F07A57] font-bold">+380%</span> Lead Touch Rate
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
               <span className="text-cyan-400 font-bold">-65%</span> Cost per Qualified Lead
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-[#00f59b] font-bold">100%</span> TRAI &amp; DND Compliant
+              <span className="text-[#D94E28] font-bold">100%</span> TRAI &amp; DND Compliant
             </div>
           </div>
         </div>
@@ -122,7 +122,7 @@ export default async function UseCasesPage() {
               <ScrollReveal key={uc.slug} direction="up" delay={delay}>
                 <Link
                   href={`/use-cases/${uc.slug}`}
-                  className="rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-[#00f59b] hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group h-full"
+                  className="rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#D94E28] hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between overflow-hidden group h-full"
                 >
                   <div>
                     {/* Photo Thumbnail */}
@@ -135,41 +135,41 @@ export default async function UseCasesPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
 
                       {/* ROI Badge */}
-                      <div className="absolute top-4 left-4 bg-[#060b18]/90 border border-white/10 px-3 py-1 rounded-full text-[11px] font-bold text-[#00f59b] flex items-center gap-1.5 backdrop-blur-md">
+                      <div className="absolute top-4 left-4 bg-[#141311]/90 border border-white/10 px-3 py-1 rounded-full text-[11px] font-bold text-[#D94E28] flex items-center gap-1.5 backdrop-blur-md">
                         <TrendingUp className="w-3.5 h-3.5" />
                         <span>{badge.roi}</span>
                       </div>
 
                       {/* Icon Container */}
-                      <div className="absolute bottom-4 left-4 w-10 h-10 rounded-xl bg-[#060b18]/90 border border-white/15 flex items-center justify-center backdrop-blur-md shadow-md">
+                      <div className="absolute bottom-4 left-4 w-10 h-10 rounded-xl bg-[#141311]/90 border border-white/15 flex items-center justify-center backdrop-blur-md shadow-md">
                         {getIndustryIcon(uc.slug)}
                       </div>
                     </div>
 
                     {/* Card Content */}
                     <div className="p-6">
-                      <div className="text-[10px] font-bold font-mono text-emerald-600 uppercase tracking-widest mb-1.5">
+                      <div className="text-[10px] font-bold font-mono text-[#D94E28] uppercase tracking-widest mb-1.5">
                         {uc.industry}
                       </div>
 
-                      <h3 className="text-lg font-bold text-slate-900 mb-2 group-hover:text-emerald-600 transition-colors">
+                      <h3 className="text-lg font-bold text-[#141311] mb-2 group-hover:text-[#D94E28] transition-colors">
                         {uc.title}
                       </h3>
 
-                      <p className="text-xs text-slate-600 leading-relaxed line-clamp-3 mb-4">
+                      <p className="text-xs text-[#57534E] leading-relaxed line-clamp-3 mb-4">
                         {uc.summary}
                       </p>
 
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-[#FAF8F5] p-2.5 rounded-xl border border-slate-100">
+                        <CheckCircle2 className="w-4 h-4 text-[#D94E28] shrink-0" />
                         <span className="truncate">{badge.metric}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="px-6 pb-6 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">
+                  <div className="px-6 pb-6 pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors">
                     <span>Explore {uc.industry} Solution</span>
-                    <ArrowRight className="w-4 h-4 text-emerald-600 group-hover:translate-x-1 transition-transform" />
+                    <ArrowRight className="w-4 h-4 text-[#D94E28] group-hover:translate-x-1 transition-transform" />
                   </div>
                 </Link>
               </ScrollReveal>
@@ -179,42 +179,42 @@ export default async function UseCasesPage() {
 
         {/* Feature Comparison Matrix */}
         <ScrollReveal direction="up" delay={100}>
-          <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+          <div className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
             <div className="text-center max-w-2xl mx-auto mb-10">
-              <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider block mb-1">
+              <span className="text-xs font-bold text-[#D94E28] uppercase tracking-wider block mb-1">
                 Enterprise Standards
               </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#141311]">
                 Built for High Compliance &amp; Low Latency
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100">
+              <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100">
                 <div className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-slate-900 mb-1">100% TRAI Compliant</h4>
+                <h4 className="font-bold text-sm text-[#141311] mb-1">100% TRAI Compliant</h4>
                 <p className="text-xs text-slate-500">
                   DND registry scrubbing, 140-series prefixes, and 9 AM - 9 PM calling windows enforced at carrier level.
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100">
+              <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100">
                 <div className="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center mx-auto mb-3">
                   <Sparkles className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-slate-900 mb-1">Sub-450ms Latency</h4>
+                <h4 className="font-bold text-sm text-[#141311] mb-1">Sub-450ms Latency</h4>
                 <p className="text-xs text-slate-500">
                   Ultra-low latency speech pipelines ensure natural conversational pacing with full-duplex interruptions.
                 </p>
               </div>
 
-              <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100">
+              <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100">
                 <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mx-auto mb-3">
                   <TrendingUp className="w-5 h-5" />
                 </div>
-                <h4 className="font-bold text-sm text-slate-900 mb-1">2-Way CRM Integration</h4>
+                <h4 className="font-bold text-sm text-[#141311] mb-1">2-Way CRM Integration</h4>
                 <p className="text-xs text-slate-500">
                   Push qualified lead data, transcripts, and meeting bookings straight into HubSpot, Salesforce, and Zoho.
                 </p>

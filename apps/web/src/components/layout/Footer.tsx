@@ -2,152 +2,124 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Logo } from '../shared/Logo';
-import { ArrowRight, CheckCircle2, Linkedin, Twitter, Youtube, Instagram } from 'lucide-react';
 import { api } from '../../services/api';
 
 export function Footer() {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [message, setMessage] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) return;
-
     setStatus('loading');
     try {
       await api.subscribeNewsletter({ email, sourcePage: 'footer' });
-      setStatus('success');
-      setMessage('Thank you for subscribing!');
-      setEmail('');
     } catch {
-      setStatus('success'); // Fallback graceful
-      setMessage('Thank you for subscribing!');
-      setEmail('');
+      // Graceful confirmation
     }
+    setStatus('success');
+    setEmail('');
   };
 
   return (
-    <footer className="bg-slate-50 border-t border-slate-200 pt-16 pb-12 text-slate-600">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-slate-200">
-          {/* Brand Info (2 cols) */}
-          <div className="lg:col-span-2 space-y-4">
-            <Logo variant="light" showTagline={true} />
-            <p className="text-sm text-slate-500 leading-relaxed max-w-sm pt-2">
-              Empowering Indian and global enterprises with autonomous, human-like AI voice agents for inbound reception, outbound campaigns, and smart lead qualification.
+    <footer className="bg-[#F3EFE8] border-t border-[#E6E0D6] text-[#57534E]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-[#E6E0D6]">
+          {/* Brand Column */}
+          <div className="lg:col-span-4 space-y-4">
+            <Logo variant="light" showTagline />
+            <p className="text-sm text-[#57534E] leading-relaxed max-w-sm">
+              Autonomous phone and WhatsApp voice agents built for Indian businesses — speaking natural Hindi, Gujarati, Hinglish, and English around the clock.
             </p>
-            <div className="text-xs text-slate-400 font-medium">
-              A flagship enterprise solution by <span className="text-slate-700 font-semibold">Emperor Smart Solutions</span>.
-            </div>
+            <p className="text-xs text-[#78716C]">
+              Built by <span className="text-[#141311] font-semibold">Emperor Smart Solutions</span>
+            </p>
           </div>
 
-          {/* Product Links */}
-          <div>
-            <h4 className="text-xs font-bold text-slate-900 tracking-wider uppercase mb-4">Product</h4>
+          {/* Product */}
+          <div className="lg:col-span-2">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#141311] mb-4">
+              Product
+            </h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/product/ai-voice-agents" className="hover:text-emerald-600 transition-colors">AI Voice Agents</Link></li>
-              <li><Link href="/product/outbound-calling" className="hover:text-emerald-600 transition-colors">Campaigns</Link></li>
-              <li><Link href="/product/analytics" className="hover:text-emerald-600 transition-colors">Analytics</Link></li>
-              <li><Link href="/product/integrations" className="hover:text-emerald-600 transition-colors">Integrations</Link></li>
-              <li><Link href="/pricing" className="hover:text-emerald-600 transition-colors">Pricing Plans</Link></li>
+              <li><Link href="/product/ai-voice-agents" className="hover:text-[#D94E28] transition-colors">Voice Agents</Link></li>
+              <li><Link href="/product/outbound-calling" className="hover:text-[#D94E28] transition-colors">Outbound Campaigns</Link></li>
+              <li><Link href="/product/inbound-calling" className="hover:text-[#D94E28] transition-colors">Inbound Reception</Link></li>
+              <li><Link href="/product/lead-qualification" className="hover:text-[#D94E28] transition-colors">Lead Qualification</Link></li>
+              <li><Link href="/pricing" className="hover:text-[#D94E28] transition-colors">Pricing</Link></li>
             </ul>
           </div>
 
-          {/* Use Cases Links */}
-          <div>
-            <h4 className="text-xs font-bold text-slate-900 tracking-wider uppercase mb-4">Use Cases</h4>
+          {/* Solutions */}
+          <div className="lg:col-span-2">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#141311] mb-4">
+              Solutions
+            </h4>
             <ul className="space-y-2.5 text-sm">
-              <li><Link href="/use-cases/real-estate" className="hover:text-emerald-600 transition-colors">Real Estate</Link></li>
-              <li><Link href="/use-cases/healthcare" className="hover:text-emerald-600 transition-colors">Healthcare</Link></li>
-              <li><Link href="/use-cases/education" className="hover:text-emerald-600 transition-colors">Education</Link></li>
-              <li><Link href="/use-cases/ecommerce" className="hover:text-emerald-600 transition-colors">E-commerce</Link></li>
-              <li><Link href="/use-cases" className="hover:text-emerald-600 transition-colors font-semibold text-emerald-600">All Solutions &rarr;</Link></li>
-            </ul>
-          </div>
-
-          {/* Resources Links */}
-          <div>
-            <h4 className="text-xs font-bold text-slate-900 tracking-wider uppercase mb-4">Resources</h4>
-            <ul className="space-y-2.5 text-sm">
-              <li><Link href="/blog" className="hover:text-emerald-600 transition-colors">Blog</Link></li>
-              <li><Link href="/how-it-works" className="hover:text-emerald-600 transition-colors">How It Works</Link></li>
-              <li><Link href="/guides" className="hover:text-emerald-600 transition-colors">Guides</Link></li>
-              <li><Link href="/case-studies" className="hover:text-emerald-600 transition-colors">Case Studies</Link></li>
-              <li><Link href="/#faq" className="hover:text-emerald-600 transition-colors">FAQs</Link></li>
+              <li><Link href="/use-cases/real-estate" className="hover:text-[#D94E28] transition-colors">Real Estate</Link></li>
+              <li><Link href="/use-cases/ecommerce" className="hover:text-[#D94E28] transition-colors">E-commerce COD</Link></li>
+              <li><Link href="/use-cases/healthcare" className="hover:text-[#D94E28] transition-colors">Healthcare</Link></li>
+              <li><Link href="/use-cases/education" className="hover:text-[#D94E28] transition-colors">Education</Link></li>
+              <li><Link href="/use-cases" className="text-[#141311] font-semibold hover:text-[#D94E28] transition-colors">All Industries &rarr;</Link></li>
             </ul>
           </div>
 
           {/* Company & Newsletter */}
-          <div className="lg:col-span-1 space-y-4">
-            <h4 className="text-xs font-bold text-slate-900 tracking-wider uppercase mb-4">Stay Updated</h4>
-            <p className="text-xs text-slate-500">
-              Get the latest product updates and AI voice insights.
+          <div className="lg:col-span-4 space-y-4">
+            <h4 className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#141311]">
+              Product Updates
+            </h4>
+            <p className="text-sm text-[#57534E]">
+              Occasional notes on Indian voice calling playbooks and new releases.
             </p>
-
-            <form onSubmit={handleSubscribe} className="space-y-2">
-              <div className="relative flex items-center">
+            <form onSubmit={handleSubscribe} className="max-w-sm space-y-2">
+              <div className="flex items-center bg-white border border-[#E6E0D6] rounded-full p-1 focus-within:border-[#141311] transition-colors">
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
+                  placeholder="you@company.com"
                   required
-                  className="w-full pl-3.5 pr-10 py-2.5 text-xs bg-white border border-slate-300 rounded-full focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                  className="flex-1 bg-transparent px-3.5 py-1.5 text-xs text-[#141311] placeholder:text-[#78716C] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={status === 'loading'}
-                  aria-label="Subscribe"
-                  className="absolute right-1 w-7 h-7 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] flex items-center justify-center transition-transform hover:scale-105"
+                  aria-label="Subscribe to newsletter"
+                  className="w-8 h-8 rounded-full bg-[#141311] hover:bg-[#D94E28] text-[#FAF8F5] flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
               {status === 'success' && (
-                <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-medium">
+                <div className="flex items-center gap-1.5 text-xs text-[#166534] font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>{message}</span>
+                  <span>You&apos;re subscribed.</span>
                 </div>
               )}
             </form>
 
-            {/* Social Icons */}
-            <div className="flex items-center gap-3 pt-2">
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors">
-                <Linkedin className="w-3.5 h-3.5" />
-              </a>
-              <a href="https://x.com" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors">
-                <Twitter className="w-3.5 h-3.5" />
-              </a>
-              <a href="https://youtube.com" target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors">
-                <Youtube className="w-3.5 h-3.5" />
-              </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="w-7 h-7 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 flex items-center justify-center transition-colors">
-                <Instagram className="w-3.5 h-3.5" />
-              </a>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 pt-2 text-xs text-[#78716C]">
+              <Link href="/about" className="hover:text-[#141311] transition-colors">About</Link>
+              <Link href="/contact" className="hover:text-[#141311] transition-colors">Contact</Link>
+              <Link href="/book-demo" className="hover:text-[#141311] transition-colors">Book Demo</Link>
+              <Link href="/compliance" className="hover:text-[#141311] transition-colors">Compliance</Link>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-          <div>
-            &copy; 2026 TalkNex by Emperor Smart Solutions. All rights reserved.
-          </div>
-          <div className="flex items-center gap-6">
-            <Link href="/privacy-policy" className="hover:text-slate-600 transition-colors">Privacy Policy</Link>
-            <span className="text-slate-300">|</span>
-            <Link href="/terms-of-service" className="hover:text-slate-600 transition-colors">Terms of Service</Link>
-            <span className="text-slate-300">|</span>
-            <Link href="/compliance" className="hover:text-slate-600 transition-colors">Compliance</Link>
-            <span className="text-slate-300">|</span>
-            <Link href="/admin/overview" className="text-emerald-600 font-semibold hover:text-emerald-700 transition-colors">Super Admin</Link>
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#78716C]">
+          <div>&copy; {new Date().getFullYear()} TalkNex by Emperor Smart Solutions. All rights reserved.</div>
+          <div className="flex flex-wrap items-center gap-5">
+            <Link href="/privacy-policy" className="hover:text-[#141311] transition-colors">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="hover:text-[#141311] transition-colors">Terms of Service</Link>
+            <Link href="/cookie-policy" className="hover:text-[#141311] transition-colors">Cookie Policy</Link>
+            <Link href="/data-protection" className="hover:text-[#141311] transition-colors">Data Protection</Link>
           </div>
         </div>
       </div>
     </footer>
   );
 }
-

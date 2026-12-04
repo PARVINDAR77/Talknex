@@ -40,23 +40,23 @@ export default function CaseStudiesPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Verified Customer Deployments</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             Proven Conversational{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               Impact & Results
             </span>
           </h1>
@@ -73,7 +73,7 @@ export default function CaseStudiesPage() {
           {verifiedStories.map((story, i) => (
             <ScrollReveal key={i} delay={i * 120} direction="up">
               <div
-                className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300"
+                className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300"
               >
                 <div className="flex items-center justify-between mb-4">
                   <span className={`px-2.5 py-1 rounded-full ${story.color} font-extrabold text-[10px] uppercase tracking-wider`}>
@@ -82,22 +82,22 @@ export default function CaseStudiesPage() {
                   <span className="text-xs font-bold text-slate-500">{story.company}</span>
                 </div>
 
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4 leading-tight">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141311] mb-4 leading-tight">
                   {story.headline}
                 </h2>
-                <p className="text-sm text-slate-600 leading-relaxed mb-8 font-normal">
+                <p className="text-sm text-[#57534E] leading-relaxed mb-8 font-normal">
                   {story.summary}
                 </p>
 
-                <div className="p-6 rounded-2xl bg-slate-50 border border-slate-100 mb-8">
-                  <div className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-emerald-600" />
+                <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100 mb-8">
+                  <div className="text-xs font-bold text-[#141311] uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#D94E28]" />
                     <span>Verified Operational Results</span>
                   </div>
                   <div className="space-y-2.5">
                     {story.outcomes.map((out, idx) => (
                       <div key={idx} className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 font-medium">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <CheckCircle2 className="w-4 h-4 text-[#D94E28] shrink-0" />
                         <span>{out}</span>
                       </div>
                     ))}
@@ -107,7 +107,7 @@ export default function CaseStudiesPage() {
                 <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
                   <Link
                     href="/book-demo"
-                    className="inline-flex items-center gap-2 text-xs font-bold text-emerald-600 hover:text-emerald-700"
+                    className="inline-flex items-center gap-2 text-xs font-bold text-[#D94E28] hover:text-emerald-700"
                   >
                     <span>Request Full Case Study & Architecture Blueprint</span>
                     <ArrowRight className="w-3.5 h-3.5" />

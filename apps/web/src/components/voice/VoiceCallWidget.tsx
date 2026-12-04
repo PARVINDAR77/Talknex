@@ -121,7 +121,16 @@ export function VoiceCallWidget() {
       };
     }
 
+    const onOpenWidget = () => {
+      setIsOpen(true);
+      if (!isLiveActiveRef.current) {
+        startLiveCall();
+      }
+    };
+    window.addEventListener('talknex:open-voice-widget', onOpenWidget);
+
     return () => {
+      window.removeEventListener('talknex:open-voice-widget', onOpenWidget);
       endLiveCall();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -729,19 +738,19 @@ export function VoiceCallWidget() {
       <div ref={livekitAudioContainerRef} className="hidden" />
 
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[360px] sm:w-[380px] max-w-[calc(100vw-2rem)] h-[580px] max-h-[calc(100vh-6rem)] bg-[#070b14]/95 backdrop-blur-2xl rounded-[32px] border border-pink-500/20 text-white shadow-[0_25px_60px_rgba(0,0,0,0.7),0_0_40px_rgba(236,72,153,0.12)] flex flex-col justify-between p-5 overflow-hidden font-sans animate-in fade-in slide-in-from-bottom-5 duration-200">
-          <div className="flex items-center justify-between shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">
+        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[360px] sm:w-[388px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6rem)] bg-white rounded-[24px] border border-[#E6E0D6] text-[#141311] shadow-paper-lg flex flex-col justify-between p-5 overflow-hidden font-sans">
+          <div className="flex items-center justify-between shrink-0 pb-3 border-b border-[#E6E0D6]">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-semibold text-[#141311]">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  isLiveActive ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-slate-500'
+                  isLiveActive ? 'bg-[#166534]' : 'bg-[#CFC7BA]'
                 }`}
               />
-              <span>TalkNex AI</span>
+              <span>TalkNex Live</span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-semibold text-slate-300 tracking-wider tabular-nums">
+              <span className="font-mono text-xs font-semibold text-[#57534E] tracking-wider tabular-nums">
                 {formatTimer(seconds)}
               </span>
               <button
@@ -750,7 +759,7 @@ export function VoiceCallWidget() {
                   setIsOpen(false);
                   if (isLiveActive) endLiveCall();
                 }}
-                className="p-1.5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-[#F3EFE8] text-[#78716C] hover:text-[#141311] transition-colors cursor-pointer"
                 aria-label="Minimize Call"
               >
                 <X className="w-4 h-4" />
@@ -758,68 +767,65 @@ export function VoiceCallWidget() {
             </div>
           </div>
 
-          <div className="text-center mt-1 shrink-0">
-            <h3 className="text-2xl font-black tracking-tight bg-gradient-to-r from-white via-pink-100 to-indigo-200 bg-clip-text text-transparent">
-              TalkNex AI
+          <div className="text-center mt-2 shrink-0">
+            <h3 className="font-editorial text-2xl text-[#141311]">
+              TalkNex Voice Concierge
             </h3>
-            <p className="text-[11px] font-medium text-slate-400 mt-0.5">
-              Delivered via Telephony, WhatsApp &amp; SMS in Hindi &amp; English
+            <p className="text-[11px] font-medium text-[#78716C] mt-0.5">
+              Speak naturally in Hindi, Gujarati, or English
             </p>
-            <div className="flex items-center justify-center gap-1.5 mt-1.5">
+            <div className="flex items-center justify-center gap-1.5 mt-2">
               <span
                 className={`w-2 h-2 rounded-full ${
                   isMuted
-                    ? 'bg-rose-400'
+                    ? 'bg-[#B91C1C]'
                     : isAiSpeaking
-                    ? 'bg-pink-400 animate-pulse'
+                    ? 'bg-[#D94E28] animate-pulse'
                     : isRecording
-                    ? 'bg-emerald-400 animate-ping'
+                    ? 'bg-[#166534] animate-ping'
                     : isLiveActive
-                    ? 'bg-emerald-500'
-                    : 'bg-slate-500'
+                    ? 'bg-[#166534]'
+                    : 'bg-[#CFC7BA]'
                 }`}
               />
               <span
-                className={`text-xs font-bold ${
+                className={`text-xs font-semibold ${
                   isMuted
-                    ? 'text-rose-400'
+                    ? 'text-[#B91C1C]'
                     : isAiSpeaking
-                    ? 'text-pink-400'
+                    ? 'text-[#D94E28]'
                     : isRecording
-                    ? 'text-emerald-400'
-                    : 'text-slate-300'
+                    ? 'text-[#166534]'
+                    : 'text-[#57534E]'
                 }`}
               >
-                {isLiveActive ? liveStatus : 'Ready to talk · Tap Call to connect'}
+                {isLiveActive ? liveStatus : 'Ready to talk · Tap Start Call'}
               </span>
             </div>
           </div>
 
-          <div className="relative w-32 h-32 mx-auto my-0.5 flex items-center justify-center shrink-0">
+          <div className="relative w-28 h-28 mx-auto my-1 flex items-center justify-center shrink-0">
             {(isAiSpeaking || isRecording) && !isMuted && (
               <>
-                <span className="absolute inset-0 rounded-full border-2 border-pink-500/40 animate-ping pointer-events-none" />
-                <span className="absolute -inset-2 rounded-full border border-indigo-400/30 animate-pulse pointer-events-none" />
-                <span className="absolute -inset-4 rounded-full bg-pink-500/10 blur-xl pointer-events-none" />
+                <span className="absolute inset-0 rounded-full border border-[#D94E28]/35 animate-ping pointer-events-none" />
+                <span className="absolute -inset-2 rounded-full border border-[#E6E0D6] animate-pulse pointer-events-none" />
               </>
             )}
 
-            <div className="w-24 h-24 rounded-full bg-[#0d1627] border-2 border-pink-400/40 shadow-[0_10px_35px_rgba(0,0,0,0.6)] flex items-center justify-center z-10 relative">
-              <div className="w-18 h-18 rounded-full bg-gradient-to-br from-indigo-600/40 to-pink-600/30 flex items-center justify-center">
-                {isMuted ? (
-                  <MicOff className="w-9 h-9 text-rose-400" />
-                ) : isAiSpeaking ? (
-                  <Bot className="w-9 h-9 text-pink-300 animate-bounce" />
-                ) : isRecording ? (
-                  <Mic className="w-9 h-9 text-emerald-400 animate-pulse" />
-                ) : (
-                  <Bot className="w-9 h-9 text-indigo-300" />
-                )}
-              </div>
+            <div className="w-20 h-20 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] shadow-paper flex items-center justify-center z-10 relative">
+              {isMuted ? (
+                <MicOff className="w-8 h-8 text-[#B91C1C]" />
+              ) : isAiSpeaking ? (
+                <Bot className="w-8 h-8 text-[#D94E28]" />
+              ) : isRecording ? (
+                <Mic className="w-8 h-8 text-[#166534]" />
+              ) : (
+                <Mic className="w-8 h-8 text-[#141311]" />
+              )}
             </div>
           </div>
 
-          <div className="flex items-center justify-center gap-1 h-5 my-0.5 shrink-0">
+          <div className="flex items-center justify-center gap-1.5 h-5 my-0.5 shrink-0">
             {[8, 14, 18, 22, 14, 20, 12, 16, 8].map((h, i) => {
               const active = isAiSpeaking || (isLiveActive && !isMuted && micLevel > 10);
               const height = active
@@ -833,17 +839,17 @@ export function VoiceCallWidget() {
                   key={i}
                   style={{ height: `${height}px`, transition: 'height 0.12s ease' }}
                   className={`w-1 rounded-full ${
-                    isAiSpeaking ? 'bg-pink-400 animate-pulse' : isRecording ? 'bg-emerald-400' : 'bg-slate-700'
+                    isAiSpeaking ? 'bg-[#D94E28]' : isRecording ? 'bg-[#166534]' : 'bg-[#D6CFC3]'
                   }`}
                 />
               );
             })}
           </div>
 
-          <div className="flex-1 min-h-[90px] max-h-[135px] bg-black/40 rounded-2xl border border-white/5 p-3 overflow-y-auto space-y-2 text-xs font-sans shadow-inner">
+          <div className="flex-1 min-h-[96px] max-h-[140px] bg-[#FAF8F5] rounded-2xl border border-[#E6E0D6] p-3 overflow-y-auto space-y-2 text-xs font-sans">
             {liveTranscript.length === 0 ? (
-              <div className="text-slate-400 text-center py-5 text-[11px] leading-relaxed">
-                Click <strong>&ldquo;Start Call&rdquo;</strong> below to talk directly with TalkNex AI about pricing plans or voice agents.
+              <div className="text-[#78716C] text-center py-5 text-[11.5px] leading-relaxed">
+                Click <strong>&ldquo;Start Call&rdquo;</strong> below to test TalkNex live in Hindi, Gujarati, or English.
               </div>
             ) : (
               liveTranscript.map((t, idx) => {
@@ -851,36 +857,36 @@ export function VoiceCallWidget() {
                 return (
                   <div
                     key={idx}
-                    className={`p-2 rounded-xl text-xs space-y-0.5 ${
+                    className={`p-2.5 rounded-xl text-xs space-y-0.5 ${
                       isUser
-                        ? 'bg-emerald-950/40 border border-emerald-500/20 text-emerald-300 ml-3'
-                        : 'bg-white/5 border border-white/5 text-slate-100 mr-3'
+                        ? 'bg-[#ECE6DC] text-[#141311] ml-4'
+                        : 'bg-white border border-[#E6E0D6] text-[#141311] mr-4'
                     }`}
                   >
                     <span
-                      className={`text-[9px] font-bold uppercase tracking-wider ${
-                        isUser ? 'text-emerald-400' : 'text-pink-400'
+                      className={`text-[9.5px] font-bold uppercase tracking-wider ${
+                        isUser ? 'text-[#57534E]' : 'text-[#D94E28]'
                       }`}
                     >
-                      {t.speaker}:
+                      {t.speaker}
                     </span>
-                    <p className="text-white leading-relaxed font-medium">{t.text}</p>
+                    <p className="text-[#141311] leading-relaxed font-medium">{t.text}</p>
                   </div>
                 );
               })
             )}
 
             {isRecording && !isMuted && (
-              <div className="p-2 rounded-xl bg-emerald-950/50 border border-emerald-500/40 text-emerald-300 animate-pulse flex items-center justify-between gap-2">
-                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
-                  Listening to you… Speak freely
+              <div className="p-2 rounded-xl bg-[#ECFDF3] border border-[#D1FADF] text-[#166534] flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider">
+                  Listening… Speak freely
                 </span>
                 <button
                   type="button"
                   onClick={() => finishRecordingAndTranscribe()}
-                  className="px-2 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-900 text-[10px] font-extrabold cursor-pointer"
+                  className="px-2.5 py-0.5 rounded-full bg-[#166534] hover:bg-[#14532D] text-white text-[10px] font-semibold cursor-pointer"
                 >
-                  Send Now →
+                  Send Now
                 </button>
               </div>
             )}
@@ -893,10 +899,10 @@ export function VoiceCallWidget() {
                 onClick={handleToggleMute}
                 aria-label={isMuted ? 'Unmute Microphone' : 'Mute Microphone'}
                 aria-pressed={isMuted}
-                className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all cursor-pointer ${
+                className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   isMuted
-                    ? 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-                    : 'bg-white/5 border-white/10 hover:bg-white/10 text-slate-300'
+                    ? 'bg-red-50 border-red-200 text-[#B91C1C]'
+                    : 'bg-[#FAF8F5] border-[#E6E0D6] hover:bg-[#F3EFE8] text-[#141311]'
                 }`}
                 title={isMuted ? 'Unmute Mic' : 'Mute Mic'}
               >
@@ -907,10 +913,10 @@ export function VoiceCallWidget() {
                 type="button"
                 onClick={endLiveCall}
                 aria-label="End Call"
-                className="w-14 h-14 rounded-full bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center shadow-lg shadow-rose-600/40 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                className="w-14 h-14 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white flex items-center justify-center shadow-paper transition-colors cursor-pointer"
                 title="End Call"
               >
-                <PhoneOff className="w-6 h-6" />
+                <PhoneOff className="w-5 h-5" />
               </button>
 
               {isAiSpeaking ? (
@@ -918,7 +924,7 @@ export function VoiceCallWidget() {
                   type="button"
                   onClick={interruptAi}
                   aria-label="Interrupt TalkNex AI"
-                  className="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 flex items-center justify-center hover:bg-amber-500/30 transition-all cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#FDF0EC] border border-[#FADBD1] text-[#D94E28] flex items-center justify-center hover:bg-[#FBE0D7] transition-colors cursor-pointer"
                   title="Interrupt TalkNex AI"
                 >
                   <Pause className="w-4 h-4" />
@@ -928,7 +934,7 @@ export function VoiceCallWidget() {
                   type="button"
                   onClick={() => finishRecordingAndTranscribe()}
                   aria-label="Send Speech Now"
-                  className="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 flex items-center justify-center hover:bg-emerald-500/30 transition-all cursor-pointer animate-pulse"
+                  className="w-11 h-11 rounded-full bg-[#ECFDF3] border border-[#D1FADF] text-[#166534] flex items-center justify-center transition-colors cursor-pointer"
                   title="Done Speaking - Send Now"
                 >
                   <CheckCircle2 className="w-4 h-4" />
@@ -938,7 +944,7 @@ export function VoiceCallWidget() {
                   type="button"
                   onClick={handleToggleMicPill}
                   aria-label="Tap to Speak"
-                  className="w-11 h-11 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 text-slate-300 flex items-center justify-center transition-all cursor-pointer"
+                  className="w-11 h-11 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] hover:bg-[#F3EFE8] text-[#141311] flex items-center justify-center transition-colors cursor-pointer"
                   title="Tap to Speak"
                 >
                   <Mic className="w-4 h-4" />
@@ -950,15 +956,15 @@ export function VoiceCallWidget() {
               <button
                 type="button"
                 onClick={startLiveCall}
-                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-sm shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
+                className="w-full py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
-                <PhoneCall className="w-4 h-4" />
-                <span>Start Call with TalkNex AI</span>
+                <PhoneCall className="w-4 h-4 text-[#D94E28]" />
+                <span>Start Call with TalkNex</span>
               </button>
             </div>
           )}
 
-          <div className="flex items-center gap-1.5 bg-white/5 border border-white/10 rounded-xl p-1 mt-2 shrink-0">
+          <div className="flex items-center gap-1.5 bg-[#FAF8F5] border border-[#E6E0D6] rounded-full p-1 mt-2 shrink-0 focus-within:border-[#141311] transition-colors">
             <input
               type="text"
               value={textInput}
@@ -972,8 +978,8 @@ export function VoiceCallWidget() {
                   handleSendLiveMessage(msg);
                 }
               }}
-              placeholder="Ask about TalkNex plans or speak into mic..."
-              className="flex-1 px-2.5 py-1 text-xs bg-transparent text-white placeholder:text-slate-400 focus:outline-none"
+              placeholder="Type a question or speak into mic..."
+              className="flex-1 px-3 py-1 text-xs bg-transparent text-[#141311] placeholder:text-[#78716C] focus:outline-none"
             />
             <button
               type="button"
@@ -986,7 +992,7 @@ export function VoiceCallWidget() {
                   handleSendLiveMessage(msg);
                 }
               }}
-              className="p-1.5 rounded-lg bg-[#4f46e5] hover:bg-[#4338ca] text-white transition-colors cursor-pointer"
+              className="p-2 rounded-full bg-[#141311] hover:bg-[#D94E28] text-[#FAF8F5] transition-colors cursor-pointer"
               aria-label="Send message"
             >
               <Send className="w-3.5 h-3.5" />
@@ -1007,20 +1013,20 @@ export function VoiceCallWidget() {
               endLiveCall();
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-white text-xs font-bold shadow-xl transition-all duration-300 transform hover:scale-105 active:scale-95 cursor-pointer ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold shadow-paper-lg transition-colors cursor-pointer border ${
             isOpen
-              ? 'bg-slate-900 border border-slate-700 hover:bg-slate-800'
-              : 'bg-[#4f46e5] hover:bg-[#4338ca] shadow-indigo-500/40'
+              ? 'bg-white border-[#E6E0D6] text-[#141311] hover:bg-[#F3EFE8]'
+              : 'bg-[#141311] border-[#141311] text-[#FAF8F5] hover:bg-[#24221F]'
           }`}
-          aria-label="Talk to TalkNex AI"
+          aria-label="Talk to TalkNex live"
         >
-          <div className="relative">
-            <Mic className="w-4 h-4" />
+          <span className="relative flex items-center justify-center">
+            <Mic className="w-3.5 h-3.5 text-[#D94E28]" />
             {!isOpen && (
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#4f46e5] animate-ping" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#166534] ring-2 ring-[#141311]" />
             )}
-          </div>
-          <span>{isOpen ? 'Close Call' : 'Talk to TalkNex AI'}</span>
+          </span>
+          <span>{isOpen ? 'Close Call' : 'Talk to TalkNex'}</span>
         </button>
       </div>
     </>

@@ -86,20 +86,20 @@ export function PortalSidebar({
         key={item.href}
         href={item.href}
         onClick={onCloseMobile}
-        className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+        className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
           active
-            ? 'bg-[#00f59b] text-[#060b18] font-bold shadow-sm shadow-[#00f59b]/25'
-            : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
+            ? 'bg-[#141311] text-[#FAF8F5]'
+            : 'text-[#57534E] hover:text-[#141311] hover:bg-[#FAF8F5]'
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <Icon className="w-4 h-4 shrink-0" />
+          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#D94E28]' : 'text-[#78716C]'}`} />
           <span className="truncate">{item.label}</span>
         </div>
         {typeof item.badge === 'number' && item.badge > 0 && (
           <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
-              active ? 'bg-[#060b18] text-[#00f59b]' : 'bg-rose-500 text-white'
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+              active ? 'bg-[#D94E28] text-white' : 'bg-[#FDF0EC] text-[#BF3F1D]'
             }`}
           >
             {item.badge}
@@ -113,27 +113,29 @@ export function PortalSidebar({
     <>
       {mobileOpen && (
         <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 lg:hidden"
+          className="fixed inset-0 bg-[#141311]/45 backdrop-blur-sm z-40 lg:hidden"
           onClick={onCloseMobile}
         />
       )}
 
       <aside
         className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-[#060b18] text-slate-300 flex flex-col justify-between border-r border-slate-800/80 shrink-0 select-none transition-transform duration-300 ease-in-out
+          fixed inset-y-0 left-0 z-50 w-72 bg-white text-[#57534E] flex flex-col justify-between border-r border-[#E6E0D6] shrink-0 select-none transition-transform duration-200
           lg:static lg:h-screen lg:w-64 lg:sticky lg:top-0 lg:translate-x-0
-          ${mobileOpen ? 'translate-x-0 shadow-2xl shadow-black/90' : '-translate-x-full lg:translate-x-0'}
+          ${mobileOpen ? 'translate-x-0 shadow-paper-lg' : '-translate-x-full lg:translate-x-0'}
         `}
       >
-        <div className="shrink-0 px-5 py-4 border-b border-slate-800/70 flex items-center justify-between">
-          <Link href="/app" className="flex items-center gap-3 min-w-0" onClick={onCloseMobile}>
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#00f59b] to-[#00d284] flex items-center justify-center text-[#060b18] font-black text-sm shadow-md shadow-[#00f59b]/20 shrink-0">
-              TN
-            </div>
+        <div className="shrink-0 px-5 py-4 border-b border-[#E6E0D6] flex items-center justify-between">
+          <Link href="/app" className="flex items-center gap-2.5 min-w-0" onClick={onCloseMobile}>
+            <span className="inline-flex items-center gap-[2px] h-6" aria-hidden="true">
+              <span className="w-[2.5px] h-2.5 rounded-full bg-[#D94E28]/65" />
+              <span className="w-[2.5px] h-5 rounded-full bg-[#D94E28]" />
+              <span className="w-[2.5px] h-3.5 rounded-full bg-[#D94E28]/80" />
+            </span>
             <div className="min-w-0">
-              <div className="text-white font-bold text-base tracking-tight truncate">TalkNex</div>
-              <div className="flex items-center gap-1 text-[11px] text-slate-400 truncate">
-                <Building2 className="w-3 h-3 text-emerald-400 shrink-0" />
+              <div className="text-[#141311] font-extrabold text-base tracking-tight truncate">TalkNex</div>
+              <div className="flex items-center gap-1 text-[11px] text-[#78716C] truncate">
+                <Building2 className="w-3 h-3 text-[#D94E28] shrink-0" />
                 <span className="truncate">{user.company || 'My Workspace'}</span>
               </div>
             </div>
@@ -142,7 +144,7 @@ export function PortalSidebar({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            className="lg:hidden p-1.5 rounded-lg text-[#78716C] hover:text-[#141311] hover:bg-[#FAF8F5] cursor-pointer"
             aria-label="Close navigation menu"
           >
             <X className="w-5 h-5" />
@@ -152,7 +154,7 @@ export function PortalSidebar({
         <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto no-scrollbar">
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1">
-              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716C]">
                 {group.label}
               </div>
               {group.items.map(renderLink)}
@@ -160,22 +162,22 @@ export function PortalSidebar({
           ))}
         </nav>
 
-        <div className="shrink-0 border-t border-slate-800/70 px-3 py-3 space-y-3 bg-[#060b18]">
+        <div className="shrink-0 border-t border-[#E6E0D6] px-3 py-3 space-y-3 bg-[#FAF8F5]/70">
           <div className="space-y-1">
-            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#78716C]">
               System
             </div>
             {systemItems.map(renderLink)}
           </div>
 
-          <div className="pt-2 border-t border-slate-800/70 flex items-center justify-between gap-2 px-2">
+          <div className="pt-2 border-t border-[#E6E0D6] flex items-center justify-between gap-2 px-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#00f59b]/15 border border-[#00f59b]/30 text-[#00f59b] flex items-center justify-center text-xs font-extrabold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-[#141311] text-[#FAF8F5] flex items-center justify-center text-xs font-bold shrink-0">
                 {user.avatar || 'U'}
               </div>
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white truncate">{user.name}</div>
-                <div className="text-[10px] text-slate-400 truncate">{user.email}</div>
+                <div className="text-xs font-bold text-[#141311] truncate">{user.name}</div>
+                <div className="text-[10px] text-[#78716C] truncate">{user.email}</div>
               </div>
             </div>
             <button
@@ -183,7 +185,7 @@ export function PortalSidebar({
               onClick={onLogout}
               title="Sign Out"
               aria-label="Sign Out"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer shrink-0"
+              className="p-1.5 rounded-lg text-[#78716C] hover:text-[#B91C1C] hover:bg-red-50 transition-colors cursor-pointer shrink-0"
             >
               <LogOut className="w-4 h-4" />
             </button>

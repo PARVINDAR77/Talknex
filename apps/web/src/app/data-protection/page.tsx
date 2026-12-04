@@ -10,11 +10,11 @@ export const metadata = {
 
 export default function DataProtectionPage() {
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-4 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-4 backdrop-blur-md">
             <Lock className="w-3.5 h-3.5" />
             <span>Enterprise Security & Data Sovereignty</span>
           </div>
@@ -30,7 +30,7 @@ export default function DataProtectionPage() {
 
       {/* Main Content Card */}
       <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="p-8 sm:p-14 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card mb-16">
+        <div className="p-8 sm:p-14 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-16">
           <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100 text-xs text-slate-500">
             <span>Framework: Indian DPDP Act 2023</span>
             <span>Security Standard: ISO/IEC 27001 Aligned</span>
@@ -41,24 +41,24 @@ export default function DataProtectionPage() {
               At Emperor Smart Solutions, enterprise security is a core architectural pillar. We implement strict defense-in-depth security across every layer of the TalkNex speech and telephony pipeline.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">1. Indian Data Localization & Sovereignty</h2>
+            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. Indian Data Localization & Sovereignty</h2>
             <p>
               All customer database records, call logs, audio recordings, and CRM webhooks are hosted exclusively in Tier-4 data centers within the Republic of India (Mumbai and Bengaluru regions) in adherence to national data sovereignty guidelines.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">2. End-to-End Encryption</h2>
+            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">2. End-to-End Encryption</h2>
             <p>
               - <strong>In Transit:</strong> All web and voice connections are protected with modern transport encryption across every network hop.
               <br />
               - <strong>At Rest:</strong> Customer records, audio storage volumes, and workspace files are encrypted at rest with managed key rotation.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">3. Access Controls &amp; Audit Logs</h2>
+            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">3. Access Controls &amp; Audit Logs</h2>
             <p>
               Every access to customer call audio, transcript exports, or lead fields is verified by workspace permissions and recorded in tamper-evident audit logs for compliance review.
             </p>
 
-            <h2 className="text-lg font-bold text-slate-900 mt-6 mb-2">4. Zero Audio Retention Option</h2>
+            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">4. Zero Audio Retention Option</h2>
             <p>
               For financial, healthcare, or sensitive enterprise deployments, TalkNex supports a strict &ldquo;Zero Retention&rdquo; mode where audio streams are processed in RAM and discarded immediately upon call completion without touching persistent disk.
             </p>

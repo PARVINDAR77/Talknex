@@ -11,7 +11,7 @@ export default function GlobalError({
 }) {
   return (
     <html lang="en">
-      <body className="bg-[#060b18] text-white min-h-screen flex items-center justify-center p-4">
+      <body className="bg-[#141311] text-white min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md w-full text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-xs font-semibold text-rose-400 mb-6">
             <span>Server Refresh</span>
@@ -22,7 +22,7 @@ export default function GlobalError({
           </p>
           <button
             onClick={() => reset()}
-            className="px-6 py-2.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] font-bold text-sm transition-all"
+            className="px-6 py-2.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] font-bold text-sm transition-all"
           >
             Reload Page
           </button>

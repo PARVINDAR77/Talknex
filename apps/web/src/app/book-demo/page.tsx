@@ -399,17 +399,17 @@ export default function BookDemoPage() {
   const currentFormatted = parseDateCard(selectedDate, currentDateObj?.dayName);
 
   return (
-    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
+    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Interactive 1-on-1 AI Telephony Session</span>
             </div>
@@ -418,7 +418,7 @@ export default function BookDemoPage() {
           <ScrollReveal direction="up" delay={100}>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
               Book a Live TalkNex{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                 Voice Demonstration
               </span>
             </h1>
@@ -434,7 +434,7 @@ export default function BookDemoPage() {
           <ScrollReveal direction="up" delay={300}>
             <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-mono text-slate-300">
               <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-2">
-                <PhoneCall className="w-3.5 h-3.5 text-[#00f59b]" />
+                <PhoneCall className="w-3.5 h-3.5 text-[#D94E28]" />
                 <span><strong className="text-white">Live Phone Call</strong> to Your Number</span>
               </div>
               <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-2">
@@ -458,13 +458,13 @@ export default function BookDemoPage() {
             <ScrollReveal direction="right" delay={100} className="space-y-6">
               {/* Main Dark Overview Card */}
               <div
-                style={{ backgroundColor: '#060b18' }}
-                className="p-8 rounded-3xl bg-[#060b18] text-white border border-emerald-500/30 shadow-[0_20px_50px_rgba(0,0,0,0.4)] relative overflow-hidden bg-tech-grid"
+                style={{ backgroundColor: '#141311' }}
+                className="p-8 rounded-3xl bg-[#141311] text-white border border-[#D94E28]/30 shadow-[0_20px_50px_rgba(0,0,0,0.4)] relative overflow-hidden "
               >
-                <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-0 right-0 w-64 h-64 bg-[#D94E28]/10 rounded-full blur-3xl pointer-events-none" />
 
                 <div className="flex items-center justify-between mb-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-extrabold uppercase tracking-widest text-[#00f59b]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D94E28]/10 border border-[#D94E28]/30 text-[10px] font-extrabold uppercase tracking-widest text-[#D94E28]">
                     <Zap className="w-3 h-3" />
                     <span>Live 30-Min Agenda</span>
                   </span>
@@ -484,13 +484,13 @@ export default function BookDemoPage() {
                 <div className="space-y-5 text-xs">
                   {/* Step 1 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#00f59b] flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-[#00f59b] group-hover:text-[#060b18] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/30 text-[#D94E28] flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-[#D94E28] group-hover:text-[#141311] transition-all">
                       01
                     </div>
                     <div>
                       <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
                         <span>Live Phone Call to Your Device</span>
-                        <span className="text-[10px] font-semibold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-semibold text-[#F07A57] bg-emerald-400/10 px-2 py-0.5 rounded-full">
                           Min 0–10
                         </span>
                       </div>
@@ -502,7 +502,7 @@ export default function BookDemoPage() {
 
                   {/* Step 2 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-cyan-400 group-hover:text-[#060b18] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-transparent border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-cyan-400 group-hover:text-[#141311] transition-all">
                       02
                     </div>
                     <div>
@@ -520,7 +520,7 @@ export default function BookDemoPage() {
 
                   {/* Step 3 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-purple-400 group-hover:text-[#060b18] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-purple-400 group-hover:text-[#141311] transition-all">
                       03
                     </div>
                     <div>
@@ -540,8 +540,8 @@ export default function BookDemoPage() {
                 {/* Voice Architect Host Card */}
                 <div className="mt-8 pt-6 border-t border-white/10 flex items-center gap-4">
                   <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 p-0.5 shrink-0">
-                    <div className="w-full h-full rounded-[14px] bg-[#060b18] flex items-center justify-center text-white font-bold">
-                      <Bot className="w-6 h-6 text-[#00f59b]" />
+                    <div className="w-full h-full rounded-[14px] bg-[#141311] flex items-center justify-center text-white font-bold">
+                      <Bot className="w-6 h-6 text-[#D94E28]" />
                     </div>
                   </div>
                   <div className="flex-1 min-w-0">
@@ -552,7 +552,7 @@ export default function BookDemoPage() {
                     <div className="text-[11px] text-slate-400">
                       Conducted directly by Senior AI Solutions Architects
                     </div>
-                    <div className="text-[10px] text-emerald-400 font-mono mt-0.5">
+                    <div className="text-[10px] text-[#F07A57] font-mono mt-0.5">
                       ★★★★★ 4.9/5 from 2,400+ Enterprise Sessions
                     </div>
                   </div>
@@ -560,11 +560,11 @@ export default function BookDemoPage() {
               </div>
 
               {/* Interactive Audio Preview Widget */}
-              <div className="p-6 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+              <div className="p-6 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <Volume2 className="w-4 h-4 text-emerald-600" />
-                    <span className="text-xs font-bold text-slate-900">
+                    <Volume2 className="w-4 h-4 text-[#D94E28]" />
+                    <span className="text-xs font-bold text-[#141311]">
                       Sample Voice Preview (Indian Accents)
                     </span>
                   </div>
@@ -587,13 +587,13 @@ export default function BookDemoPage() {
                       className={`p-2 rounded-xl text-center border text-xs transition-all cursor-pointer ${
                         activeAudioSample === idx
                           ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold shadow-xs ring-1 ring-emerald-500/20'
-                          : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                          : 'border-[#E6E0D6] text-[#57534E] hover:border-slate-300 hover:bg-[#FAF8F5]'
                       }`}
                     >
                       <div className="text-[10px] text-slate-400 font-medium">{sample.native}</div>
                       <div className="text-[11px] font-bold mt-0.5 truncate flex items-center justify-center gap-1">
                         {isPlayingAudio && activeAudioSample === idx && (
-                          <Radio className="w-2.5 h-2.5 text-emerald-600 animate-pulse" />
+                          <Radio className="w-2.5 h-2.5 text-[#D94E28] animate-pulse" />
                         )}
                         <span>{sample.lang}</span>
                       </div>
@@ -602,10 +602,10 @@ export default function BookDemoPage() {
                 </div>
 
                 {/* Simulated Audio Player Box */}
-                <div className="p-4 rounded-2xl bg-[#060b18] text-white border border-emerald-500/30 relative overflow-hidden shadow-lg">
+                <div className="p-4 rounded-2xl bg-[#141311] text-white border border-[#D94E28]/30 relative overflow-hidden shadow-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-mono text-[#00f59b] flex items-center gap-1.5">
-                      <Radio className={`w-3 h-3 ${isPlayingAudio ? 'animate-pulse text-[#00f59b]' : 'text-slate-500'}`} />
+                    <span className="text-[10px] font-mono text-[#D94E28] flex items-center gap-1.5">
+                      <Radio className={`w-3 h-3 ${isPlayingAudio ? 'animate-pulse text-[#D94E28]' : 'text-slate-500'}`} />
                       <span>{isPlayingAudio ? `● Live Voice (${AUDIO_SAMPLES[activeAudioSample].lang})...` : 'Interactive AI Voice'}</span>
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
@@ -624,7 +624,7 @@ export default function BookDemoPage() {
                       className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all shadow-md cursor-pointer ${
                         isPlayingAudio
                           ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
-                          : 'bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] shadow-emerald-500/20'
+                          : 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-emerald-500/20'
                       }`}
                     >
                       {isPlayingAudio ? (
@@ -645,7 +645,7 @@ export default function BookDemoPage() {
                       {[14, 22, 10, 20, 12, 24, 16, 22, 11].map((h, i) => (
                         <div
                           key={i}
-                          className={`w-1 rounded-full bg-[#00f59b] transition-all duration-200 ${
+                          className={`w-1 rounded-full bg-[#D94E28] transition-all duration-200 ${
                             isPlayingAudio ? 'animate-pulse' : 'opacity-30'
                           }`}
                           style={{
@@ -660,33 +660,33 @@ export default function BookDemoPage() {
                   <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
                     <span>🔊 Turn up volume to hear AI speak</span>
                     {isPlayingAudio && (
-                      <span className="text-[#00f59b] font-bold animate-pulse">● Audio Active</span>
+                      <span className="text-[#D94E28] font-bold animate-pulse">● Audio Active</span>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Guarantees Box */}
-              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card space-y-3">
-                <div className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <div className="p-5 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card space-y-3">
+                <div className="text-xs font-bold text-[#141311] flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#D94E28]" />
                   <span>Enterprise Compliance &amp; Guarantees</span>
                 </div>
-                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
+                <div className="grid grid-cols-2 gap-2 text-[11px] text-[#57534E]">
                   <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#D94E28] shrink-0" />
                     <span>TRAI 140 Compliant</span>
                   </div>
                   <div className="flex-1 flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#D94E28] shrink-0" />
                     <span>DPDP Act Compliant</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#D94E28] shrink-0" />
                     <span>Zero Credit Card Needed</span>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <Check className="w-3.5 h-3.5 text-[#D94E28] shrink-0" />
                     <span>100% Free Consultation</span>
                   </div>
                 </div>
@@ -697,11 +697,11 @@ export default function BookDemoPage() {
           {/* Right Column: Premium Booking Console */}
           <div className="lg:col-span-7">
             <ScrollReveal direction="left" delay={200}>
-              <div className="p-6 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+              <div className="p-6 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
                 {success ? (
                   /* Success Confirmation Screen */
                   <div className="text-center py-10 space-y-6">
-                    <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-md ring-8 ring-emerald-50">
+                    <div className="w-20 h-20 rounded-full bg-emerald-100 text-[#D94E28] flex items-center justify-center mx-auto shadow-md ring-8 ring-emerald-50">
                       <CheckCircle2 className="w-11 h-11" />
                     </div>
 
@@ -709,39 +709,39 @@ export default function BookDemoPage() {
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold uppercase tracking-wider mb-2">
                         Demonstration Reserved
                       </span>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                      <h3 className="text-2xl sm:text-3xl font-extrabold text-[#141311]">
                         We Look Forward to Calling You!
                       </h3>
-                      <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed mt-2">
-                        Thank you, <strong className="text-slate-900">{formData.name}</strong>. Your 1-on-1 live voice demonstration is confirmed.
+                      <p className="text-sm text-[#57534E] max-w-md mx-auto leading-relaxed mt-2">
+                        Thank you, <strong className="text-[#141311]">{formData.name}</strong>. Your 1-on-1 live voice demonstration is confirmed.
                       </p>
                     </div>
 
                     {/* Confirmed Details Card */}
-                    <div className="max-w-md mx-auto p-5 rounded-2xl bg-slate-50 border border-slate-200 text-left space-y-3">
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                    <div className="max-w-md mx-auto p-5 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] text-left space-y-3">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
                         <span className="text-xs text-slate-500">Date &amp; Time:</span>
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-xs font-bold text-[#141311] flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-[#D94E28]" />
                           {currentFormatted.formattedLabel} • {selectedSlot} IST
                         </span>
                       </div>
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
                         <span className="text-xs text-slate-500">Phone to Call:</span>
-                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-xs font-bold text-[#141311] flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-[#D94E28]" />
                           {formData.phone}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                      <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
                         <span className="text-xs text-slate-500">Language Test:</span>
-                        <span className="text-xs font-bold text-slate-900">
+                        <span className="text-xs font-bold text-[#141311]">
                           {selectedLanguage}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-slate-500">Session Host:</span>
-                        <span className="text-xs font-bold text-emerald-600">
+                        <span className="text-xs font-bold text-[#D94E28]">
                           Senior AI Voice Architect
                         </span>
                       </div>
@@ -777,7 +777,7 @@ export default function BookDemoPage() {
                     {/* Header with Step Indicator */}
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
                       <div>
-                        <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                        <h3 className="text-xl sm:text-2xl font-extrabold text-[#141311] tracking-tight">
                           Select Demonstration Slot
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
@@ -786,7 +786,7 @@ export default function BookDemoPage() {
                       </div>
 
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold self-start sm:self-auto">
-                        <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                        <Clock className="w-3.5 h-3.5 text-[#D94E28]" />
                         <span>30 Min Session</span>
                       </div>
                     </div>
@@ -801,8 +801,8 @@ export default function BookDemoPage() {
                     {/* Step 1: Date Selection */}
                     <div>
                       <div className="flex items-center justify-between mb-2.5">
-                        <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+                        <label className="text-xs font-bold text-[#141311] flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-[#D94E28]" />
                           <span>1. Select Date (Next 10 Business Days)</span>
                         </label>
                         <span className="text-[11px] font-semibold text-slate-500">
@@ -828,25 +828,25 @@ export default function BookDemoPage() {
                               }}
                               className={`relative p-3 rounded-2xl border text-center transition-all duration-200 group cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#060b18] text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20 -translate-y-0.5'
-                                  : 'bg-white text-slate-700 border-slate-200/90 hover:border-emerald-300 hover:bg-slate-50'
+                                  ? 'bg-[#141311] text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20 -translate-y-0.5'
+                                  : 'bg-white text-slate-700 border-[#E6E0D6] hover:border-emerald-300 hover:bg-[#FAF8F5]'
                               }`}
                             >
                               {idx === 0 && (
-                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#00f59b] text-[#060b18] text-[9px] font-extrabold tracking-wider uppercase whitespace-nowrap shadow-xs">
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#D94E28] text-[#141311] text-[9px] font-extrabold tracking-wider uppercase whitespace-nowrap shadow-xs">
                                   Earliest
                                 </span>
                               )}
                               <div
                                 className={`text-[11px] font-bold uppercase tracking-wider ${
-                                  isSelected ? 'text-emerald-400' : 'text-slate-400 group-hover:text-emerald-600'
+                                  isSelected ? 'text-[#F07A57]' : 'text-slate-400 group-hover:text-[#D94E28]'
                                 }`}
                               >
                                 {dateMeta.dayOfWeek}
                               </div>
                               <div
                                 className={`text-xl font-extrabold my-0.5 tracking-tight ${
-                                  isSelected ? 'text-white' : 'text-slate-900'
+                                  isSelected ? 'text-white' : 'text-[#141311]'
                                 }`}
                               >
                                 {dateMeta.dayNumber}
@@ -868,8 +868,8 @@ export default function BookDemoPage() {
                     {currentDateObj && (
                       <div>
                         <div className="flex items-center justify-between mb-2.5">
-                          <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                          <label className="text-xs font-bold text-[#141311] flex items-center gap-1.5">
+                            <Clock className="w-3.5 h-3.5 text-[#D94E28]" />
                             <span>2. Select Time Slot (IST)</span>
                           </label>
                           <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
@@ -889,15 +889,15 @@ export default function BookDemoPage() {
                                 onClick={() => setSelectedSlot(slot)}
                                 className={`py-3 px-3.5 rounded-xl border text-xs transition-all flex items-center justify-between cursor-pointer ${
                                   isSelected
-                                    ? 'bg-[#00f59b] text-[#060b18] border-[#00f59b] font-extrabold shadow-sm -translate-y-0.5'
-                                    : 'bg-white text-slate-700 border-slate-200 hover:border-emerald-300 hover:bg-slate-50 font-medium'
+                                    ? 'bg-[#D94E28] text-[#141311] border-[#D94E28] font-extrabold shadow-sm -translate-y-0.5'
+                                    : 'bg-white text-slate-700 border-[#E6E0D6] hover:border-emerald-300 hover:bg-[#FAF8F5] font-medium'
                                 }`}
                               >
                                 <span className="text-xs tracking-tight">{slot}</span>
                                 <span
                                   className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${
                                     isSelected
-                                      ? 'bg-[#060b18] text-[#00f59b]'
+                                      ? 'bg-[#141311] text-[#D94E28]'
                                       : 'bg-slate-100 text-slate-500'
                                   }`}
                                 >
@@ -911,21 +911,21 @@ export default function BookDemoPage() {
                     )}
 
                     {/* Live Selected Slot Preview Banner */}
-                    <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#D94E28]/10 border border-[#D94E28]/30 flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[#00f59b] text-[#060b18] flex items-center justify-center shrink-0 font-bold">
+                        <div className="w-8 h-8 rounded-xl bg-[#D94E28] text-[#141311] flex items-center justify-center shrink-0 font-bold">
                           <Check className="w-4 h-4" />
                         </div>
                         <div className="truncate">
-                          <div className="text-xs font-bold text-slate-900 truncate">
+                          <div className="text-xs font-bold text-[#141311] truncate">
                             {currentFormatted.formattedLabel} • {selectedSlot} (IST)
                           </div>
-                          <div className="text-[11px] text-slate-600 truncate">
+                          <div className="text-[11px] text-[#57534E] truncate">
                             Live Voice Test Call Included • 30 Minutes
                           </div>
                         </div>
                       </div>
-                      <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
+                      <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-[#D94E28] text-white text-[10px] font-extrabold uppercase tracking-wider shrink-0">
                         Active Slot
                       </span>
                     </div>
@@ -950,7 +950,7 @@ export default function BookDemoPage() {
                               value={formData.name}
                               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                               placeholder="e.g. Rakesh Patel"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             />
                           </div>
                         </div>
@@ -967,7 +967,7 @@ export default function BookDemoPage() {
                               value={formData.email}
                               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                               placeholder="rakesh@company.com"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             />
                           </div>
                         </div>
@@ -980,7 +980,7 @@ export default function BookDemoPage() {
                             Phone Number to Call Live <span className="text-rose-500">*</span>
                           </label>
                           <div className="flex">
-                            <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 text-slate-700 text-xs font-bold">
+                            <span className="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-[#FAF8F5] text-slate-700 text-xs font-bold">
                               🇮🇳 +91
                             </span>
                             <input
@@ -989,7 +989,7 @@ export default function BookDemoPage() {
                               value={formData.phone}
                               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                               placeholder="98765 43210"
-                              className="w-full px-4 py-2.5 rounded-r-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full px-4 py-2.5 rounded-r-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             />
                           </div>
                           <span className="text-[10px] text-emerald-700 font-medium mt-1 block">
@@ -1009,7 +1009,7 @@ export default function BookDemoPage() {
                               value={formData.company}
                               onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                               placeholder="Apex Realty Pvt Ltd"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                             />
                           </div>
                         </div>
@@ -1023,7 +1023,7 @@ export default function BookDemoPage() {
                         <select
                           value={formData.industry}
                           onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 bg-white"
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 bg-white"
                         >
                           <option value="Real Estate">Real Estate &amp; Property Developers (Site visits &amp; leads)</option>
                           <option value="Healthcare">Healthcare &amp; Hospitals (Patient reminders &amp; bookings)</option>
@@ -1050,7 +1050,7 @@ export default function BookDemoPage() {
                               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                                 selectedLanguage === lang.id
                                   ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
+                                  : 'bg-[#FAF8F5] text-slate-700 border-[#E6E0D6] hover:border-slate-300'
                               }`}
                             >
                               <span>{lang.label}</span>
@@ -1074,7 +1074,7 @@ export default function BookDemoPage() {
                               className={`py-2 px-2.5 rounded-xl text-center border text-[11px] font-medium transition-all ${
                                 selectedVolume === vol
                                   ? 'bg-emerald-50 text-emerald-900 border-emerald-500 font-bold'
-                                  : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-slate-300'
+                                  : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6] hover:border-slate-300'
                               }`}
                             >
                               {vol}
@@ -1093,7 +1093,7 @@ export default function BookDemoPage() {
                           value={formData.requirements}
                           onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
                           placeholder="e.g. We want to test Zoho CRM webhook sync and handling interruptions in Hindi..."
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         />
                       </div>
                     </div>
@@ -1102,11 +1102,11 @@ export default function BookDemoPage() {
                     <button
                       type="submit"
                       disabled={loading || !selectedDate || !selectedSlot}
-                      className="w-full py-4 px-6 rounded-2xl bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-extrabold shadow-glow hover:shadow-glow-sm transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
+                      className="w-full py-4 px-6 rounded-2xl bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-extrabold shadow-paper hover:shadow-paper transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
                     >
                       {loading ? (
                         <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-[#060b18] border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-[#141311] border-t-transparent rounded-full animate-spin" />
                           <span>Locking in Your Demonstration Slot...</span>
                         </div>
                       ) : (

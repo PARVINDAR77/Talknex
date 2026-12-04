@@ -140,21 +140,21 @@ export default function PortalIntegrationsPage() {
   if (loading) {
     return (
       <div className="space-y-6 max-w-6xl mx-auto">
-        <div className="h-72 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
-        <div className="h-64 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+        <div className="h-72 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
+        <div className="h-64 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-xl mx-auto mt-12 p-6 rounded-2xl bg-[#0a1329] border border-rose-500/30 text-center space-y-3">
-        <AlertTriangle className="w-7 h-7 text-rose-400 mx-auto" />
-        <p className="text-xs text-slate-400">{error}</p>
+      <div className="max-w-xl mx-auto mt-12 p-6 rounded-2xl bg-white border border-red-200 text-center space-y-3">
+        <AlertTriangle className="w-7 h-7 text-[#B91C1C] mx-auto" />
+        <p className="text-xs text-[#57534E]">{error}</p>
         <button
           type="button"
           onClick={loadData}
-          className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Retry</span>
@@ -166,15 +166,15 @@ export default function PortalIntegrationsPage() {
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
       {toast && (
-        <div className="p-3.5 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toast}</span>
         </div>
       )}
 
       <div>
-        <h2 className="text-xl font-extrabold text-white tracking-tight">Integrations</h2>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Integrations</h2>
+        <p className="text-xs text-[#57534E] mt-0.5">
           Connect Meta WhatsApp Business Calling and signed CRM webhooks for automatic lead syncing.
         </p>
       </div>
@@ -182,27 +182,27 @@ export default function PortalIntegrationsPage() {
       {/* Meta WhatsApp Business Calling */}
       <form
         onSubmit={handleSaveWhatsApp}
-        className="bg-[#0a1329]/90 rounded-2xl p-6 border border-slate-800 space-y-4 text-xs"
+        className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4 text-xs"
       >
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
           <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-[#00f59b]" />
-            <h3 className="text-sm font-bold text-white">Meta WhatsApp Business Calling</h3>
+            <MessageSquare className="w-4 h-4 text-[#D94E28]" />
+            <h3 className="text-sm font-bold text-[#141311]">Meta WhatsApp Business Calling</h3>
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
               type="checkbox"
               checked={callingEnabled}
               onChange={(e) => setCallingEnabled(e.target.checked)}
-              className="rounded accent-[#00f59b]"
+              className="rounded accent-[#D94E28]"
             />
-            <span className="font-semibold text-slate-200">Enable WhatsApp Calling</span>
+            <span className="font-semibold text-[#141311]">Enable WhatsApp Calling</span>
           </label>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="wa-waba" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-waba" className="block font-bold text-[#3D3A35] mb-1">
               WhatsApp Business Account ID *
             </label>
             <input
@@ -212,12 +212,12 @@ export default function PortalIntegrationsPage() {
               value={wabaId}
               onChange={(e) => setWabaId(e.target.value)}
               placeholder="e.g. 104829104810"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="wa-phone-id" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-phone-id" className="block font-bold text-[#3D3A35] mb-1">
               Phone Number ID *
             </label>
             <input
@@ -227,12 +227,12 @@ export default function PortalIntegrationsPage() {
               value={phoneNumberId}
               onChange={(e) => setPhoneNumberId(e.target.value)}
               placeholder="e.g. 394810294812"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="wa-display-phone" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-display-phone" className="block font-bold text-[#3D3A35] mb-1">
               Display Business Number *
             </label>
             <input
@@ -242,7 +242,7 @@ export default function PortalIntegrationsPage() {
               value={displayPhoneNumber}
               onChange={(e) => setDisplayPhoneNumber(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
         </div>
@@ -250,14 +250,14 @@ export default function PortalIntegrationsPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label htmlFor="wa-token" className="font-bold text-slate-300">
+              <label htmlFor="wa-token" className="font-bold text-[#3D3A35]">
                 Cloud Access Token
               </label>
               <button
                 type="button"
                 onClick={() => setShowWaSecrets((p) => !p)}
                 aria-label={showWaSecrets ? 'Hide tokens' : 'Show tokens'}
-                className="text-slate-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                className="text-[#57534E] hover:text-[#141311] inline-flex items-center gap-1 cursor-pointer"
               >
                 {showWaSecrets ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                 <span>{showWaSecrets ? 'Hide' : 'Show'}</span>
@@ -269,12 +269,12 @@ export default function PortalIntegrationsPage() {
               value={accessToken}
               onChange={(e) => setAccessToken(e.target.value)}
               placeholder="Leave blank to keep existing token"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="wa-secret" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-secret" className="block font-bold text-[#3D3A35] mb-1">
               Meta App Secret
             </label>
             <input
@@ -283,12 +283,12 @@ export default function PortalIntegrationsPage() {
               value={appSecret}
               onChange={(e) => setAppSecret(e.target.value)}
               placeholder="Leave blank to keep existing secret"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="wa-verify" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-verify" className="block font-bold text-[#3D3A35] mb-1">
               Webhook Verify Token
             </label>
             <input
@@ -297,14 +297,14 @@ export default function PortalIntegrationsPage() {
               value={verifyToken}
               onChange={(e) => setVerifyToken(e.target.value)}
               placeholder="Custom verification token"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="wa-perm-tpl" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-perm-tpl" className="block font-bold text-[#3D3A35] mb-1">
               Call Permission Template Name
             </label>
             <input
@@ -312,12 +312,12 @@ export default function PortalIntegrationsPage() {
               type="text"
               value={callPermissionTemplateName}
               onChange={(e) => setCallPermissionTemplateName(e.target.value)}
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="wa-missed-tpl" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="wa-missed-tpl" className="block font-bold text-[#3D3A35] mb-1">
               Missed-Call Callback Template Name
             </label>
             <input
@@ -325,7 +325,7 @@ export default function PortalIntegrationsPage() {
               type="text"
               value={missedCallTemplateName}
               onChange={(e) => setMissedCallTemplateName(e.target.value)}
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
         </div>
@@ -334,7 +334,7 @@ export default function PortalIntegrationsPage() {
           <button
             type="submit"
             disabled={savingWa}
-            className="px-5 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-extrabold disabled:opacity-50 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold disabled:opacity-50 cursor-pointer"
           >
             {savingWa ? 'Saving...' : 'Save WhatsApp Config'}
           </button>
@@ -342,15 +342,15 @@ export default function PortalIntegrationsPage() {
       </form>
 
       {/* CRM Webhooks */}
-      <div className="bg-[#0a1329]/90 rounded-2xl p-6 border border-slate-800 space-y-5 text-xs">
-        <div className="flex items-center gap-2 pb-3 border-b border-slate-800">
-          <Webhook className="w-4 h-4 text-[#00f59b]" />
-          <h3 className="text-sm font-bold text-white">CRM &amp; Automation Webhooks</h3>
+      <div className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-5 text-xs">
+        <div className="flex items-center gap-2 pb-3 border-b border-[#E6E0D6]">
+          <Webhook className="w-4 h-4 text-[#D94E28]" />
+          <h3 className="text-sm font-bold text-[#141311]">CRM &amp; Automation Webhooks</h3>
         </div>
 
         <form onSubmit={handleCreateWebhook} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-3">
-            <label htmlFor="hook-name" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="hook-name" className="block font-bold text-[#3D3A35] mb-1">
               Endpoint Name *
             </label>
             <input
@@ -360,11 +360,11 @@ export default function PortalIntegrationsPage() {
               value={hookName}
               onChange={(e) => setHookName(e.target.value)}
               placeholder="e.g. HubSpot Lead Sync"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
           <div className="md:col-span-4">
-            <label htmlFor="hook-url" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="hook-url" className="block font-bold text-[#3D3A35] mb-1">
               Public HTTPS URL *
             </label>
             <input
@@ -374,11 +374,11 @@ export default function PortalIntegrationsPage() {
               value={hookUrl}
               onChange={(e) => setHookUrl(e.target.value)}
               placeholder="https://crm.example.com/webhooks/talknex"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
           <div className="md:col-span-3">
-            <label htmlFor="hook-secret" className="block font-bold text-slate-300 mb-1">
+            <label htmlFor="hook-secret" className="block font-bold text-[#3D3A35] mb-1">
               Signing Secret (Optional)
             </label>
             <input
@@ -387,14 +387,14 @@ export default function PortalIntegrationsPage() {
               value={hookSecret}
               onChange={(e) => setHookSecret(e.target.value)}
               placeholder="Auto-generated if empty"
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
             />
           </div>
           <div className="md:col-span-2">
             <button
               type="submit"
               disabled={savingHook}
-              className="w-full py-2.5 px-3 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -403,26 +403,26 @@ export default function PortalIntegrationsPage() {
         </form>
 
         {webhooks.length === 0 ? (
-          <div className="p-8 rounded-xl bg-[#060b18] border border-slate-800 text-center space-y-1.5">
-            <Blocks className="w-7 h-7 text-slate-500 mx-auto" />
-            <p className="font-bold text-slate-300">No CRM webhooks configured</p>
-            <p className="text-[11px] text-slate-500">
+          <div className="p-8 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-center space-y-1.5">
+            <Blocks className="w-7 h-7 text-[#78716C] mx-auto" />
+            <p className="font-bold text-[#3D3A35]">No CRM webhooks configured</p>
+            <p className="text-[11px] text-[#78716C]">
               Add an HTTPS endpoint above to receive real-time qualified lead and call completion events.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-800/70 rounded-xl bg-[#060b18] border border-slate-800">
+          <div className="divide-y divide-[#E6E0D6] rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
             {webhooks.map((hook) => (
               <div key={hook.id} className="p-3.5 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-bold text-white">{hook.name}</div>
-                  <div className="text-[11px] font-mono text-slate-400 truncate">{hook.url}</div>
+                  <div className="font-bold text-[#141311]">{hook.name}</div>
+                  <div className="text-[11px] font-mono text-[#57534E] truncate">{hook.url}</div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDeletingHook(hook)}
                   aria-label={`Delete ${hook.name}`}
-                  className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer shrink-0"
+                  className="p-1.5 rounded-lg bg-red-50 hover:bg-rose-500/20 text-[#B91C1C] cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -433,26 +433,26 @@ export default function PortalIntegrationsPage() {
       </div>
 
       {deletingHook && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#091122] border border-slate-800 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-extrabold text-white">
+        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#141311]">
               Remove webhook &ldquo;{deletingHook.name}&rdquo;?
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#57534E]">
               Future qualified leads and call completion events will no longer be pushed to {deletingHook.url}.
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E0D6]">
               <button
                 type="button"
                 onClick={() => setDeletingHook(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:text-[#141311] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleDeleteWebhook}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-[#B91C1C] text-white text-xs font-bold cursor-pointer"
               >
                 Remove Webhook
               </button>

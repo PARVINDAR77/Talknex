@@ -1,373 +1,241 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import {
-  Mic,
-  PhoneForwarded,
-  Headphones,
-  Languages,
-  CheckCircle2,
-  Calendar,
-  LayoutGrid,
-  BarChart3,
-  ArrowRight,
-  Sparkles,
-  Building2,
-  Stethoscope,
-  GraduationCap,
-  ShoppingBag,
-  Car,
-  TrendingUp,
-  Layers
-} from 'lucide-react';
+import { ArrowUpRight, Check } from 'lucide-react';
+
+interface Playbook {
+  slug: string;
+  name: string;
+  headline: string;
+  problem: string;
+  solution: string;
+  metric: string;
+  metricLabel: string;
+  outcomes: string[];
+  sample: { speaker: string; line: string }[];
+}
+
+const PLAYBOOKS: Playbook[] = [
+  {
+    slug: 'real-estate',
+    name: 'Real Estate',
+    headline: 'Call portal inquiries in 15 seconds and book confirmed site visits.',
+    problem: 'Four out of five property buyers lose interest when sales teams call back hours later.',
+    solution:
+      'TalkNex dials every MagicBricks, 99acres, or Meta Ad inquiry immediately, verifies budget, BHK preference, and possession timeline, then sends the brochure and Google Maps pin on WhatsApp.',
+    metric: '3.2×',
+    metricLabel: 'more qualified site visits booked',
+    outcomes: [
+      'Verifies budget, preferred tower, and loan readiness automatically',
+      'Locks site-visit calendar slots with your relationship managers',
+      'Transfers high-intent buyers live to your senior sales desk'
+    ],
+    sample: [
+      { speaker: 'Buyer', line: '2 BHK ya 3 BHK ke rate aur possession kab hai?' },
+      { speaker: 'TalkNex', line: '3 BHK 72 lakh se start hota hai aur December mein possession hai. Kya Saturday 3 PM site visit book kar dein?' }
+    ]
+  },
+  {
+    slug: 'ecommerce',
+    name: 'E-commerce COD',
+    headline: 'Verify Cash-on-Delivery orders before shipping and slash RTO losses.',
+    problem: 'Unverified COD orders and fake addresses wipe out up to 30% of D2C shipping margins.',
+    solution:
+      'Every new COD checkout triggers a friendly 20-second confirmation call in the shopper’s language to confirm delivery intent, pin code, and time slot before your warehouse packs the box.',
+    metric: '38%',
+    metricLabel: 'reduction in Return-to-Origin freight',
+    outcomes: [
+      'Confirms buyer intent and full address within minutes of checkout',
+      'Offers instant UPI prepaid discount link on WhatsApp',
+      'Tags confirmed or cancelled orders directly inside Shopify & WooCommerce'
+    ],
+    sample: [
+      { speaker: 'TalkNex', line: 'Namaste! Aapka ₹1,899 ka Cash on Delivery order confirm karna tha. Kya hum aaj dispatch kar dein?' },
+      { speaker: 'Shopper', line: 'Haan dispatch kar dijiye, shaam ko delivery best rahegi.' }
+    ]
+  },
+  {
+    slug: 'healthcare',
+    name: 'Healthcare',
+    headline: 'Fill clinic calendars and cut patient no-shows without overloading reception.',
+    problem: 'Front desks miss calls during peak OPD hours while 25% of booked patients forget follow-ups.',
+    solution:
+      'TalkNex answers clinic phone lines 24/7, checks doctor availability, confirms appointments, and runs polite morning reminder calls with WhatsApp clinic directions.',
+    metric: '45%',
+    metricLabel: 'fewer missed patient appointments',
+    outcomes: [
+      'Zero hold time for incoming patient booking and lab report queries',
+      'Reschedules cancelled slots automatically so doctor hours stay full',
+      'Warm, calm regional speech in Hindi, Gujarati, Marathi, and English'
+    ],
+    sample: [
+      { speaker: 'Patient', line: 'Dr. Sharma ke paas kal subah ka slot mil sakta hai kya?' },
+      { speaker: 'TalkNex', line: 'Kal subah 10:30 aur 11:45 khali hai. Kaunsa time aapke liye convenient rahega?' }
+    ]
+  },
+  {
+    slug: 'education',
+    name: 'Education',
+    headline: 'Counsel every admissions inquiry during peak intake season — zero wait.',
+    problem: 'Admission counselors cannot return thousands of student inquiries fast enough during peak months.',
+    solution:
+      'TalkNex explains eligibility, syllabus, fees, and EMI plans naturally over phone and WhatsApp, qualifying serious applicants and booking counselor sessions.',
+    metric: '42%',
+    metricLabel: 'higher inquiry-to-counseling conversion',
+    outcomes: [
+      'Answers course, placement, and scholarship FAQs from your official brochure',
+      'Dispatches syllabus PDFs and admission links on WhatsApp immediately',
+      'Routes ready applicants straight to senior academic advisors'
+    ],
+    sample: [
+      { speaker: 'Student', line: 'Data Science program ki eligibility aur EMI options kya hain?' },
+      { speaker: 'TalkNex', line: 'Graduation mein 60% required hai aur zero-cost EMI available hai. Kya main counselor call schedule kar doon?' }
+    ]
+  },
+  {
+    slug: 'automotive',
+    name: 'Automotive',
+    headline: 'Book showroom test drives and automate periodic service reminders.',
+    problem: 'Car buyers compare three dealerships at once — the first showroom to respond wins the test drive.',
+    solution:
+      'TalkNex calls digital showroom leads within seconds, confirms preferred variant and home/showroom test-drive time, and runs timely 6-month service reminders.',
+    metric: '3.4×',
+    metricLabel: 'increase in completed test drives',
+    outcomes: [
+      'Captures variant, fuel type, exchange vehicle, and showroom preference',
+      'Automates insurance renewal and service pickup reminders',
+      'Syncs directly with dealership CRM and sales manager calendars'
+    ],
+    sample: [
+      { speaker: 'Buyer', line: 'Weekend par electric SUV ka test drive mil sakta hai?' },
+      { speaker: 'TalkNex', line: 'Saturday 11:30 AM showroom ya home test drive available hai — aap kya prefer karenge?' }
+    ]
+  }
+];
 
 export function CapabilitiesAndUseCases() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setIsVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      {
-        threshold: 0.1,
-        rootMargin: '0px 0px -40px 0px'
-      }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  const capabilities = [
-    {
-      title: 'AI Voice Agents',
-      desc: 'Deploy human-like voice agents that understand tone, emotion, and natural pauses.',
-      metric: '<450ms Latency',
-      icon: Mic,
-      iconColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
-      href: '/product/ai-voice-agents'
-    },
-    {
-      title: 'Outbound Calling',
-      desc: 'Automate high-volume lead outreach, follow-ups, and reminders without drop-offs.',
-      metric: '10k+ Calls/Hr',
-      icon: PhoneForwarded,
-      iconColor: 'text-teal-600 bg-teal-50 border-teal-200/80',
-      href: '/product/outbound-calling'
-    },
-    {
-      title: 'Inbound Support',
-      desc: 'Handle 24/7 customer queries, call routing, and answers without wait queues.',
-      metric: 'Zero Hold Time',
-      icon: Headphones,
-      iconColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
-      href: '/product/inbound-calling'
-    },
-    {
-      title: 'Multi-language',
-      desc: 'Fluent speech in Hindi, Gujarati, Indian English, and regional dialect mixes.',
-      metric: '10+ Languages',
-      icon: Languages,
-      iconColor: 'text-cyan-600 bg-cyan-50 border-cyan-200/80',
-      href: '/product/ai-voice-agents#multilingual'
-    },
-    {
-      title: 'Lead Qualification',
-      desc: 'Score customer intent, capture budget and timeline, and push leads to CRM.',
-      metric: 'Instant Sync',
-      icon: CheckCircle2,
-      iconColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
-      href: '/product/lead-qualification'
-    },
-    {
-      title: 'Appointment Booking',
-      desc: 'Coordinate schedules in live dialogue and book meetings into your calendar.',
-      metric: 'Calendar Sync',
-      icon: Calendar,
-      iconColor: 'text-teal-600 bg-teal-50 border-teal-200/80',
-      href: '/product/appointment-booking'
-    },
-    {
-      title: 'Integrations',
-      desc: 'Connect seamlessly with HubSpot, Salesforce, Zoho, LeadSquared, and APIs.',
-      metric: '50+ Apps',
-      icon: LayoutGrid,
-      iconColor: 'text-indigo-600 bg-indigo-50 border-indigo-200/80',
-      href: '/product/integrations'
-    },
-    {
-      title: 'Analytics & Reports',
-      desc: 'Live call transcripts, sentiment scores, drop-off analytics, and audio replays.',
-      metric: 'Live Insights',
-      icon: BarChart3,
-      iconColor: 'text-emerald-600 bg-emerald-50 border-emerald-200/80',
-      href: '/product/analytics'
-    }
-  ];
-
-  const useCases = [
-    {
-      title: 'Real Estate',
-      badge: 'PropTech',
-      roi: '3x Site Visits',
-      desc: 'Qualify prospective buyers, share brochures, and book weekend site visits.',
-      href: '/use-cases/real-estate',
-      icon: Building2,
-      imageUrl: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=480&auto=format&fit=crop'
-    },
-    {
-      title: 'Healthcare',
-      badge: 'Clinics',
-      roi: '40% Less No-Shows',
-      desc: 'Automate doctor appointments, reminder calls, and post-consultation checkups.',
-      href: '/use-cases/healthcare',
-      icon: Stethoscope,
-      imageUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?q=80&w=480&auto=format&fit=crop'
-    },
-    {
-      title: 'Education',
-      badge: 'EdTech',
-      roi: '10k+ Calls/Day',
-      desc: 'Counsel student applicants, verify eligibility, and boost admission attendance.',
-      href: '/use-cases/education',
-      icon: GraduationCap,
-      imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=480&auto=format&fit=crop'
-    },
-    {
-      title: 'E-commerce',
-      badge: 'Retail',
-      roi: 'COD Verified',
-      desc: 'Confirm COD order addresses, provide dispatch updates, and win back carts.',
-      href: '/use-cases/ecommerce',
-      icon: ShoppingBag,
-      imageUrl: '/images/usecase-ecommerce.svg'
-    },
-    {
-      title: 'Automotive',
-      badge: 'Dealerships',
-      roi: '+45% Test Drives',
-      desc: 'Generate test drive bookings, service reminders, and warranty follow-ups.',
-      href: '/use-cases/automotive',
-      icon: Car,
-      imageUrl: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?q=80&w=480&auto=format&fit=crop'
-    },
-    {
-      title: 'Enterprise Workflows',
-      badge: 'BFSI & More',
-      roi: 'Custom Flows',
-      desc: 'Tailored conversation flows for banking, logistics, insurance, and services.',
-      href: '/use-cases',
-      icon: Sparkles,
-      imageUrl: 'https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=480&auto=format&fit=crop'
-    }
-  ];
+  const [selectedSlug, setSelectedSlug] = useState<string>(PLAYBOOKS[0].slug);
+  const active = PLAYBOOKS.find((p) => p.slug === selectedSlug) || PLAYBOOKS[0];
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative bg-slate-50/80 py-24 sm:py-28 border-b border-slate-200/90 overflow-hidden"
-    >
-      {/* Ambient Lighting Orbs */}
-      <div className="absolute top-10 left-1/4 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[140px] pointer-events-none"></div>
-      <div className="absolute bottom-10 right-1/4 w-[500px] h-[500px] bg-cyan-500/5 rounded-full blur-[160px] pointer-events-none"></div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Balanced 2-Column Grid (6 cols left, 6 cols right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 xl:gap-16 items-start">
-          
-          {/* ================= Left Column: Platform Capabilities ================= */}
-          <div>
-            <div
-              className={`mb-8 transition-all duration-700 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-              }`}
-            >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-emerald-800 mb-3.5 shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-                <span>Next-Generation Voice Engine</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-[1.18] mb-3">
-                Everything You Need for<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-slate-950 via-slate-800 to-emerald-600">
-                  AI-Powered Business Conversations
-                </span>
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed max-w-lg">
-                A complete, end-to-end platform to build, deploy, train, and scale human-like AI voice agents across all your customer touchpoints.
-              </p>
-            </div>
-
-            {/* 8 Capability Cards in a 2x4 Spacious Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {capabilities.map((c, i) => {
-                const Icon = c.icon;
-                const delayMs = i * 50;
-
-                return (
-                  <Link
-                    key={i}
-                    href={c.href}
-                    style={{
-                      transitionDelay: isVisible ? `${delayMs}ms` : '0ms',
-                      transitionDuration: '500ms',
-                      transitionTimingFunction: 'cubic-bezier(0.34, 1.45, 0.64, 1)'
-                    }}
-                    className={`group relative p-4 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between ${
-                      isVisible
-                        ? 'opacity-100 translate-y-0 scale-100'
-                        : 'opacity-0 translate-y-6 scale-95 pointer-events-none'
-                    }`}
-                  >
-                    <div>
-                      {/* Top Row: Icon + Metric Pill */}
-                      <div className="flex items-center justify-between mb-3">
-                        <div
-                          className={`w-9 h-9 rounded-xl ${c.iconColor} border flex items-center justify-center shadow-sm group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300`}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </div>
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold tracking-tight">
-                          {c.metric}
-                        </span>
-                      </div>
-
-                      {/* Content */}
-                      <h3 className="text-sm font-bold text-slate-900 mb-1 group-hover:text-emerald-700 transition-colors leading-snug">
-                        {c.title}
-                      </h3>
-                      <p className="text-xs text-slate-500 leading-relaxed font-normal">
-                        {c.desc}
-                      </p>
-                    </div>
-
-                    {/* Bottom Prompt */}
-                    <div className="pt-2.5 mt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-emerald-600">
-                      <span>Explore</span>
-                      <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+    <section className="py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
+              Industry Playbooks
+            </p>
+            <h2 className="font-editorial text-3xl sm:text-5xl text-[#141311] leading-[1.08]">
+              Trained on your business rules,{' '}
+              <span className="italic">built for Indian teams</span>.
+            </h2>
           </div>
 
-          {/* ================= Right Column: Real Business Use Cases ================= */}
-          <div>
-            <div
-              className={`mb-8 transition-all duration-700 delay-150 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-              }`}
-            >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/25 text-xs font-bold text-teal-800 mb-3.5 shadow-sm">
-                <TrendingUp className="w-3.5 h-3.5 text-teal-600" />
-                <span>Industry-Proven Outcomes</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-[1.18] mb-3">
-                Real Business Use Cases
-              </h2>
-              <p className="text-sm text-slate-600 leading-relaxed max-w-lg">
-                See how forward-thinking Indian enterprises deploy TalkNex to automate high-touch client conversations with proven ROI.
-              </p>
-            </div>
+          <Link
+            href="/use-cases"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#141311] hover:text-[#D94E28] transition-colors shrink-0"
+          >
+            <span>Explore all industries</span>
+            <ArrowUpRight className="w-4 h-4" />
+          </Link>
+        </div>
 
-            {/* 6 Use Case Cards in a 2x3 Spacious Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {useCases.map((u, i) => {
-                const Icon = u.icon;
-                const delayMs = 100 + i * 60;
-
-                return (
-                  <Link
-                    key={i}
-                    href={u.href}
-                    style={{
-                      transitionDelay: isVisible ? `${delayMs}ms` : '0ms',
-                      transitionDuration: '500ms',
-                      transitionTimingFunction: 'cubic-bezier(0.34, 1.45, 0.64, 1)'
-                    }}
-                    className={`group relative rounded-2xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 flex flex-col overflow-hidden justify-between ${
-                      isVisible
-                        ? 'opacity-100 translate-y-0 scale-100'
-                        : 'opacity-0 translate-y-6 scale-95 pointer-events-none'
-                    }`}
-                  >
-                    {/* Visual Photo Header with 16:9 Aspect Ratio */}
-                    <div className="h-32 w-full overflow-hidden bg-slate-900 relative">
-                      <img
-                        src={u.imageUrl}
-                        alt={u.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent"></div>
-
-                      {/* Top Badges */}
-                      <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
-                        <span className="px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-bold text-white border border-white/15 shadow-sm">
-                          {u.badge}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-400 text-[#060b18] text-[10px] font-extrabold shadow-sm">
-                          {u.roi}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Card Content Below Photo */}
-                    <div className="p-4 flex flex-col justify-between flex-1">
-                      <div>
-                        <div className="flex items-center gap-2 mb-1.5">
-                          <div className="w-6 h-6 rounded-md bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
-                          <h3 className="text-sm font-bold text-slate-900 group-hover:text-emerald-700 transition-colors leading-snug">
-                            {u.title}
-                          </h3>
-                        </div>
-                        <p className="text-xs text-slate-600 leading-relaxed font-normal">
-                          {u.desc}
-                        </p>
-                      </div>
-
-                      <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-emerald-600 group-hover:text-emerald-700">
-                        <span>View Workflow</span>
-                        <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Bottom Catalog Link */}
-            <div
-              className={`mt-6 transition-all duration-700 delay-500 ${
-                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-              }`}
-            >
-              <Link
-                href="/use-cases"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 hover:text-emerald-700 shadow-sm transition-all group"
+        {/* Clean Hairline Selector Pills */}
+        <div className="flex flex-wrap gap-2 pb-8 border-b border-[#E6E0D6]">
+          {PLAYBOOKS.map((item) => {
+            const isSelected = item.slug === active.slug;
+            return (
+              <button
+                key={item.slug}
+                type="button"
+                onClick={() => setSelectedSlug(item.slug)}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#141311] text-[#FAF8F5]'
+                    : 'bg-[#FAF8F5] text-[#57534E] border border-[#E6E0D6] hover:border-[#CFC7BA] hover:text-[#141311]'
+                }`}
               >
-                <span>Explore all industry voice workflows</span>
-                <ArrowRight className="w-3.5 h-3.5 text-emerald-600 group-hover:translate-x-1 transition-transform" />
+                {item.name}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Playbook Editorial Detail */}
+        <div className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-7 space-y-6">
+            <h3 className="font-editorial text-2xl sm:text-4xl text-[#141311] leading-tight">
+              {active.headline}
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
+              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#78716C] mb-1.5">
+                  The Bottleneck
+                </div>
+                <p className="text-[#57534E] leading-relaxed">{active.problem}</p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-1.5">
+                  How TalkNex Solves It
+                </div>
+                <p className="text-[#141311] leading-relaxed">{active.solution}</p>
+              </div>
+            </div>
+
+            <ul className="space-y-2.5 pt-1">
+              {active.outcomes.map((outcome) => (
+                <li key={outcome} className="flex items-start gap-2.5 text-sm text-[#3D3A35]">
+                  <span className="w-5 h-5 rounded-full bg-[#ECFDF3] text-[#166534] flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3" />
+                  </span>
+                  <span>{outcome}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="pt-2">
+              <Link
+                href={`/use-cases/${active.slug}`}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D94E28] hover:text-[#BF3F1D] transition-colors"
+              >
+                <span>Read the {active.name} playbook</span>
+                <ArrowUpRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
 
+          {/* Right Outcome Card + Sample Exchange */}
+          <div className="lg:col-span-5 bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-6 space-y-6">
+            <div className="pb-5 border-b border-[#E6E0D6]">
+              <div className="font-editorial text-5xl text-[#141311] tabular-nums">
+                {active.metric}
+              </div>
+              <div className="text-sm text-[#57534E] mt-1">{active.metricLabel}</div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#78716C]">
+                Sample Call Exchange
+              </div>
+              {active.sample.map((turn, idx) => (
+                <div
+                  key={idx}
+                  className={`p-3.5 rounded-xl text-sm leading-relaxed ${
+                    turn.speaker === 'TalkNex'
+                      ? 'bg-white border border-[#E6E0D6] text-[#141311]'
+                      : 'bg-[#ECE6DC] text-[#141311]'
+                  }`}
+                >
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-1">
+                    {turn.speaker}
+                  </div>
+                  <p>{turn.line}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </section>

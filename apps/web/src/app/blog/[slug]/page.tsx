@@ -41,20 +41,20 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 mb-6 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] mb-6 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to All Articles</span>
           </Link>
 
           <div className="flex items-center justify-center gap-3 text-xs text-slate-400 mb-4">
-            <span className="px-3 py-1 rounded-full bg-white/10 text-[#00f59b] font-bold text-[10px]">
+            <span className="px-3 py-1 rounded-full bg-white/10 text-[#D94E28] font-bold text-[10px]">
               {post.category?.name || 'Technology'}
             </span>
             <div className="flex items-center gap-1">
@@ -81,15 +81,15 @@ export default async function BlogPostPage({ params }: PageProps) {
       {/* Article Content */}
       <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" delay={100}>
-          <article className="p-8 sm:p-14 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card mb-16">
+          <article className="p-8 sm:p-14 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-16">
           {/* Author Card */}
           {post.author && (
             <div className="flex items-center gap-3.5 pb-8 mb-8 border-b border-slate-100">
-              <div className="w-12 h-12 rounded-full bg-[#060b18] text-[#00f59b] font-bold text-sm flex items-center justify-center border border-white/10">
+              <div className="w-12 h-12 rounded-full bg-[#141311] text-[#D94E28] font-bold text-sm flex items-center justify-center border border-white/10">
                 {post.author.name.substring(0, 2).toUpperCase()}
               </div>
               <div>
-                <div className="text-sm font-bold text-slate-900">{post.author.name}</div>
+                <div className="text-sm font-bold text-[#141311]">{post.author.name}</div>
                 <div className="text-xs text-slate-500">{post.author.title} • Emperor Smart Solutions AI Lab</div>
               </div>
             </div>
@@ -111,14 +111,14 @@ export default async function BlogPostPage({ params }: PageProps) {
             {(post.content || '').split('\n\n').map((paragraph, idx) => {
               if (paragraph.startsWith('## ')) {
                 return (
-                  <h2 key={idx} className="text-2xl font-extrabold text-slate-900 pt-6 pb-2">
+                  <h2 key={idx} className="text-2xl font-extrabold text-[#141311] pt-6 pb-2">
                     {paragraph.replace('## ', '')}
                   </h2>
                 );
               }
               if (paragraph.startsWith('### ')) {
                 return (
-                  <h3 key={idx} className="text-xl font-bold text-slate-900 pt-4 pb-1">
+                  <h3 key={idx} className="text-xl font-bold text-[#141311] pt-4 pb-1">
                     {paragraph.replace('### ', '')}
                   </h3>
                 );

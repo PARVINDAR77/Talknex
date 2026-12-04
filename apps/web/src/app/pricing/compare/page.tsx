@@ -373,19 +373,19 @@ export default function PricingComparePage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-36 pb-20 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <ScrollReveal direction="down">
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition-colors mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] hover:text-emerald-300 transition-colors mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Pricing Overview</span>
@@ -393,7 +393,7 @@ export default function PricingComparePage() {
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={50}>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#00f59b] backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#D94E28] backdrop-blur-md">
               <Sliders className="w-3.5 h-3.5" />
               <span>Granular Features, Telephony &amp; Concurrency Matrix</span>
             </div>
@@ -402,7 +402,7 @@ export default function PricingComparePage() {
           <ScrollReveal direction="up" delay={100}>
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
               Compare TalkNex{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                 Subscription Plans
               </span>
             </h1>
@@ -423,7 +423,7 @@ export default function PricingComparePage() {
                   onClick={() => setBillingCycle('monthly')}
                   className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                     billingCycle === 'monthly'
-                      ? 'bg-white text-slate-900 shadow-lg'
+                      ? 'bg-white text-[#141311] shadow-lg'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
@@ -434,12 +434,12 @@ export default function PricingComparePage() {
                   onClick={() => setBillingCycle('yearly')}
                   className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
                     billingCycle === 'yearly'
-                      ? 'bg-[#00f59b] text-[#060b18] shadow-glow-sm font-extrabold'
+                      ? 'bg-[#D94E28] text-[#141311] shadow-paper font-extrabold'
                       : 'text-slate-300 hover:text-white'
                   }`}
                 >
                   <span>Annual Commitment</span>
-                  <span className="px-2 py-0.5 rounded-full bg-[#060b18] text-[#00f59b] text-[10px] font-extrabold uppercase tracking-wider">
+                  <span className="px-2 py-0.5 rounded-full bg-[#141311] text-[#D94E28] text-[10px] font-extrabold uppercase tracking-wider">
                     Save 20%
                   </span>
                 </button>
@@ -452,15 +452,15 @@ export default function PricingComparePage() {
       {/* ================= 2. MASTER COMPARISON TABLE ================= */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <ScrollReveal direction="up" delay={100}>
-          <div className="bg-white rounded-3xl border border-slate-200/90 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.07)] overflow-hidden mb-16 ring-1 ring-slate-100">
+          <div className="bg-white rounded-3xl border border-[#E6E0D6] shadow-[0_20px_60px_-15px_rgba(0,0,0,0.07)] overflow-hidden mb-16 ring-1 ring-slate-100">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[900px]">
                 {/* Sticky Header Row */}
-                <thead className="sticky top-20 z-20 bg-white/95 backdrop-blur-md border-b-2 border-slate-200 shadow-xs">
+                <thead className="sticky top-20 z-20 bg-white/95 backdrop-blur-md border-b-2 border-[#E6E0D6] shadow-xs">
                   <tr>
                     {/* Corner Cell */}
-                    <th className="p-6 text-sm font-bold text-slate-900 w-[25%] bg-white/95 border-r border-slate-100">
-                      <div className="text-base font-extrabold text-slate-900">Features &amp; Specifications</div>
+                    <th className="p-6 text-sm font-bold text-[#141311] w-[25%] bg-white/95 border-r border-slate-100">
+                      <div className="text-base font-extrabold text-[#141311]">Features &amp; Specifications</div>
                       <div className="text-xs text-slate-500 font-normal mt-1">
                         {billingCycle === 'yearly' ? 'Annual commitment (2 months free)' : 'Monthly flexible commitment'}
                       </div>
@@ -481,22 +481,22 @@ export default function PricingComparePage() {
                           key={p.slug}
                           className={`p-5 text-center w-[15%] transition-colors relative ${
                             isPopular
-                              ? 'bg-emerald-500/[0.05] border-x-2 border-emerald-500/30'
+                              ? 'bg-emerald-500/[0.05] border-x-2 border-[#D94E28]/30'
                               : 'bg-white/95 border-r border-slate-100'
                           }`}
                         >
                           {/* Top Tag for Popular Tier */}
                           {isPopular && (
-                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#00f59b] text-[#060b18] text-[10px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
-                              <Sparkles className="w-3 h-3 text-[#060b18]" />
+                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#D94E28] text-[#141311] text-[10px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
+                              <Sparkles className="w-3 h-3 text-[#141311]" />
                               <span>{p.badge}</span>
                             </div>
                           )}
 
-                          <div className="text-lg font-extrabold text-slate-900">{p.name}</div>
+                          <div className="text-lg font-extrabold text-[#141311]">{p.name}</div>
 
                           <div className="mt-2 mb-1">
-                            <span className="text-2xl font-extrabold text-slate-900">{displayPrice}</span>
+                            <span className="text-2xl font-extrabold text-[#141311]">{displayPrice}</span>
                             {p.monthlyPrice > 0 && (
                               <span className="text-xs text-slate-500 font-medium"> /month</span>
                             )}
@@ -510,8 +510,8 @@ export default function PricingComparePage() {
                             href={p.ctaHref}
                             className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all block text-center ${
                               isPopular
-                                ? 'bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] shadow-glow hover:shadow-glow-sm font-extrabold transform hover:-translate-y-0.5'
-                                : 'bg-[#060b18] hover:bg-slate-800 text-white shadow-sm'
+                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-paper hover:shadow-paper font-extrabold transform hover:-translate-y-0.5'
+                                : 'bg-[#141311] hover:bg-slate-800 text-white shadow-sm'
                             }`}
                           >
                             {isPopular ? 'Start Free Trial' : 'Select'}
@@ -529,13 +529,13 @@ export default function PricingComparePage() {
                     return (
                       <React.Fragment key={catIdx}>
                         {/* Category Divider Header */}
-                        <tr className="bg-slate-100/80 border-t-2 border-b border-slate-200">
+                        <tr className="bg-slate-100/80 border-t-2 border-b border-[#E6E0D6]">
                           <td
                             colSpan={6}
                             className="py-3 px-6 text-xs font-extrabold uppercase tracking-wider text-slate-800 bg-gradient-to-r from-slate-100 via-slate-50 to-white"
                           >
                             <div className="flex items-center gap-2.5">
-                              <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-700 flex items-center justify-center">
+                              <div className="w-6 h-6 rounded-lg bg-[#D94E28]/10 text-emerald-700 flex items-center justify-center">
                                 <CatIcon className="w-3.5 h-3.5" />
                               </div>
                               <span>{cat.category}</span>
@@ -547,11 +547,11 @@ export default function PricingComparePage() {
                         {cat.features.map((feature, fIdx) => (
                           <tr
                             key={fIdx}
-                            className="border-b border-slate-150 hover:bg-slate-50/60 transition-colors group"
+                            className="border-b border-slate-150 hover:bg-[#FAF8F5]/60 transition-colors group"
                           >
                             {/* Feature Title & Description */}
-                            <td className="p-5 text-xs sm:text-sm font-medium text-slate-900 border-r border-slate-100">
-                              <div className="font-bold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                            <td className="p-5 text-xs sm:text-sm font-medium text-[#141311] border-r border-slate-100">
+                              <div className="font-bold text-[#141311] group-hover:text-emerald-700 transition-colors">
                                 {feature.name}
                               </div>
                               {feature.desc && (
@@ -573,13 +573,13 @@ export default function PricingComparePage() {
                                   key={p.slug}
                                   className={`p-5 text-center text-xs align-middle ${
                                     isPopular
-                                      ? 'bg-emerald-500/[0.04] border-x-2 border-emerald-500/30 font-semibold'
+                                      ? 'bg-emerald-500/[0.04] border-x-2 border-[#D94E28]/30 font-semibold'
                                       : 'border-r border-slate-100 text-slate-700'
                                   }`}
                                 >
                                   {isBoolean ? (
                                     val ? (
-                                      <div className="w-7 h-7 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center mx-auto shadow-xs">
+                                      <div className="w-7 h-7 rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#D94E28] flex items-center justify-center mx-auto shadow-xs">
                                         <Check className="w-4 h-4 stroke-[2.5]" />
                                       </div>
                                     ) : (
@@ -592,7 +592,7 @@ export default function PricingComparePage() {
                                       className={`text-xs px-2.5 py-1 rounded-lg inline-block leading-snug ${
                                         isPopular
                                           ? 'font-bold text-emerald-950 bg-emerald-100/70 border border-emerald-200'
-                                          : 'font-semibold text-slate-800 bg-slate-100/90 border border-slate-200/60'
+                                          : 'font-semibold text-slate-800 bg-slate-100/90 border border-[#E6E0D6]'
                                       }`}
                                     >
                                       {val}
@@ -614,7 +614,7 @@ export default function PricingComparePage() {
 
                 {/* Table Footer Action Row */}
                 <tfoot>
-                  <tr className="bg-slate-50/80 border-t-2 border-slate-200">
+                  <tr className="bg-[#FAF8F5] border-t-2 border-[#E6E0D6]">
                     <td className="p-6 text-xs text-slate-500 font-semibold border-r border-slate-100">
                       Need custom SIP concurrency or enterprise volume pricing?
                     </td>
@@ -624,15 +624,15 @@ export default function PricingComparePage() {
                         <td
                           key={p.slug}
                           className={`p-6 text-center ${
-                            isPopular ? 'bg-emerald-500/[0.05] border-x-2 border-emerald-500/30' : 'border-r border-slate-100'
+                            isPopular ? 'bg-emerald-500/[0.05] border-x-2 border-[#D94E28]/30' : 'border-r border-slate-100'
                           }`}
                         >
                           <Link
                             href={p.ctaHref}
                             className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all block text-center ${
                               isPopular
-                                ? 'bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] shadow-glow font-extrabold'
-                                : 'bg-[#060b18] hover:bg-slate-800 text-white'
+                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-paper font-extrabold'
+                                : 'bg-[#141311] hover:bg-slate-800 text-white'
                             }`}
                           >
                             {isPopular ? 'Start Free Trial' : 'Select'}
@@ -650,55 +650,55 @@ export default function PricingComparePage() {
         {/* ================= 3. QUICK DECISION ADVISORY ================= */}
         <ScrollReveal direction="up" delay={150}>
           <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-20">
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
                 Starter Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">Small Business Pilot</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-bold text-[#141311] mb-2">Small Business Pilot</h3>
+              <p className="text-xs text-[#57534E] leading-relaxed">
                 Ideal for solo founders, boutique clinics, and small teams testing AI voice qualification with 750 included minutes.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-emerald-50/60 border-2 border-emerald-500/40 shadow-soft-card relative">
-              <div className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#00f59b] text-[#060b18] text-[9px] font-extrabold uppercase tracking-wider">
+            <div className="p-6 rounded-2xl bg-emerald-50/60 border-2 border-[#D94E28]/40 shadow-soft-card relative">
+              <div className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#D94E28] text-[#141311] text-[9px] font-extrabold uppercase tracking-wider">
                 Recommended
               </div>
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 block mb-1">
                 Growth Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">Scaling Outreach Teams</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-bold text-[#141311] mb-2">Scaling Outreach Teams</h3>
+              <p className="text-xs text-[#57534E] leading-relaxed">
                 Chosen by growing Indian sales teams for 2,500 monthly minutes, WhatsApp triggers, and CRM synchronization.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
                 Business Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">High-Volume Operations</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-bold text-[#141311] mb-2">High-Volume Operations</h3>
+              <p className="text-xs text-[#57534E] leading-relaxed">
                 Designed for high-throughput teams requiring 75 concurrent lines, 7,500 minutes, and dual-channel routing.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
                 Scale Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">National Voice Teams</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-bold text-[#141311] mb-2">National Voice Teams</h3>
+              <p className="text-xs text-[#57534E] leading-relaxed">
                 Built for multi-city enterprises running 22,000+ monthly minutes with unlimited agents and dedicated trunk routing.
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card">
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block mb-1">
                 Enterprise Tier
               </span>
-              <h3 className="font-bold text-slate-900 mb-2">Carrier &amp; Custom SLAs</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
+              <h3 className="font-bold text-[#141311] mb-2">Carrier &amp; Custom SLAs</h3>
+              <p className="text-xs text-[#57534E] leading-relaxed">
                 For banks, insurance providers, and conglomerates bringing existing Tata/Airtel SIP trunks with custom SLAs.
               </p>
             </div>
@@ -707,9 +707,9 @@ export default function PricingComparePage() {
 
         {/* ================= 4. REASSURANCE & CONTACT BOX ================= */}
         <ScrollReveal direction="up" delay={200}>
-          <div className="p-8 sm:p-12 rounded-3xl bg-[#060b18] text-white shadow-2xl relative overflow-hidden bg-tech-grid flex flex-col md:flex-row items-center justify-between gap-8 mb-20 border border-white/10">
+          <div className="p-8 sm:p-12 rounded-3xl bg-[#141311] text-white shadow-2xl relative overflow-hidden  flex flex-col md:flex-row items-center justify-between gap-8 mb-20 border border-white/10">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#00f59b] mb-2 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#D94E28] mb-2 block">
                 Enterprise Telephony Advisory
               </span>
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -729,7 +729,7 @@ export default function PricingComparePage() {
               </Link>
               <Link
                 href="/book-demo"
-                className="px-7 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] font-bold text-xs shadow-glow transition-all"
+                className="px-7 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] font-bold text-xs shadow-paper transition-all"
               >
                 Schedule Live Demonstration
               </Link>

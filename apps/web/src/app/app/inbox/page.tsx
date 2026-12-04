@@ -74,8 +74,8 @@ export default function PortalInboxPage() {
     <div className="space-y-6 max-w-5xl mx-auto pb-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">Live Inbox (WhatsApp Handoffs)</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Live Inbox (WhatsApp Handoffs)</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">
             Accept live WhatsApp Business voice call escalations directly in your browser.
           </p>
         </div>
@@ -83,9 +83,9 @@ export default function PortalInboxPage() {
         <button
           type="button"
           onClick={loadTransfers}
-          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
+          className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-bold text-[#141311] inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-[#00f59b]" />
+          <RefreshCw className="w-3.5 h-3.5 text-[#D94E28]" />
           <span>Refresh Queue</span>
         </button>
       </div>
@@ -93,26 +93,26 @@ export default function PortalInboxPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
           ))}
         </div>
       ) : error ? (
-        <div className="p-8 rounded-2xl bg-[#0a1329] border border-rose-500/30 text-center space-y-3">
-          <AlertTriangle className="w-7 h-7 text-rose-400 mx-auto" />
-          <p className="text-xs text-slate-400">{error}</p>
+        <div className="p-8 rounded-2xl bg-white border border-red-200 text-center space-y-3">
+          <AlertTriangle className="w-7 h-7 text-[#B91C1C] mx-auto" />
+          <p className="text-xs text-[#57534E]">{error}</p>
           <button
             type="button"
             onClick={loadTransfers}
-            className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold cursor-pointer"
           >
             Retry
           </button>
         </div>
       ) : transfers.length === 0 ? (
-        <div className="p-12 rounded-2xl bg-[#0a1329]/90 border border-slate-800 text-center space-y-2">
-          <Inbox className="w-9 h-9 text-slate-500 mx-auto" />
-          <p className="text-sm font-bold text-white">No live handoff requests right now</p>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+        <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-2">
+          <Inbox className="w-9 h-9 text-[#78716C] mx-auto" />
+          <p className="text-sm font-bold text-[#141311]">No live handoff requests right now</p>
+          <p className="text-xs text-[#57534E] max-w-md mx-auto">
             When a caller on WhatsApp Business requests a human specialist, the live audio room alert appears here immediately.
           </p>
         </div>
@@ -121,19 +121,19 @@ export default function PortalInboxPage() {
           {transfers.map((item) => (
             <div
               key={item.callRecordId}
-              className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="bg-white rounded-2xl p-5 border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-extrabold text-sm text-white">{item.callerNumber}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-[#00f59b] border border-emerald-500/30">
+                  <span className="font-mono font-extrabold text-sm text-[#141311]">{item.callerNumber}</span>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#D94E28] border border-[#D1FAE5]">
                     {item.channel}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 text-slate-300 border border-white/10">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] text-[#3D3A35] border border-[#E6E0D6]">
                     {item.status}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#3D3A35]">
                   Escalated from <strong>{item.agentName || 'AI Voice Agent'}</strong>
                   {item.summary || item.reason ? ` · ${item.summary || item.reason}` : ''}
                 </p>
@@ -142,7 +142,7 @@ export default function PortalInboxPage() {
               <button
                 type="button"
                 onClick={() => handleAcceptTransfer(item)}
-                className="px-4 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <PhoneCall className="w-3.5 h-3.5" />
                 <span>Join Browser Audio</span>

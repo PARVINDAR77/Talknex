@@ -53,7 +53,7 @@ export default function InboundCallingPage() {
       desc: 'Never let customers wait in frustrating queues or abandon calls during unexpected inquiry surges. Every call answered on the first ring.',
       metric: '0s Queue Time',
       icon: Zap,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200/80'
+      color: 'bg-emerald-50 text-[#D94E28] border-emerald-200/80'
     },
     {
       title: '24/7/365 Receptionist Coverage',
@@ -88,16 +88,16 @@ export default function InboundCallingPage() {
       desc: 'Recognizes returning customers by phone number, greeting them by name and referencing active service tickets or previous orders.',
       metric: 'Personalized Greeting',
       icon: ShieldCheck,
-      color: 'bg-emerald-50 text-emerald-600 border-emerald-200/80'
+      color: 'bg-emerald-50 text-[#D94E28] border-emerald-200/80'
     }
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-32 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-emerald-500/15 rounded-full blur-[140px]" />
+          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
           <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-indigo-500/10 rounded-full blur-[160px]" />
         </div>
 
@@ -105,14 +105,14 @@ export default function InboundCallingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Pitch & CTAs */}
             <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#00f59b] mb-6 backdrop-blur-md">
-                <Headphones className="w-3.5 h-3.5 text-[#00f59b]" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+                <Headphones className="w-3.5 h-3.5 text-[#D94E28]" />
                 <span>Autonomous Inbound Reception Architecture</span>
               </div>
 
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
                 24/7 Inbound AI Receptionist with{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                   Zero Wait Time
                 </span>
               </h1>
@@ -124,7 +124,7 @@ export default function InboundCallingPage() {
               {/* Verified Metrics Badges */}
               <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#00f59b]">0s</div>
+                  <div className="text-xl font-extrabold text-[#D94E28]">0s</div>
                   <div className="text-[11px] text-slate-400 font-medium">Caller Wait Time</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
@@ -132,7 +132,7 @@ export default function InboundCallingPage() {
                   <div className="text-[11px] text-slate-400 font-medium">Instant Answer</div>
                 </div>
                 <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#00f59b]">98.6%</div>
+                  <div className="text-xl font-extrabold text-[#D94E28]">98.6%</div>
                   <div className="text-[11px] text-slate-400 font-medium">FCR Accuracy</div>
                 </div>
               </div>
@@ -140,7 +140,7 @@ export default function InboundCallingPage() {
               <div className="flex flex-wrap items-center gap-4">
                 <Link
                   href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Test Inbound Receptionist</span>
                   <ArrowRight className="w-4 h-4" />
@@ -156,22 +156,22 @@ export default function InboundCallingPage() {
 
             {/* Right Column: Live Inbound Console Mockup */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#060b18]/95 border-2 border-emerald-500/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
+              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#141311]/95 border-2 border-[#D94E28]/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
                 {/* Console Top Bar */}
                 <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                   <div className="flex items-center gap-2">
                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
                     <span className="text-xs font-bold text-white uppercase tracking-wider">Inbound Call Terminal</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-[#00f59b] text-[10px] font-mono font-bold border border-emerald-500/30">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-mono font-bold border border-[#D94E28]/30">
                     Queue: 0 Wait
                   </span>
                 </div>
 
                 {/* Live Caller Card */}
-                <div className="p-4 rounded-2xl bg-[#060b18] border border-white/5 mb-4">
+                <div className="p-4 rounded-2xl bg-[#141311] border border-white/5 mb-4">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[11px] font-mono text-emerald-400 font-bold">● Active Call • 00:00:38</span>
+                    <span className="text-[11px] font-mono text-[#F07A57] font-bold">● Active Call • 00:00:38</span>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300">HubSpot Matched</span>
                   </div>
                   <div className="text-sm font-extrabold text-white">Caller: Priya Mehta (+91 98251 •••••)</div>
@@ -185,14 +185,14 @@ export default function InboundCallingPage() {
                     &ldquo;Can I move my consultation from Friday to Saturday at 3 PM?&rdquo;
                   </div>
 
-                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-100">
-                    <span className="text-[10px] font-mono text-[#00f59b] block mb-0.5">TalkNex AI Action</span>
+                  <div className="p-3 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 text-emerald-100">
+                    <span className="text-[10px] font-mono text-[#D94E28] block mb-0.5">TalkNex AI Action</span>
                     &ldquo;Calendar checked: Dr. Sharma is available Saturday 3 PM. Rescheduled &amp; WhatsApp confirmation dispatched!&rdquo;
                   </div>
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="text-emerald-400 font-bold">Auto-Resolved without Queue</span>
+                  <span className="text-[#F07A57] font-bold">Auto-Resolved without Queue</span>
                   <span className="font-mono">FCR: Success</span>
                 </div>
               </div>
@@ -208,14 +208,14 @@ export default function InboundCallingPage() {
             isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
           }`}
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D94E28]/10 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-3">
+            <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
             <span>Always-On Front Desk</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight mb-3">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#141311] tracking-tight leading-tight mb-3">
             Empower Your Front Desk with Autonomous Intelligence
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-[#57534E]">
             Handle infinite simultaneous inbound calls, route contextually to human agents, and guarantee zero abandoned calls.
           </p>
         </div>
@@ -234,7 +234,7 @@ export default function InboundCallingPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`group p-7 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
+                className={`group p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-8 scale-95 pointer-events-none'
@@ -245,22 +245,22 @@ export default function InboundCallingPage() {
                     <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-sm ${c.color}`}>
                       <Icon className="w-6 h-6" />
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-slate-200">
+                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-[#E6E0D6]">
                       {c.metric}
                     </span>
                   </div>
 
-                  <h3 className="text-base font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors mb-2">
+                  <h3 className="text-base font-extrabold text-[#141311] group-hover:text-emerald-700 transition-colors mb-2">
                     {c.title}
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                  <p className="text-xs text-[#57534E] leading-relaxed font-normal">
                     {c.desc}
                   </p>
                 </div>
 
-                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-600">
+                <div className="pt-4 mt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#D94E28]">
                   <span>Inbound Standard</span>
-                  <Check className="w-4 h-4 text-emerald-600" />
+                  <Check className="w-4 h-4 text-[#D94E28]" />
                 </div>
               </div>
             );
@@ -268,9 +268,9 @@ export default function InboundCallingPage() {
         </div>
 
         {/* 4-Step Inbound Resolution Architecture */}
-        <div className="p-8 sm:p-12 rounded-3xl bg-[#060b18] text-white shadow-2xl mb-20 relative overflow-hidden bg-tech-grid border border-white/10">
+        <div className="p-8 sm:p-12 rounded-3xl bg-[#141311] text-white shadow-2xl mb-20 relative overflow-hidden  border border-white/10">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#00f59b] mb-2 block">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-2 block">
               Autonomous Inbound Flow
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
@@ -280,7 +280,7 @@ export default function InboundCallingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-6 text-center text-xs">
             <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-[#00f59b] font-bold flex items-center justify-center mx-auto mb-3 text-sm">01</div>
+              <div className="w-9 h-9 rounded-xl bg-[#D94E28]/10 text-[#D94E28] font-bold flex items-center justify-center mx-auto mb-3 text-sm">01</div>
               <div className="text-white font-bold text-sm mb-2">First-Ring Ingestion</div>
               <p className="text-slate-400 leading-relaxed">Answers immediately with zero hold queue, greeting the caller in their preferred dialect.</p>
             </div>
@@ -298,7 +298,7 @@ export default function InboundCallingPage() {
             </div>
 
             <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-[#00f59b] font-bold flex items-center justify-center mx-auto mb-3 text-sm">04</div>
+              <div className="w-9 h-9 rounded-xl bg-[#D94E28]/10 text-[#D94E28] font-bold flex items-center justify-center mx-auto mb-3 text-sm">04</div>
               <div className="text-white font-bold text-sm mb-2">Action / Warm Transfer</div>
               <p className="text-slate-400 leading-relaxed">Dispatches WhatsApp confirmation or transfers VIP cases to live specialists with full transcript.</p>
             </div>

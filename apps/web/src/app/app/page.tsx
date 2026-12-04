@@ -43,30 +43,30 @@ export default function PortalOverviewPage() {
       <div className="space-y-6 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <div key={idx} className="h-28 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+            <div key={idx} className="h-28 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-8 h-72 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
-          <div className="lg:col-span-4 h-72 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+          <div className="lg:col-span-8 h-72 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
+          <div className="lg:col-span-4 h-72 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
         </div>
-        <div className="h-60 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+        <div className="h-60 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-xl mx-auto mt-12 p-6 rounded-2xl bg-[#0a1329] border border-rose-500/30 text-center space-y-4">
-        <AlertTriangle className="w-8 h-8 text-rose-400 mx-auto" />
+      <div className="max-w-xl mx-auto mt-12 p-6 rounded-2xl bg-white border border-red-200 text-center space-y-4">
+        <AlertTriangle className="w-8 h-8 text-[#B91C1C] mx-auto" />
         <div>
-          <h2 className="text-base font-bold text-white">Couldn&apos;t load workspace overview</h2>
-          <p className="text-xs text-slate-400 mt-1">{error}</p>
+          <h2 className="text-base font-bold text-[#141311]">Couldn&apos;t load workspace overview</h2>
+          <p className="text-xs text-[#57534E] mt-1">{error}</p>
         </div>
         <button
           type="button"
           onClick={loadOverview}
-          className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Retry</span>
@@ -114,7 +114,7 @@ export default function PortalOverviewPage() {
       hint: 'View HOT leads →',
       href: '/app/leads?temperature=HOT',
       icon: Flame,
-      accent: 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+      accent: 'text-[#B91C1C] bg-red-50 border-red-200'
     },
     {
       label: 'Running Campaigns',
@@ -122,7 +122,7 @@ export default function PortalOverviewPage() {
       hint: 'Manage active dialer →',
       href: '/app/campaigns?status=RUNNING',
       icon: Megaphone,
-      accent: 'text-[#00f59b] bg-emerald-500/10 border-emerald-500/20'
+      accent: 'text-[#D94E28] bg-[#ECFDF3] border-[#D1FAE5]'
     },
     {
       label: 'Total Calls',
@@ -130,7 +130,7 @@ export default function PortalOverviewPage() {
       hint: 'Inspect call logs →',
       href: '/app/calls',
       icon: PhoneCall,
-      accent: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20'
+      accent: 'text-[#D94E28] bg-[#FDF0EC] border-[#FADBD1]'
     },
     {
       label: 'Wallet Balance',
@@ -138,7 +138,7 @@ export default function PortalOverviewPage() {
       hint: 'Top up or view ledger →',
       href: '/app/wallet',
       icon: Wallet,
-      accent: 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+      accent: 'text-[#B45309] bg-amber-50 border-amber-200'
     },
     {
       label: 'Live Inbox Transfers',
@@ -146,7 +146,7 @@ export default function PortalOverviewPage() {
       hint: 'Open live handoffs →',
       href: '/app/inbox',
       icon: Inbox,
-      accent: 'text-purple-400 bg-purple-500/10 border-purple-500/20'
+      accent: 'text-[#D94E28] bg-[#F3EFE8] border-[#E6E0D6]'
     }
   ];
 
@@ -154,8 +154,8 @@ export default function PortalOverviewPage() {
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">Command Center Overview</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Command Center Overview</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">
             Monitor active voice agents, campaign throughput, hot leads, and live WhatsApp transfers.
           </p>
         </div>
@@ -163,13 +163,13 @@ export default function PortalOverviewPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/app/campaigns"
-            className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-bold text-[#141311] transition-colors"
           >
             Launch Campaign
           </Link>
           <Link
             href="/app/agents/new"
-            className="px-4 py-2 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5"
+            className="px-4 py-2 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
             <span>Create AI Agent</span>
@@ -185,17 +185,17 @@ export default function PortalOverviewPage() {
             <Link
               key={card.label}
               href={card.href}
-              className="group bg-[#0a1329]/90 hover:bg-[#0d1936] rounded-2xl p-4 sm:p-5 border border-slate-800 hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
+              className="group bg-white hover:bg-[#0d1936] rounded-2xl p-4 sm:p-5 border border-[#E6E0D6] hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-400">{card.label}</span>
+                <span className="text-xs font-semibold text-[#57534E]">{card.label}</span>
                 <div className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${card.accent}`}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
               <div>
-                <div className="text-2xl font-extrabold text-white tabular-nums">{card.value}</div>
-                <div className="text-[11px] font-semibold text-[#00f59b] mt-1 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-2xl font-extrabold text-[#141311] tabular-nums">{card.value}</div>
+                <div className="text-[11px] font-semibold text-[#D94E28] mt-1 group-hover:translate-x-0.5 transition-transform">
                   {card.hint}
                 </div>
               </div>
@@ -206,34 +206,34 @@ export default function PortalOverviewPage() {
 
       {/* Primary Signal Chart + Urgent Action Queue */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 space-y-4">
+        <div className="lg:col-span-8 bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">Call Volume &amp; Qualified Leads</h3>
-              <p className="text-xs text-slate-400">Daily conversation throughput and conversion trend</p>
+              <h3 className="text-sm font-bold text-[#141311]">Call Volume &amp; Qualified Leads</h3>
+              <p className="text-xs text-[#57534E]">Daily conversation throughput and conversion trend</p>
             </div>
-            <Link href="/app/agents" className="text-xs font-semibold text-[#00f59b] hover:underline flex items-center gap-1">
+            <Link href="/app/agents" className="text-xs font-semibold text-[#D94E28] hover:underline flex items-center gap-1">
               <Bot className="w-3.5 h-3.5" />
               <span>{kpis.activeAgents} Active Agents</span>
             </Link>
           </div>
 
           {trend.length === 0 ? (
-            <div className="h-52 rounded-xl bg-[#060b18] border border-slate-800/80 flex flex-col items-center justify-center text-center p-6 space-y-2">
-              <PhoneCall className="w-7 h-7 text-slate-500" />
-              <p className="text-xs font-semibold text-slate-300">No call volume recorded yet</p>
-              <p className="text-[11px] text-slate-500 max-w-sm">
+            <div className="h-52 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex flex-col items-center justify-center text-center p-6 space-y-2">
+              <PhoneCall className="w-7 h-7 text-[#78716C]" />
+              <p className="text-xs font-semibold text-[#3D3A35]">No call volume recorded yet</p>
+              <p className="text-[11px] text-[#78716C] max-w-sm">
                 Create your first AI voice agent and run a test call or launch an outbound campaign to see live volume trends.
               </p>
               <Link
                 href="/app/agents/new"
-                className="mt-1 px-3.5 py-1.5 rounded-lg bg-[#00f59b] text-[#060b18] text-xs font-extrabold"
+                className="mt-1 px-3.5 py-1.5 rounded-lg bg-[#141311] text-[#FAF8F5] text-xs font-extrabold"
               >
                 Create First Agent
               </Link>
             </div>
           ) : (
-            <div className="h-52 flex items-end gap-3 pt-4 px-2 bg-[#060b18] rounded-xl border border-slate-800/80 p-4">
+            <div className="h-52 flex items-end gap-3 pt-4 px-2 bg-[#FAF8F5] rounded-xl border border-[#E6E0D6] p-4">
               {trend.map((pt) => {
                 const totalHeight = Math.max(8, Math.round((pt.totalCalls / maxTrendCalls) * 140));
                 const leadHeight = Math.max(4, Math.round((pt.qualifiedLeads / maxTrendCalls) * 140));
@@ -246,12 +246,12 @@ export default function PortalOverviewPage() {
                         title={`${pt.totalCalls} calls`}
                       />
                       <div
-                        className="w-3 sm:w-4 rounded-t bg-[#00f59b] transition-all"
+                        className="w-3 sm:w-4 rounded-t bg-[#D94E28] transition-all"
                         style={{ height: `${leadHeight}px` }}
                         title={`${pt.qualifiedLeads} qualified leads`}
                       />
                     </div>
-                    <span className="text-[10px] font-mono text-slate-400 truncate max-w-full">{pt.date}</span>
+                    <span className="text-[10px] font-mono text-[#57534E] truncate max-w-full">{pt.date}</span>
                   </div>
                 );
               })}
@@ -259,15 +259,15 @@ export default function PortalOverviewPage() {
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-4 bg-white rounded-2xl p-5 border border-[#E6E0D6] flex flex-col justify-between space-y-4">
           <div>
-            <h3 className="text-sm font-bold text-white">Urgent Action Queue</h3>
-            <p className="text-xs text-slate-400">Items requiring attention right now</p>
+            <h3 className="text-sm font-bold text-[#141311]">Urgent Action Queue</h3>
+            <p className="text-xs text-[#57534E]">Items requiring attention right now</p>
           </div>
 
           <div className="flex-1 space-y-2.5">
             {urgentQueue.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[#060b18] border border-slate-800 text-xs text-slate-400 text-center">
+              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#57534E] text-center">
                 All systems look healthy. No pending actions.
               </div>
             ) : (
@@ -275,23 +275,23 @@ export default function PortalOverviewPage() {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="block p-3 rounded-xl bg-[#060b18] hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 transition-all space-y-1"
+                  className="block p-3 rounded-xl bg-[#FAF8F5] hover:bg-[#FAF8F5] border border-[#E6E0D6] hover:border-emerald-500/40 transition-all space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-white">{item.title}</span>
+                    <span className="text-xs font-bold text-[#141311]">{item.title}</span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                         item.severity === 'critical'
-                          ? 'bg-rose-500/15 text-rose-400'
+                          ? 'bg-rose-500/15 text-[#B91C1C]'
                           : item.severity === 'warning'
-                          ? 'bg-amber-500/15 text-amber-400'
-                          : 'bg-cyan-500/15 text-cyan-400'
+                          ? 'bg-amber-500/15 text-[#B45309]'
+                          : 'bg-cyan-500/15 text-[#D94E28]'
                       }`}
                     >
                       {item.actionLabel} →
                     </span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-snug">{item.description || 'Action recommended for your workspace.'}</p>
+                  <p className="text-[11px] text-[#57534E] leading-snug">{item.description || 'Action recommended for your workspace.'}</p>
                 </Link>
               ))
             )}
@@ -300,15 +300,15 @@ export default function PortalOverviewPage() {
       </div>
 
       {/* Compact Recent Calls Feed */}
-      <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 space-y-4">
+      <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-white">Recent Calls</h3>
-            <p className="text-xs text-slate-400">Latest conversations handled by your AI agents</p>
+            <h3 className="text-sm font-bold text-[#141311]">Recent Calls</h3>
+            <p className="text-xs text-[#57534E]">Latest conversations handled by your AI agents</p>
           </div>
           <Link
             href="/app/calls"
-            className="text-xs font-bold text-[#00f59b] hover:underline inline-flex items-center gap-1"
+            className="text-xs font-bold text-[#D94E28] hover:underline inline-flex items-center gap-1"
           >
             <span>View All</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -316,9 +316,9 @@ export default function PortalOverviewPage() {
         </div>
 
         {recentCalls.length === 0 ? (
-          <div className="p-8 rounded-xl bg-[#060b18] border border-slate-800 text-center space-y-2">
-            <p className="text-xs font-semibold text-slate-300">No calls logged yet</p>
-            <p className="text-[11px] text-slate-500">
+          <div className="p-8 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-center space-y-2">
+            <p className="text-xs font-semibold text-[#3D3A35]">No calls logged yet</p>
+            <p className="text-[11px] text-[#78716C]">
               Test an agent in your browser or start a campaign to see call transcripts and recordings here.
             </p>
           </div>
@@ -326,7 +326,7 @@ export default function PortalOverviewPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400">
+                <tr className="border-b border-[#E6E0D6] text-[#57534E]">
                   <th className="py-2.5 pr-4 font-semibold">Caller</th>
                   <th className="py-2.5 pr-4 font-semibold">Agent</th>
                   <th className="py-2.5 pr-4 font-semibold">Channel</th>
@@ -334,21 +334,21 @@ export default function PortalOverviewPage() {
                   <th className="py-2.5 pl-4 font-semibold text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#E6E0D6]">
                 {recentCalls.slice(0, 6).map((call) => (
-                  <tr key={call.id} className="hover:bg-white/5">
-                    <td className="py-3 pr-4 font-mono font-semibold text-white">{call.callerNumber || 'Unknown'}</td>
-                    <td className="py-3 pr-4 text-slate-300">{call.agentName || 'AI Voice Agent'}</td>
+                  <tr key={call.id} className="hover:bg-[#FAF8F5]">
+                    <td className="py-3 pr-4 font-mono font-semibold text-[#141311]">{call.callerNumber || 'Unknown'}</td>
+                    <td className="py-3 pr-4 text-[#3D3A35]">{call.agentName || 'AI Voice Agent'}</td>
                     <td className="py-3 pr-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] border border-[#E6E0D6] text-[#3D3A35]">
                         {call.channel}
                       </span>
                     </td>
-                    <td className="py-3 pr-4 text-right font-mono tabular-nums text-slate-300">
+                    <td className="py-3 pr-4 text-right font-mono tabular-nums text-[#3D3A35]">
                       {call.durationSeconds}s
                     </td>
                     <td className="py-3 pl-4 text-right">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-[#00f59b] border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#D94E28] border border-[#D1FAE5]">
                         {call.status}
                       </span>
                     </td>

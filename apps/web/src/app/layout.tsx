@@ -1,47 +1,61 @@
 import type { Metadata } from 'next';
+import { Instrument_Serif, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import '../styles/globals.css';
 import { ShellLayout } from '../components/layout/ShellLayout';
 
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap'
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-sans',
+  display: 'swap'
+});
+
+const jetBrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-mono',
+  display: 'swap'
+});
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://talknex.com'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://talknex.emperorsmartsolutions.com'),
   title: {
-    default: 'TalkNex — Turn Conversations into Business Growth with AI Voice Agents',
-    template: '%s | TalkNex AI Voice Platform'
+    default: 'TalkNex — Every Lead Called in Seconds, in the Language They Trust',
+    template: '%s | TalkNex'
   },
   description:
-    'Create human-like AI voice agents to handle calls, qualify leads, convert customers, provide support and automate business conversations at scale. Built for India with native Hindi, Gujarati, and English support.',
+    'Natural Hindi, Gujarati, and English voice agents that call every lead in seconds, qualify buyers, book appointments, and follow up on WhatsApp automatically.',
   keywords: [
-    'AI Voice Agents',
+    'AI Voice Agents India',
     'AI Calling Software',
     'Automated Outbound Calling',
-    'AI Receptionist',
-    'AI Lead Qualification',
-    'AI Calling Software India',
-    'Business Call Automation'
+    'WhatsApp Voice Agents',
+    'Hindi Gujarati AI Receptionist',
+    'AI Lead Qualification'
   ],
   authors: [{ name: 'Emperor Smart Solutions' }],
   creator: 'Emperor Smart Solutions',
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://talknex.com',
+    url: 'https://talknex.emperorsmartsolutions.com',
     siteName: 'TalkNex',
-    title: 'TalkNex — Turn Conversations into Business Growth with AI Voice Agents',
+    title: 'TalkNex — Phone & WhatsApp Voice Agents Built for India',
     description:
-      'Autonomous conversational AI voice agents for enterprise inbound and outbound business calling.',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'TalkNex AI Voice Platform'
-      }
-    ]
+      'Natural Hindi, Gujarati, and English voice agents that qualify buyers, book visits, and follow up on WhatsApp automatically.'
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'TalkNex — Turn Conversations into Business Growth with AI Voice Agents',
-    description: 'Enterprise AI voice platform for automated calling and lead qualification.',
+    title: 'TalkNex — Phone & WhatsApp Voice Agents Built for India',
+    description: 'Autonomous phone and WhatsApp voice agents for lead qualification and customer care.',
     creator: '@talknex'
   },
   robots: {
@@ -61,8 +75,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body suppressHydrationWarning className="min-h-screen flex flex-col bg-white text-slate-900 antialiased selection:bg-[#00f59b] selection:text-[#060b18]">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${instrumentSerif.variable} ${plusJakartaSans.variable} ${jetBrainsMono.variable}`}
+    >
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#141311] font-sans antialiased selection:bg-[#FDF0EC] selection:text-[#BF3F1D]"
+      >
         <ShellLayout>{children}</ShellLayout>
       </body>
     </html>

@@ -46,13 +46,13 @@ export default function PortalCallsPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       <div>
-        <h2 className="text-xl font-extrabold text-white tracking-tight">Call Logs</h2>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Call Logs</h2>
+        <p className="text-xs text-[#57534E] mt-0.5">
           Inspect full conversation transcripts, latency metrics, billed amounts, and audio recordings.
         </p>
       </div>
 
-      <div className="bg-[#0a1329]/90 p-3 rounded-2xl border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
           {['ALL', 'PSTN_SIP', 'WHATSAPP', 'WEB_WEBRTC'].map((ch) => (
             <button
@@ -63,7 +63,7 @@ export default function PortalCallsPage() {
                 setChannel(ch);
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                channel === ch ? 'bg-[#00f59b] text-[#060b18]' : 'text-slate-400 hover:text-white'
+                channel === ch ? 'bg-[#141311] text-[#FAF8F5]' : 'text-[#57534E] hover:text-[#141311]'
               }`}
             >
               {ch === 'ALL' ? 'All Channels' : ch}
@@ -72,7 +72,7 @@ export default function PortalCallsPage() {
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#78716C]" />
           <input
             type="text"
             value={search}
@@ -81,7 +81,7 @@ export default function PortalCallsPage() {
               setSearch(e.target.value);
             }}
             placeholder="Search phone number or agent..."
-            className="w-full bg-[#060b18] border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
           />
         </div>
       </div>
@@ -89,34 +89,34 @@ export default function PortalCallsPage() {
       {loading ? (
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-16 rounded-2xl bg-[#0a1329]/80 border border-slate-800 animate-pulse" />
+            <div key={i} className="h-16 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
           ))}
         </div>
       ) : error ? (
-        <div className="p-8 rounded-2xl bg-[#0a1329] border border-rose-500/30 text-center space-y-3">
-          <AlertTriangle className="w-7 h-7 text-rose-400 mx-auto" />
-          <p className="text-xs text-slate-400">{error}</p>
+        <div className="p-8 rounded-2xl bg-white border border-red-200 text-center space-y-3">
+          <AlertTriangle className="w-7 h-7 text-[#B91C1C] mx-auto" />
+          <p className="text-xs text-[#57534E]">{error}</p>
           <button
             type="button"
             onClick={loadCalls}
-            className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry</span>
           </button>
         </div>
       ) : calls.length === 0 ? (
-        <div className="p-12 rounded-2xl bg-[#0a1329]/90 border border-slate-800 text-center space-y-2">
-          <PhoneCall className="w-9 h-9 text-slate-500 mx-auto" />
-          <p className="text-sm font-bold text-white">No calls recorded yet</p>
-          <p className="text-xs text-slate-400">Once your AI agents complete calls, transcripts and recordings appear here.</p>
+        <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-2">
+          <PhoneCall className="w-9 h-9 text-[#78716C] mx-auto" />
+          <p className="text-sm font-bold text-[#141311]">No calls recorded yet</p>
+          <p className="text-xs text-[#57534E]">Once your AI agents complete calls, transcripts and recordings appear here.</p>
         </div>
       ) : (
-        <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800 overflow-hidden">
+        <div className="bg-white rounded-2xl border border-[#E6E0D6] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400">
+                <tr className="bg-[#FAF8F5] border-b border-[#E6E0D6] text-[#57534E]">
                   <th className="py-3.5 px-4 font-semibold">Caller &amp; Agent</th>
                   <th className="py-3.5 px-4 font-semibold">Channel</th>
                   <th className="py-3.5 px-4 font-semibold text-right">Duration</th>
@@ -125,26 +125,26 @@ export default function PortalCallsPage() {
                   <th className="py-3.5 px-4 font-semibold text-right">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#E6E0D6]">
                 {calls.map((call) => (
-                  <tr key={call.id} className="hover:bg-white/5">
+                  <tr key={call.id} className="hover:bg-[#FAF8F5]">
                     <td className="py-3.5 px-4">
-                      <div className="font-mono font-bold text-white">{call.callerNumber}</div>
-                      <div className="text-[11px] text-slate-400">{call.agentName}</div>
+                      <div className="font-mono font-bold text-[#141311]">{call.callerNumber}</div>
+                      <div className="text-[11px] text-[#57534E]">{call.agentName}</div>
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] border border-[#E6E0D6] text-[#3D3A35]">
                         {call.channel}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-200">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#141311]">
                       {call.durationSeconds}s
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-white font-bold">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#141311] font-bold">
                       ₹{(call.billedInr ?? 0).toFixed(2)}
                     </td>
                     <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-[#00f59b] border border-emerald-500/20">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#D94E28] border border-[#D1FAE5]">
                         {call.status}
                       </span>
                     </td>
@@ -152,9 +152,9 @@ export default function PortalCallsPage() {
                       <button
                         type="button"
                         onClick={() => setSelectedCall(call)}
-                        className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5 text-[#00f59b]" />
+                        <Eye className="w-3.5 h-3.5 text-[#D94E28]" />
                         <span>Transcript</span>
                       </button>
                     </td>
@@ -164,7 +164,7 @@ export default function PortalCallsPage() {
             </table>
           </div>
 
-          <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div className="px-4 py-3 border-t border-[#E6E0D6] flex items-center justify-between text-xs text-[#57534E]">
             <span>
               Page {page} · {total} total calls
             </span>
@@ -173,7 +173,7 @@ export default function PortalCallsPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-3 py-1 rounded-lg bg-white/5 text-white disabled:opacity-40 cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#FAF8F5] text-[#141311] disabled:opacity-40 cursor-pointer"
               >
                 Prev
               </button>
@@ -181,7 +181,7 @@ export default function PortalCallsPage() {
                 type="button"
                 disabled={page * limit >= total}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1 rounded-lg bg-white/5 text-white disabled:opacity-40 cursor-pointer"
+                className="px-3 py-1 rounded-lg bg-[#FAF8F5] text-[#141311] disabled:opacity-40 cursor-pointer"
               >
                 Next
               </button>
@@ -192,18 +192,18 @@ export default function PortalCallsPage() {
 
       {selectedCall && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end">
-          <div className="w-full max-w-xl bg-[#091122] border-l border-slate-800 h-full p-6 overflow-y-auto space-y-5">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+          <div className="w-full max-w-xl bg-white border-l border-[#E6E0D6] h-full p-6 overflow-y-auto space-y-5">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
               <div>
-                <h3 className="text-base font-extrabold text-white">{selectedCall.callerNumber}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <h3 className="text-base font-extrabold text-[#141311]">{selectedCall.callerNumber}</h3>
+                <p className="text-xs text-[#57534E] mt-0.5">
                   {selectedCall.agentName} · {selectedCall.channel} · {selectedCall.durationSeconds}s
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedCall(null)}
-                className="p-1 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 text-[#57534E] hover:text-[#141311] cursor-pointer"
                 aria-label="Close transcript drawer"
               >
                 <X className="w-4 h-4" />
@@ -211,30 +211,30 @@ export default function PortalCallsPage() {
             </div>
 
             {selectedCall.recordingUrl && (
-              <div className="p-3.5 rounded-xl bg-[#060b18] border border-slate-800 space-y-2">
-                <div className="text-xs font-bold text-slate-300">Audio Recording</div>
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-2">
+                <div className="text-xs font-bold text-[#3D3A35]">Audio Recording</div>
                 <audio controls className="w-full" src={selectedCall.recordingUrl} />
               </div>
             )}
 
             <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-300">Turns</div>
+              <div className="text-xs font-bold text-[#3D3A35]">Turns</div>
               {selectedCall.turns && selectedCall.turns.length > 0 ? (
                 selectedCall.turns.map((turn) => (
                   <div
                     key={turn.id}
                     className={`p-3 rounded-xl text-xs ${
                       turn.speaker === 'USER'
-                        ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-100'
-                        : 'bg-white/5 border border-white/10 text-slate-200'
+                        ? 'bg-[#ECFDF3] border border-[#D1FAE5] text-emerald-100'
+                        : 'bg-[#FAF8F5] border border-[#E6E0D6] text-[#141311]'
                     }`}
                   >
-                    <div className="text-[10px] font-bold uppercase text-slate-400 mb-0.5">{turn.speaker}</div>
+                    <div className="text-[10px] font-bold uppercase text-[#57534E] mb-0.5">{turn.speaker}</div>
                     <p>{turn.text}</p>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-slate-400 bg-[#060b18] p-4 rounded-xl border border-slate-800">
+                <p className="text-xs text-[#57534E] bg-[#FAF8F5] p-4 rounded-xl border border-[#E6E0D6]">
                   No transcript turns recorded for this call.
                 </p>
               )}

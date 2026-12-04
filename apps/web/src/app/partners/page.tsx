@@ -26,23 +26,23 @@ export default function PartnersPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <Handshake className="w-3.5 h-3.5" />
             <span>Enterprise Partner Ecosystem</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             Grow Your Business with{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               TalkNex Voice AI
             </span>
           </h1>
@@ -54,7 +54,7 @@ export default function PartnersPage() {
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/contact?subject=Partner+Program+Application"
-              className="px-8 py-3.5 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+              className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
             >
               <span>Apply for Partner Status</span>
               <ArrowRight className="w-4 h-4" />
@@ -69,19 +69,19 @@ export default function PartnersPage() {
           {tiers.map((t, i) => (
             <ScrollReveal key={i} delay={i * 100} direction="up">
               <div
-                className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-full"
+                className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300 flex flex-col justify-between h-full"
               >
                 <div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 mb-4 inline-block">
                     {t.badge}
                   </span>
-                  <h2 className="text-2xl font-bold text-slate-900 mb-3">{t.name}</h2>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6 font-normal">{t.desc}</p>
+                  <h2 className="text-2xl font-bold text-[#141311] mb-3">{t.name}</h2>
+                  <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">{t.desc}</p>
 
                   <div className="space-y-3 mb-8">
                     {t.benefits.map((b, bi) => (
                       <div key={bi} className="flex items-center gap-2.5 text-xs text-slate-700 font-medium">
-                        <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <Check className="w-4 h-4 text-[#D94E28] shrink-0" />
                         <span>{b}</span>
                       </div>
                     ))}
@@ -90,7 +90,7 @@ export default function PartnersPage() {
 
                 <Link
                   href={`/contact?subject=Partner+Application+${encodeURIComponent(t.name)}`}
-                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-bold text-center transition-colors block"
+                  className="w-full py-3 rounded-xl bg-slate-900 hover:bg-[#D94E28] text-white text-xs font-bold text-center transition-colors block"
                 >
                   Apply as {t.name}
                 </Link>

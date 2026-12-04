@@ -142,23 +142,23 @@ export default function ProductIndexPage() {
     : products.filter(p => p.category === filterCategory);
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM SUITE HERO ================= */}
-      <section className="relative pt-32 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#00f59b] mb-6 backdrop-blur-md">
-            <Sparkles className="w-3.5 h-3.5 text-[#00f59b]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+            <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
             <span>Complete Voice Automation Architecture</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
             The TalkNex{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               Enterprise Platform Suite
             </span>
           </h1>
@@ -170,13 +170,13 @@ export default function ProductIndexPage() {
           {/* Quick Technical Architecture Stat Pills */}
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-slate-300">
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-              <span className="text-[#00f59b] font-bold">&lt; 450ms</span> Response Latency
+              <span className="text-[#D94E28] font-bold">&lt; 450ms</span> Response Latency
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
               <span className="text-cyan-400 font-bold">12+</span> Indian Languages
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-              <span className="text-[#00f59b] font-bold">100%</span> TRAI 140 Compliant
+              <span className="text-[#D94E28] font-bold">100%</span> TRAI 140 Compliant
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
               <span className="text-purple-400 font-bold">99.99%</span> Telephony Uptime
@@ -197,8 +197,8 @@ export default function ProductIndexPage() {
             onClick={() => setFilterCategory('all')}
             className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
               filterCategory === 'all'
-                ? 'bg-[#060b18] text-white shadow-md'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#141311] text-white shadow-md'
+                : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6]'
             }`}
           >
             All Modules ({products.length})
@@ -207,8 +207,8 @@ export default function ProductIndexPage() {
             onClick={() => setFilterCategory('speech')}
             className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
               filterCategory === 'speech'
-                ? 'bg-emerald-600 text-white shadow-md'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#D94E28] text-white shadow-md'
+                : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6]'
             }`}
           >
             Speech &amp; Intelligence
@@ -217,8 +217,8 @@ export default function ProductIndexPage() {
             onClick={() => setFilterCategory('campaign')}
             className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
               filterCategory === 'campaign'
-                ? 'bg-emerald-600 text-white shadow-md'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#D94E28] text-white shadow-md'
+                : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6]'
             }`}
           >
             Campaign Engines
@@ -227,8 +227,8 @@ export default function ProductIndexPage() {
             onClick={() => setFilterCategory('data')}
             className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
               filterCategory === 'data'
-                ? 'bg-emerald-600 text-white shadow-md'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                ? 'bg-[#D94E28] text-white shadow-md'
+                : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6]'
             }`}
           >
             Telemetry &amp; Integrations
@@ -249,7 +249,7 @@ export default function ProductIndexPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`p-7 sm:p-9 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:shadow-xl hover:border-emerald-300 transition-all duration-300 group ${
+                className={`p-7 sm:p-9 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 transition-all duration-300 group ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-6 scale-98 pointer-events-none'
@@ -258,7 +258,7 @@ export default function ProductIndexPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                   <div className="lg:col-span-8">
                     <div className="flex items-center gap-3 mb-4">
-                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100 group-hover:scale-105 transition-transform">
+                      <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#D94E28] flex items-center justify-center shrink-0 border border-emerald-100 group-hover:scale-105 transition-transform">
                         <Icon className="w-6 h-6" />
                       </div>
                       <div>
@@ -270,7 +270,7 @@ export default function ProductIndexPage() {
                             {p.metric}
                           </span>
                         </div>
-                        <h2 className="text-2xl font-extrabold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                        <h2 className="text-2xl font-extrabold text-[#141311] group-hover:text-emerald-700 transition-colors">
                           {p.title}
                         </h2>
                       </div>
@@ -279,14 +279,14 @@ export default function ProductIndexPage() {
                     <h3 className="text-sm sm:text-base font-bold text-slate-800 mb-2.5">
                       {p.headline}
                     </h3>
-                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6">
+                    <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6">
                       {p.description}
                     </p>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {p.capabilities.map((cap, ci) => (
                         <div key={ci} className="flex items-center gap-2 text-xs font-medium text-slate-700">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#D94E28] shrink-0" />
                           <span>{cap}</span>
                         </div>
                       ))}
@@ -294,9 +294,9 @@ export default function ProductIndexPage() {
                   </div>
 
                   <div className="lg:col-span-4 flex flex-col justify-between h-full pt-4 lg:pt-0 lg:pl-6 lg:border-l border-slate-100">
-                    <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200/60 mb-6">
-                      <div className="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
-                        <Zap className="w-4 h-4 text-emerald-600" />
+                    <div className="p-5 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] mb-6">
+                      <div className="text-xs font-bold text-[#141311] mb-1.5 flex items-center gap-1.5">
+                        <Zap className="w-4 h-4 text-[#D94E28]" />
                         <span>Enterprise Production SLA</span>
                       </div>
                       <p className="text-xs text-slate-500 leading-relaxed">
@@ -306,7 +306,7 @@ export default function ProductIndexPage() {
 
                     <Link
                       href={`/product/${p.slug}`}
-                      className="inline-flex items-center justify-between w-full px-5 py-3.5 rounded-full bg-[#060b18] hover:bg-emerald-600 text-white text-xs font-bold transition-all shadow-sm hover:shadow-md group/btn"
+                      className="inline-flex items-center justify-between w-full px-5 py-3.5 rounded-full bg-[#141311] hover:bg-[#D94E28] text-white text-xs font-bold transition-all shadow-sm hover:shadow-md group/btn"
                     >
                       <span>Explore {p.title}</span>
                       <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />

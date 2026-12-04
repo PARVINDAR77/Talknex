@@ -10,34 +10,55 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        midnight: {
-          950: '#040711',
-          900: '#060b18',
-          850: '#081022',
-          800: '#0b162f',
-          750: '#0e1c3b',
-          700: '#112247',
-          600: '#193368',
-          500: '#234790'
+        ivory: {
+          50: '#FDFCFA',
+          100: '#FAF8F5',
+          200: '#F3EFE8',
+          300: '#E6E0D6',
+          400: '#CFC7BA'
         },
-        brand: {
-          green: '#00f59b',
-          'green-dark': '#00d084',
-          'green-glow': '#10b981',
-          cyan: '#00d2ff'
+        ink: {
+          950: '#0E0D0B',
+          900: '#141311',
+          800: '#24221F',
+          700: '#3D3A35',
+          600: '#57534E',
+          500: '#78716C'
+        },
+        terracotta: {
+          50: '#FDF0EC',
+          100: '#FBE0D7',
+          500: '#D94E28',
+          600: '#BF3F1D',
+          700: '#9B3216'
+        },
+        forest: {
+          50: '#ECFDF3',
+          100: '#D1FAE5',
+          700: '#166534',
+          800: '#14532D'
+        },
+        // Retained solely for Super Admin dark console backwards compatibility
+        midnight: {
+          950: '#09090B',
+          900: '#111113',
+          850: '#161619',
+          800: '#1C1C21',
+          750: '#232329',
+          700: '#2C2C34',
+          600: '#3B3B45',
+          500: '#52525E'
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace']
+        display: ['var(--font-display)', 'Georgia', 'Times New Roman', 'serif'],
+        sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace']
       },
       boxShadow: {
-        glow: '0 0 25px rgba(0, 245, 155, 0.3)',
-        'glow-sm': '0 0 15px rgba(0, 245, 155, 0.2)',
-        'glow-cyan': '0 0 25px rgba(0, 210, 255, 0.25)',
-        'dark-card': '0 20px 40px -15px rgba(0, 0, 0, 0.7)',
-        'soft-card': '0 10px 30px -10px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.03)',
-        'premium': '0 20px 50px -12px rgba(6, 11, 24, 0.08), 0 0 1px 1px rgba(0, 0, 0, 0.04)'
+        paper: '0 1px 2px rgba(20, 19, 17, 0.04), 0 8px 24px -12px rgba(20, 19, 17, 0.08)',
+        'paper-lg': '0 2px 4px rgba(20, 19, 17, 0.04), 0 20px 44px -16px rgba(20, 19, 17, 0.12)',
+        'soft-card': '0 1px 2px rgba(20, 19, 17, 0.04), 0 10px 28px -12px rgba(20, 19, 17, 0.07)'
       }
     }
   },

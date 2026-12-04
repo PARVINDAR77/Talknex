@@ -155,7 +155,7 @@ export default function PortalKnowledgePage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
       {toast && (
-        <div className="p-3.5 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{toast}</span>
         </div>
@@ -163,16 +163,16 @@ export default function PortalKnowledgePage() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">Knowledge Base</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Knowledge Base</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">
             Upload brochures, price lists, website URLs, and FAQs so AI agents answer accurately during live calls.
           </p>
         </div>
       </div>
 
       {/* Ingestion Panel */}
-      <div className="bg-[#0a1329]/90 rounded-2xl p-5 border border-slate-800 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E0D6] pb-3">
           <div className="flex items-center gap-1.5">
             {[
               { id: 'file', label: 'Upload PDF / DOCX / TXT', icon: Upload },
@@ -187,8 +187,8 @@ export default function PortalKnowledgePage() {
                   onClick={() => setActiveMode(tab.id as 'file' | 'url' | 'faq')}
                   className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
                     activeMode === tab.id
-                      ? 'bg-[#00f59b] text-[#060b18]'
-                      : 'text-slate-400 hover:text-white hover:bg-white/5'
+                      ? 'bg-[#141311] text-[#FAF8F5]'
+                      : 'text-[#57534E] hover:text-[#141311] hover:bg-[#FAF8F5]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export default function PortalKnowledgePage() {
               aria-label="Scope knowledge to agent"
               value={selectedAgentId}
               onChange={(e) => setSelectedAgentId(e.target.value)}
-              className="w-full bg-[#060b18] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:border-[#00f59b] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] focus:border-[#D94E28] focus:outline-none"
             >
               <option value="">Shared across all agents</option>
               {agents.map((a) => (
@@ -218,7 +218,7 @@ export default function PortalKnowledgePage() {
         {activeMode === 'file' && (
           <form onSubmit={handleUploadFile} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
             <div className="md:col-span-4">
-              <label htmlFor="kb-file-title" className="block font-bold text-slate-300 mb-1">
+              <label htmlFor="kb-file-title" className="block font-bold text-[#3D3A35] mb-1">
                 Document Title
               </label>
               <input
@@ -227,12 +227,12 @@ export default function PortalKnowledgePage() {
                 value={fileTitle}
                 onChange={(e) => setFileTitle(e.target.value)}
                 placeholder="e.g. 2026 Price List & Brochure"
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-5">
-              <label htmlFor="kb-file-input" className="block font-bold text-slate-300 mb-1">
+              <label htmlFor="kb-file-input" className="block font-bold text-[#3D3A35] mb-1">
                 Select File (PDF, DOCX, TXT · max 15 MB) *
               </label>
               <input
@@ -240,7 +240,7 @@ export default function PortalKnowledgePage() {
                 type="file"
                 accept=".pdf,.docx,.txt,application/pdf,text/plain"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2 text-slate-300 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white/10 file:text-white"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2 text-[#3D3A35] file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#F3EFE8] file:text-[#141311]"
               />
             </div>
 
@@ -248,7 +248,7 @@ export default function PortalKnowledgePage() {
               <button
                 type="submit"
                 disabled={submitting || !selectedFile}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-extrabold disabled:opacity-50 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? 'Indexing...' : 'Upload & Index'}
               </button>
@@ -259,7 +259,7 @@ export default function PortalKnowledgePage() {
         {activeMode === 'url' && (
           <form onSubmit={handleSubmitUrl} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
             <div className="md:col-span-4">
-              <label htmlFor="kb-url-title" className="block font-bold text-slate-300 mb-1">
+              <label htmlFor="kb-url-title" className="block font-bold text-[#3D3A35] mb-1">
                 Source Title
               </label>
               <input
@@ -268,12 +268,12 @@ export default function PortalKnowledgePage() {
                 value={urlTitle}
                 onChange={(e) => setUrlTitle(e.target.value)}
                 placeholder="e.g. Product Pricing Page"
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-5">
-              <label htmlFor="kb-url-input" className="block font-bold text-slate-300 mb-1">
+              <label htmlFor="kb-url-input" className="block font-bold text-[#3D3A35] mb-1">
                 Public HTTPS URL *
               </label>
               <input
@@ -283,7 +283,7 @@ export default function PortalKnowledgePage() {
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://example.com/pricing"
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
             </div>
 
@@ -291,7 +291,7 @@ export default function PortalKnowledgePage() {
               <button
                 type="submit"
                 disabled={submitting || !sourceUrl.trim()}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-extrabold disabled:opacity-50 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? 'Fetching...' : 'Fetch & Index URL'}
               </button>
@@ -302,7 +302,7 @@ export default function PortalKnowledgePage() {
         {activeMode === 'faq' && (
           <form onSubmit={handleSubmitFaq} className="space-y-3 text-xs">
             <div>
-              <label htmlFor="kb-faq-title" className="block font-bold text-slate-300 mb-1">
+              <label htmlFor="kb-faq-title" className="block font-bold text-[#3D3A35] mb-1">
                 FAQ Pack Title *
               </label>
               <input
@@ -312,7 +312,7 @@ export default function PortalKnowledgePage() {
                 value={faqTitle}
                 onChange={(e) => setFaqTitle(e.target.value)}
                 placeholder="e.g. Payment & Booking FAQs"
-                className="w-full sm:w-96 bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full sm:w-96 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
             </div>
 
@@ -328,7 +328,7 @@ export default function PortalKnowledgePage() {
                         prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p))
                       )
                     }
-                    className="bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -339,7 +339,7 @@ export default function PortalKnowledgePage() {
                         prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p))
                       )
                     }
-                    className="bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
                 </div>
               ))}
@@ -349,7 +349,7 @@ export default function PortalKnowledgePage() {
               <button
                 type="button"
                 onClick={() => setFaqPairs((prev) => [...prev, { question: '', answer: '' }])}
-                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-200 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] text-[#141311] font-semibold inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Row</span>
@@ -358,7 +358,7 @@ export default function PortalKnowledgePage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-5 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] font-extrabold disabled:opacity-50 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold disabled:opacity-50 cursor-pointer"
               >
                 {submitting ? 'Saving...' : 'Save FAQ Knowledge'}
               </button>
@@ -368,13 +368,13 @@ export default function PortalKnowledgePage() {
       </div>
 
       {/* Knowledge Documents Table */}
-      <div className="bg-[#0a1329]/90 rounded-2xl border border-slate-800 overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-white">Indexed Knowledge Sources</h3>
+      <div className="bg-white rounded-2xl border border-[#E6E0D6] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E6E0D6] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#141311]">Indexed Knowledge Sources</h3>
           <button
             type="button"
             onClick={loadData}
-            className="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
+            className="text-xs text-[#57534E] hover:text-[#141311] inline-flex items-center gap-1 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Refresh</span>
@@ -384,26 +384,26 @@ export default function PortalKnowledgePage() {
         {loading ? (
           <div className="p-6 space-y-3">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="h-12 rounded-xl bg-white/5 animate-pulse" />
+              <div key={i} className="h-12 rounded-xl bg-[#FAF8F5] animate-pulse" />
             ))}
           </div>
         ) : error ? (
           <div className="p-8 text-center space-y-3">
-            <AlertTriangle className="w-7 h-7 text-rose-400 mx-auto" />
-            <p className="text-xs text-slate-400">{error}</p>
+            <AlertTriangle className="w-7 h-7 text-[#B91C1C] mx-auto" />
+            <p className="text-xs text-[#57534E]">{error}</p>
             <button
               type="button"
               onClick={loadData}
-              className="px-4 py-2 rounded-xl bg-[#00f59b] text-[#060b18] text-xs font-extrabold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold cursor-pointer"
             >
               Retry
             </button>
           </div>
         ) : docs.length === 0 ? (
           <div className="p-10 text-center space-y-2">
-            <BookOpen className="w-9 h-9 text-slate-500 mx-auto" />
-            <p className="text-sm font-bold text-white">No knowledge sources uploaded yet</p>
-            <p className="text-xs text-slate-400">
+            <BookOpen className="w-9 h-9 text-[#78716C] mx-auto" />
+            <p className="text-sm font-bold text-[#141311]">No knowledge sources uploaded yet</p>
+            <p className="text-xs text-[#57534E]">
               Upload a PDF brochure, add a webpage URL, or enter FAQ pairs above so your agents have grounded answers.
             </p>
           </div>
@@ -411,7 +411,7 @@ export default function PortalKnowledgePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="bg-[#060b18] border-b border-slate-800 text-slate-400">
+                <tr className="bg-[#FAF8F5] border-b border-[#E6E0D6] text-[#57534E]">
                   <th className="py-3 px-4 font-semibold">Document</th>
                   <th className="py-3 px-4 font-semibold">Type</th>
                   <th className="py-3 px-4 font-semibold text-right">Chunks</th>
@@ -419,36 +419,36 @@ export default function PortalKnowledgePage() {
                   <th className="py-3 px-4 font-semibold text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-[#E6E0D6]">
                 {docs.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-white/5">
+                  <tr key={doc.id} className="hover:bg-[#FAF8F5]">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
-                        <FileText className="w-4 h-4 text-[#00f59b] shrink-0" />
+                        <FileText className="w-4 h-4 text-[#D94E28] shrink-0" />
                         <div className="min-w-0">
-                          <div className="font-bold text-white truncate">{doc.title}</div>
+                          <div className="font-bold text-[#141311] truncate">{doc.title}</div>
                           {doc.sourceUrl && (
-                            <div className="text-[10px] text-slate-400 truncate max-w-xs">{doc.sourceUrl}</div>
+                            <div className="text-[10px] text-[#57534E] truncate max-w-xs">{doc.sourceUrl}</div>
                           )}
                         </div>
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-300">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] border border-[#E6E0D6] text-[#3D3A35]">
                         {doc.sourceType}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-white font-bold">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#141311] font-bold">
                       {doc.chunkCount}
                     </td>
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                           doc.status === 'READY'
-                            ? 'bg-emerald-500/10 text-[#00f59b] border-emerald-500/30'
+                            ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
                             : doc.status === 'FAILED'
-                            ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                            : 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                            ? 'bg-red-50 text-[#B91C1C] border-red-200'
+                            : 'bg-amber-50 text-[#B45309] border-amber-500/30'
                         }`}
                       >
                         {doc.status}
@@ -459,7 +459,7 @@ export default function PortalKnowledgePage() {
                         type="button"
                         onClick={() => setDeletingDoc(doc)}
                         aria-label={`Delete ${doc.title}`}
-                        className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                        className="p-1.5 rounded-lg bg-red-50 hover:bg-rose-500/20 text-[#B91C1C] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -473,26 +473,26 @@ export default function PortalKnowledgePage() {
       </div>
 
       {deletingDoc && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#091122] border border-slate-800 p-6 space-y-4 shadow-2xl">
-            <h3 className="text-base font-extrabold text-white">
+        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#141311]">
               Remove &ldquo;{deletingDoc.title}&rdquo;?
             </h3>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[#57534E]">
               All {deletingDoc.chunkCount} indexed segments from this document will be removed from agent memory.
             </p>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E0D6]">
               <button
                 type="button"
                 onClick={() => setDeletingDoc(null)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:text-[#141311] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-[#B91C1C] text-white text-xs font-bold cursor-pointer"
               >
                 Remove Document
               </button>

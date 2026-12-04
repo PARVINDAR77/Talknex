@@ -23,9 +23,7 @@ export function CookieConsentBanner() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (!raw) {
-        setVisible(true);
-      }
+      if (!raw) setVisible(true);
     } catch {
       setVisible(true);
     }
@@ -56,31 +54,31 @@ export function CookieConsentBanner() {
       <div
         role="region"
         aria-label="Cookie and privacy preferences"
-        className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-xl z-40 rounded-2xl bg-[#060b18]/95 border border-white/15 text-white p-4 sm:p-5 shadow-2xl backdrop-blur-xl"
+        className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-4 sm:p-5 shadow-paper-lg"
       >
         <div className="flex items-start gap-3">
-          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-[#00f59b] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-[#D94E28] flex items-center justify-center shrink-0">
             <Cookie className="w-4 h-4" />
           </div>
           <div className="flex-1 min-w-0 space-y-2.5">
             <div className="flex items-start justify-between gap-2">
-              <h2 className="text-xs sm:text-sm font-bold text-white">Your privacy &amp; cookie choices</h2>
+              <h2 className="text-xs sm:text-sm font-bold text-[#141311]">Your privacy &amp; cookie choices</h2>
               <button
                 type="button"
                 onClick={() => persistConsent(false, false)}
                 aria-label="Close and keep essential cookies only"
-                className="text-slate-400 hover:text-white p-0.5 cursor-pointer"
+                className="text-[#78716C] hover:text-[#141311] p-0.5 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
-              We use essential cookies to keep your workspace signed in securely, and optional analytics to improve call quality and site speed. Read our{' '}
-              <Link href="/privacy-policy" className="text-[#00f59b] underline hover:text-emerald-300">
+            <p className="text-[11px] sm:text-xs text-[#57534E] leading-relaxed">
+              We use essential cookies to keep your workspace signed in securely, and optional analytics to improve call quality and speed. Read our{' '}
+              <Link href="/privacy-policy" className="text-[#D94E28] underline hover:text-[#BF3F1D]">
                 Privacy Policy
               </Link>{' '}
               and{' '}
-              <Link href="/cookie-policy" className="text-[#00f59b] underline hover:text-emerald-300">
+              <Link href="/cookie-policy" className="text-[#D94E28] underline hover:text-[#BF3F1D]">
                 Cookie Policy
               </Link>
               .
@@ -89,21 +87,21 @@ export function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => persistConsent(true, true)}
-                className="px-3.5 py-2 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Accept All
               </button>
               <button
                 type="button"
                 onClick={() => persistConsent(false, false)}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-bold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold transition-colors cursor-pointer"
               >
                 Essential Only
               </button>
               <button
                 type="button"
                 onClick={() => setShowPrefs(true)}
-                className="px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/5 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-2 rounded-full text-[#57534E] hover:text-[#141311] hover:bg-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 <span>Manage Preferences</span>
@@ -114,83 +112,83 @@ export function CookieConsentBanner() {
       </div>
 
       {showPrefs && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="cookie-prefs-title"
-            className="w-full max-w-md rounded-2xl bg-[#091122] border border-white/15 text-white p-5 sm:p-6 shadow-2xl space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-5 sm:p-6 shadow-paper-lg space-y-4"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 id="cookie-prefs-title" className="text-base font-extrabold text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
+              <h3 id="cookie-prefs-title" className="text-base font-bold text-[#141311]">
                 Manage Cookie Preferences
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPrefs(false)}
                 aria-label="Close preferences"
-                className="text-slate-400 hover:text-white p-1 cursor-pointer"
+                className="text-[#78716C] hover:text-[#141311] p-1 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+              <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-bold text-white">Essential Session Cookies</div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Required for secure sign-in, form protection, and navigation. Always active.
+                  <div className="font-bold text-[#141311]">Essential Session Cookies</div>
+                  <p className="text-[11px] text-[#57534E] mt-0.5">
+                    Required for secure sign-in, form protection, and workspace navigation.
                   </p>
                 </div>
-                <span className="text-[10px] font-bold text-[#00f59b] bg-emerald-500/15 px-2 py-0.5 rounded-full shrink-0">
+                <span className="text-[10px] font-bold text-[#166534] bg-[#ECFDF3] border border-[#D1FAE5] px-2.5 py-0.5 rounded-full shrink-0">
                   Always On
                 </span>
               </div>
 
-              <label className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3 cursor-pointer">
+              <label className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <div className="font-bold text-white">Analytics &amp; Performance</div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Helps us measure page speed and improve voice demo reliability.
+                  <div className="font-bold text-[#141311]">Analytics &amp; Performance</div>
+                  <p className="text-[11px] text-[#57534E] mt-0.5">
+                    Helps us measure page speed and improve voice quality.
                   </p>
                 </div>
                 <input
                   type="checkbox"
                   checked={analytics}
                   onChange={(e) => setAnalytics(e.target.checked)}
-                  className="w-4 h-4 rounded accent-[#00f59b] cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#D94E28] cursor-pointer"
                 />
               </label>
 
-              <label className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3 cursor-pointer">
+              <label className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-between gap-3 cursor-pointer">
                 <div>
-                  <div className="font-bold text-white">Marketing &amp; Offers</div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    Used to measure campaign relevance on partner channels.
+                  <div className="font-bold text-[#141311]">Marketing &amp; Offers</div>
+                  <p className="text-[11px] text-[#57534E] mt-0.5">
+                    Measures relevance across partner channels.
                   </p>
                 </div>
                 <input
                   type="checkbox"
                   checked={marketing}
                   onChange={(e) => setMarketing(e.target.checked)}
-                  className="w-4 h-4 rounded accent-[#00f59b] cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#D94E28] cursor-pointer"
                 />
               </label>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#E6E0D6]">
               <button
                 type="button"
                 onClick={() => persistConsent(false, false)}
-                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold cursor-pointer"
               >
                 Essential Only
               </button>
               <button
                 type="button"
                 onClick={() => persistConsent(analytics, marketing)}
-                className="px-4 py-2 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold cursor-pointer"
               >
                 Save Preferences
               </button>

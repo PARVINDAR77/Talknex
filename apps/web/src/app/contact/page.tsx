@@ -48,23 +48,23 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
+    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]"></div>
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
             <Mail className="w-3.5 h-3.5" />
             <span>Direct Enterprise Support & Sales</span>
           </div>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
             Connect with{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
               TalkNex Voice Architects
             </span>
           </h1>
@@ -75,7 +75,7 @@ export default function ContactPage() {
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-slate-300">
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-emerald-400 font-bold">&lt; 2 Hours</span> Enterprise SLA
+              <span className="text-[#F07A57] font-bold">&lt; 2 Hours</span> Enterprise SLA
             </div>
             <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
               <span>Direct Technical Engineers</span>
@@ -93,33 +93,33 @@ export default function ContactPage() {
           {/* Left Column: Direct Office & Corporate Details */}
           <div className="lg:col-span-5">
             <ScrollReveal direction="right" delay={100} className="space-y-6">
-              <div className="p-8 sm:p-10 rounded-3xl bg-[#060b18] text-white shadow-2xl relative overflow-hidden bg-tech-grid">
-                <div className="absolute top-0 right-0 w-48 h-48 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
+              <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-white shadow-2xl relative overflow-hidden ">
+                <div className="absolute top-0 right-0 w-48 h-48 bg-[#D94E28]/10 rounded-full blur-3xl pointer-events-none"></div>
 
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2 block">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-2 block">
                   Emperor Smart Solutions
                 </span>
                 <h2 className="text-2xl font-extrabold text-white mb-6">Headquarters & Offices</h2>
 
                 <div className="space-y-6 text-xs sm:text-sm">
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#00f59b] shrink-0 border border-white/10">
+                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#D94E28] shrink-0 border border-white/10">
                       <Mail className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="text-xs text-slate-400 font-medium">Sales & Inquiries</div>
-                      <a href="mailto:sales@talknex.com" className="font-bold text-white hover:text-[#00f59b] transition-colors">
+                      <a href="mailto:sales@talknex.com" className="font-bold text-white hover:text-[#D94E28] transition-colors">
                         sales@talknex.com
                       </a>
                       <div className="text-xs text-slate-400 font-medium mt-2">Technical Support</div>
-                      <a href="mailto:support@talknex.com" className="font-bold text-white hover:text-[#00f59b] transition-colors">
+                      <a href="mailto:support@talknex.com" className="font-bold text-white hover:text-[#D94E28] transition-colors">
                         support@talknex.com
                       </a>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#00f59b] shrink-0 border border-white/10">
+                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#D94E28] shrink-0 border border-white/10">
                       <Phone className="w-5 h-5" />
                     </div>
                     <div>
@@ -130,7 +130,7 @@ export default function ContactPage() {
                   </div>
 
                   <div className="flex items-start gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#00f59b] shrink-0 border border-white/10">
+                    <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-[#D94E28] shrink-0 border border-white/10">
                       <MapPin className="w-5 h-5" />
                     </div>
                     <div>
@@ -146,9 +146,9 @@ export default function ContactPage() {
                 </div>
               </div>
 
-              <div className="p-6 rounded-2xl bg-white border border-slate-200/90 shadow-soft-card">
-                <div className="flex items-center gap-2 text-xs font-bold text-slate-900 mb-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] shadow-soft-card">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#141311] mb-2">
+                  <ShieldCheck className="w-4 h-4 text-[#D94E28]" />
                   <span>Enterprise Data Privacy Guarantee</span>
                 </div>
                 <p className="text-xs text-slate-500 leading-relaxed">
@@ -161,15 +161,15 @@ export default function ContactPage() {
           {/* Right Column: Interactive Form */}
           <div className="lg:col-span-7">
             <ScrollReveal direction="left" delay={200}>
-            <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card">
+            <div className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
               {success ? (
                 <div className="text-center py-12 space-y-4">
-                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
+                  <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#D94E28] flex items-center justify-center mx-auto shadow-sm">
                     <CheckCircle2 className="w-9 h-9" />
                   </div>
-                  <h3 className="text-2xl font-extrabold text-slate-900">Enquiry Received</h3>
-                  <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-                    Thank you, <span className="font-semibold text-slate-900">{formData.name}</span>. Your inquiry has been securely persisted. A senior TalkNex voice architect will contact you within 2 business hours.
+                  <h3 className="text-2xl font-extrabold text-[#141311]">Enquiry Received</h3>
+                  <p className="text-sm text-[#57534E] max-w-md mx-auto leading-relaxed">
+                    Thank you, <span className="font-semibold text-[#141311]">{formData.name}</span>. Your inquiry has been securely persisted. A senior TalkNex voice architect will contact you within 2 business hours.
                   </p>
                   <button
                     onClick={() => {
@@ -193,7 +193,7 @@ export default function ContactPage() {
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
                   <div>
-                    <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1">
+                    <h3 className="text-xl sm:text-2xl font-extrabold text-[#141311] mb-1">
                       Send Us an Inquiry
                     </h3>
                     <p className="text-xs text-slate-500 mb-6">
@@ -228,7 +228,7 @@ export default function ContactPage() {
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                         placeholder="e.g. Vikram Sharma"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
 
@@ -240,7 +240,7 @@ export default function ContactPage() {
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                         placeholder="vikram@company.com"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
                   </div>
@@ -254,7 +254,7 @@ export default function ContactPage() {
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                         placeholder="+91 98765 XXXXX"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
 
@@ -266,7 +266,7 @@ export default function ContactPage() {
                         value={formData.company}
                         onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                         placeholder="Company Pvt Ltd"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                       />
                     </div>
                   </div>
@@ -276,7 +276,7 @@ export default function ContactPage() {
                     <select
                       value={formData.industry}
                       onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                      className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white"
                     >
                       <option value="Real Estate">Real Estate & Developers</option>
                       <option value="Healthcare">Healthcare & Clinics</option>
@@ -297,7 +297,7 @@ export default function ContactPage() {
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       placeholder="Tell us about your call volumes, preferred Indian languages, and telephony systems..."
-                      className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
                     />
                   </div>
 
@@ -307,7 +307,7 @@ export default function ContactPage() {
                       id="consent"
                       checked={formData.consent}
                       onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
-                      className="mt-1 rounded text-emerald-600 focus:ring-emerald-500"
+                      className="mt-1 rounded text-[#D94E28] focus:ring-emerald-500"
                     />
                     <label htmlFor="consent" className="text-xs text-slate-500 leading-relaxed">
                       I agree to allow Emperor Smart Solutions / TalkNex to contact me via phone or email regarding this inquiry. We respect your privacy and never sell data.
@@ -317,7 +317,7 @@ export default function ContactPage() {
                   <button
                     type="submit"
                     disabled={loading || !formData.consent}
-                    className="w-full py-4 rounded-xl bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-sm font-bold shadow-glow hover:shadow-glow-sm transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full py-4 rounded-xl bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {loading ? (
                       <span>Submitting Inquiry...</span>

@@ -7,34 +7,39 @@ interface LogoProps {
   className?: string;
 }
 
-export function Logo({ variant = 'dark', showTagline = false, className = '' }: LogoProps) {
+export function Logo({ variant = 'light', showTagline = false, className = '' }: LogoProps) {
   const isDark = variant === 'dark';
 
   return (
     <Link href="/" className={`inline-flex items-center gap-2.5 group ${className}`}>
-      {/* Soundwave Emblem */}
-      <div className="flex items-center gap-[3px] h-7 px-1">
-        <span className="w-1 bg-[#00f59b] rounded-full h-3 group-hover:h-5 transition-all duration-300"></span>
-        <span className="w-1 bg-[#00f59b] rounded-full h-6 group-hover:h-3 transition-all duration-300"></span>
-        <span className="w-1 bg-[#00f59b] rounded-full h-4 group-hover:h-6 transition-all duration-300"></span>
-        <span className="w-1 bg-[#00f59b] rounded-full h-7 group-hover:h-4 transition-all duration-300"></span>
-        <span className="w-1 bg-[#00f59b] rounded-full h-3 group-hover:h-5 transition-all duration-300"></span>
-      </div>
-
       <div className="flex flex-col">
-        <div className="flex items-center">
-          <span className={`text-xl font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Talk<span className="text-[#00f59b]">Nex</span>
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-[19px] font-extrabold tracking-[-0.03em] leading-none ${
+              isDark ? 'text-[#FAF8F5]' : 'text-[#141311]'
+            }`}
+          >
+            TalkNex
           </span>
-          <span className="text-[10px] text-[#00f59b] font-bold ml-0.5 -mt-2">TM</span>
+          {/* Minimal 5-bar Acoustic Signature Mark */}
+          <span className="inline-flex items-center gap-[2.5px] h-5" aria-hidden="true">
+            <span className="w-[2.5px] h-2 rounded-full bg-[#D94E28]/65 transition-transform duration-300 group-hover:scale-y-125" />
+            <span className="w-[2.5px] h-4 rounded-full bg-[#D94E28] transition-transform duration-300 group-hover:scale-y-75" />
+            <span className="w-[2.5px] h-5 rounded-full bg-[#D94E28] transition-transform duration-300 group-hover:scale-y-110" />
+            <span className="w-[2.5px] h-3.5 rounded-full bg-[#D94E28]/80 transition-transform duration-300 group-hover:scale-y-125" />
+            <span className="w-[2.5px] h-2 rounded-full bg-[#D94E28]/55 transition-transform duration-300 group-hover:scale-y-125" />
+          </span>
         </div>
         {showTagline && (
-          <span className={`text-[10px] tracking-wide font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            AI Voice & Conversation Platform
+          <span
+            className={`text-[11px] mt-1 font-medium tracking-normal ${
+              isDark ? 'text-[#A8A095]' : 'text-[#78716C]'
+            }`}
+          >
+            Phone &amp; WhatsApp Voice Agents
           </span>
         )}
       </div>
     </Link>
   );
 }
-

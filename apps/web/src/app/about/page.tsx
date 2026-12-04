@@ -38,7 +38,7 @@ export default function AboutPage() {
       icon: Zap,
       title: 'Sub-450ms Streaming Latency',
       desc: 'Conversational realism requires sub-second response times. Our full-duplex edge pipeline couples neural speech recognition and streaming TTS for natural verbal pacing.',
-      color: 'text-[#00f59b]'
+      color: 'text-[#D94E28]'
     },
     {
       icon: ShieldCheck,
@@ -50,7 +50,7 @@ export default function AboutPage() {
       icon: HeartHandshake,
       title: 'Verifiable Production Data',
       desc: 'Backed by reliable cloud data storage and persistent audit logs. Every call record, qualification score, and transcript is accurate and auditable.',
-      color: 'text-emerald-400'
+      color: 'text-[#F07A57]'
     },
     {
       icon: Cpu,
@@ -61,17 +61,17 @@ export default function AboutPage() {
   ];
 
   return (
-    <div className="bg-slate-50 min-h-screen overflow-x-hidden">
+    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
               <Building2 className="w-3.5 h-3.5" />
               <span>Parent Enterprise: Emperor Smart Solutions</span>
             </div>
@@ -80,7 +80,7 @@ export default function AboutPage() {
           <ScrollReveal direction="up" delay={100}>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
               The Next Generation of{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                 Intelligent Conversations
               </span>
             </h1>
@@ -102,7 +102,7 @@ export default function AboutPage() {
                 >
                   <span className="text-[11px] text-slate-400 font-mono block">{m.label}</span>
                   <span className="text-lg font-extrabold text-white mt-1 block">{m.value}</span>
-                  <span className="text-[10px] text-emerald-400 mt-0.5 block">{m.subtext}</span>
+                  <span className="text-[10px] text-[#F07A57] mt-0.5 block">{m.subtext}</span>
                 </div>
               ))}
             </div>
@@ -114,17 +114,17 @@ export default function AboutPage() {
       <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
           <ScrollReveal direction="right" delay={100}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#D94E28] flex items-center justify-center mb-6">
                   <Sparkles className="w-6 h-6" />
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 mb-3">Our Core Mission</h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6 font-normal">
+                <h2 className="text-2xl font-bold text-[#141311] mb-3">Our Core Mission</h2>
+                <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">
                   To empower enterprises of all sizes to engage customers instantly through human-like voice agents that eliminate hold times, speak regional Indian languages fluently, and qualify real purchase intent without human agent fatigue.
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 pt-4 border-t border-slate-100">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#D94E28] pt-4 border-t border-slate-100">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Real Persistence • Zero Fabricated Claims</span>
               </div>
@@ -132,17 +132,17 @@ export default function AboutPage() {
           </ScrollReveal>
 
           <ScrollReveal direction="left" delay={200}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-6">
                   <Globe2 className="w-6 h-6" />
                 </div>
-                <h2 className="text-2xl font-bold text-slate-900 mb-3">Engineered for India First</h2>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6 font-normal">
+                <h2 className="text-2xl font-bold text-[#141311] mb-3">Engineered for India First</h2>
+                <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">
                   India is a voice-first commercial nation. We believe enterprise conversational automation must comprehend regional accents, multilingual code-mixing (Hinglish/Gujlish), and comply rigorously with TRAI telecommunications guidelines.
                 </p>
               </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 pt-4 border-t border-slate-100">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#D94E28] pt-4 border-t border-slate-100">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>12+ Indian Languages • 140-Series Headers</span>
               </div>
@@ -152,9 +152,9 @@ export default function AboutPage() {
 
         {/* Corporate Engineering Principles */}
         <ScrollReveal direction="up" delay={150}>
-          <div className="p-8 sm:p-12 rounded-3xl bg-[#060b18] text-white shadow-2xl mb-20 relative overflow-hidden bg-tech-grid">
+          <div className="p-8 sm:p-12 rounded-3xl bg-[#141311] text-white shadow-2xl mb-20 relative overflow-hidden ">
             <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-2 block">
                 Platform Architecture
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -171,7 +171,7 @@ export default function AboutPage() {
                 return (
                   <div
                     key={idx}
-                    className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-emerald-500/40 backdrop-blur transition-all"
+                    className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-[#D94E28]/40 backdrop-blur transition-all"
                   >
                     <Icon className={`w-6 h-6 ${pillar.color} mb-3`} />
                     <div className="font-bold text-white text-sm mb-2">{pillar.title}</div>
@@ -185,13 +185,13 @@ export default function AboutPage() {
 
         {/* Corporate Profile Card */}
         <ScrollReveal direction="up" delay={200}>
-          <div className="p-8 rounded-3xl bg-white border border-slate-200/90 shadow-soft-card mb-20">
+          <div className="p-8 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-20">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 block mb-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#D94E28] block mb-1">
                   Enterprise Entity
                 </span>
-                <h3 className="text-xl font-bold text-slate-900">Emperor Smart Solutions</h3>
+                <h3 className="text-xl font-bold text-[#141311]">Emperor Smart Solutions</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Parent company developing cutting-edge AI telecommunications infrastructure.
                 </p>
@@ -205,24 +205,24 @@ export default function AboutPage() {
                 </Link>
                 <Link
                   href="/book-demo"
-                  className="px-5 py-2.5 rounded-full bg-[#060b18] text-white hover:bg-slate-800 font-bold text-xs transition-colors"
+                  className="px-5 py-2.5 rounded-full bg-[#141311] text-white hover:bg-slate-800 font-bold text-xs transition-colors"
                 >
                   Schedule Demo
                 </Link>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 text-xs text-slate-600">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 text-xs text-[#57534E]">
               <div>
-                <span className="font-bold text-slate-900 block mb-1">R&amp;D Headquarters</span>
+                <span className="font-bold text-[#141311] block mb-1">R&amp;D Headquarters</span>
                 <span>Ahmedabad &amp; Bengaluru Tech Corridor, India</span>
               </div>
               <div>
-                <span className="font-bold text-slate-900 block mb-1">Telephony Infrastructure</span>
+                <span className="font-bold text-[#141311] block mb-1">Telephony Infrastructure</span>
                 <span>Tier-1 Indian Carrier Interconnects &amp; SIP Trunks</span>
               </div>
               <div>
-                <span className="font-bold text-slate-900 block mb-1">Compliance Standard</span>
+                <span className="font-bold text-[#141311] block mb-1">Compliance Standard</span>
                 <span>TRAI TCCCPR, DND Scrubbing &amp; SOC-2 Type II Roadmap</span>
               </div>
             </div>

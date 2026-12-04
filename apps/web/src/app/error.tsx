@@ -17,7 +17,7 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="bg-[#060b18] min-h-screen text-white flex items-center justify-center relative overflow-hidden bg-tech-grid px-4">
+    <div className="bg-[#141311] min-h-screen text-white flex items-center justify-center relative overflow-hidden  px-4">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-rose-500/10 rounded-full blur-[140px] pointer-events-none"></div>
 
       <div className="relative max-w-lg w-full text-center py-20">
@@ -37,7 +37,7 @@ export default function ErrorBoundary({
         <div className="flex flex-wrap items-center justify-center gap-4">
           <button
             onClick={() => reset()}
-            className="px-6 py-3 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] text-xs font-bold shadow-glow hover:shadow-glow-sm transition-all inline-flex items-center gap-2"
+            className="px-6 py-3 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-xs font-bold shadow-paper hover:shadow-paper transition-all inline-flex items-center gap-2"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Try Again</span>

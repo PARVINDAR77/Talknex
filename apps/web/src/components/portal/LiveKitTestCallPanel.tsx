@@ -167,46 +167,46 @@ export function LiveKitTestCallPanel({
   const formattedTime = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg rounded-2xl bg-[#091122] border border-emerald-500/30 text-white p-5 sm:p-6 shadow-2xl space-y-4"
+        className="w-full max-w-lg rounded-2xl bg-white border border-[#D1FAE5] text-[#141311] p-5 sm:p-6 shadow-2xl space-y-4"
       >
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-800">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
           <div>
             <div className="flex items-center gap-2">
-              <Radio className={`w-4 h-4 ${status === 'connected' ? 'text-[#00f59b] animate-pulse' : 'text-slate-400'}`} />
-              <h3 className="text-base font-extrabold text-white">{title}</h3>
+              <Radio className={`w-4 h-4 ${status === 'connected' ? 'text-[#D94E28] animate-pulse' : 'text-[#57534E]'}`} />
+              <h3 className="text-base font-extrabold text-[#141311]">{title}</h3>
             </div>
-            {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
+            {subtitle && <p className="text-xs text-[#57534E] mt-0.5">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs text-slate-300 tabular-nums">{formattedTime}</span>
+            <span className="font-mono text-xs text-[#3D3A35] tabular-nums">{formattedTime}</span>
             <button
               type="button"
               onClick={handleHangup}
               aria-label="Close test call"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              className="p-1.5 rounded-lg text-[#57534E] hover:text-[#141311] hover:bg-[#F3EFE8] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="p-3 rounded-xl bg-[#060b18] border border-slate-800 flex items-center justify-between text-xs">
+        <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-[#00f59b]" />
-            <span className="font-semibold text-slate-200">{statusText}</span>
+            <Volume2 className="w-4 h-4 text-[#D94E28]" />
+            <span className="font-semibold text-[#141311]">{statusText}</span>
           </div>
-          <span className="text-[11px] font-mono text-slate-400">Room: {tokenData.roomName}</span>
+          <span className="text-[11px] font-mono text-[#57534E]">Room: {tokenData.roomName}</span>
         </div>
 
         <div ref={audioContainerRef} className="hidden" />
 
-        <div className="h-48 overflow-y-auto rounded-xl bg-[#060b18] border border-slate-800 p-3 space-y-2 text-xs">
+        <div className="h-48 overflow-y-auto rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-3 space-y-2 text-xs">
           {transcript.length === 0 ? (
-            <p className="text-slate-500 text-center py-12">
+            <p className="text-[#78716C] text-center py-12">
               Speak into your microphone or type below to interact with the agent.
             </p>
           ) : (
@@ -215,11 +215,11 @@ export function LiveKitTestCallPanel({
                 key={idx}
                 className={`p-2.5 rounded-xl ${
                   item.speaker === 'You'
-                    ? 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-200 ml-6'
-                    : 'bg-white/5 border border-white/10 text-slate-200 mr-6'
+                    ? 'bg-[#ECFDF3] border border-[#D1FAE5] text-emerald-200 ml-6'
+                    : 'bg-[#FAF8F5] border border-[#E6E0D6] text-[#141311] mr-6'
                 }`}
               >
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-0.5">
                   {item.speaker}
                 </div>
                 <p className="leading-relaxed">{item.text}</p>
@@ -234,26 +234,26 @@ export function LiveKitTestCallPanel({
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Send a test prompt..."
-            className="flex-1 bg-[#060b18] border border-slate-800 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-[#00f59b] focus:outline-none"
+            className="flex-1 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
           />
           <button
             type="submit"
             disabled={sendingText || !textInput.trim()}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+            className="px-3 py-2 rounded-xl bg-[#F3EFE8] hover:bg-slate-700 text-[#141311] text-xs font-bold disabled:opacity-50 cursor-pointer"
             aria-label="Send message"
           >
             <Send className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="flex items-center justify-center gap-4 pt-2 border-t border-slate-800">
+        <div className="flex items-center justify-center gap-4 pt-2 border-t border-[#E6E0D6]">
           <button
             type="button"
             onClick={handleToggleMute}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 border cursor-pointer ${
               isMuted
-                ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'
+                ? 'bg-rose-500/15 border-red-200 text-[#B91C1C]'
+                : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#141311] hover:bg-[#F3EFE8]'
             }`}
           >
             {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -263,7 +263,7 @@ export function LiveKitTestCallPanel({
           <button
             type="button"
             onClick={handleHangup}
-            className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+            className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-[#B91C1C] text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
           >
             <PhoneOff className="w-4 h-4" />
             <span>End Session</span>

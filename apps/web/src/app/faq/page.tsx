@@ -104,17 +104,17 @@ export default function FaqPage() {
   });
 
   return (
-    <div className="bg-slate-50 min-h-screen">
+    <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#060b18] text-white overflow-hidden bg-tech-grid">
+      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-emerald-500/15 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[160px]" />
+          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
+          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
         </div>
 
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-emerald-400 mb-6 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Platform Knowledge Base &amp; FAQ</span>
             </div>
@@ -123,7 +123,7 @@ export default function FaqPage() {
           <ScrollReveal direction="up" delay={100}>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
               Frequently Asked{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#00f59b]">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
                 Questions
               </span>
             </h1>
@@ -144,7 +144,7 @@ export default function FaqPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search questions (e.g. latency, Hindi, TRAI, CRM, pricing)..."
-                className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-[#00f59b] focus:ring-2 focus:ring-[#00f59b]/20 backdrop-blur-md transition-all"
+                className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-[#D94E28] focus:ring-2 focus:ring-[#D94E28]/20 backdrop-blur-md transition-all"
               />
             </div>
           </ScrollReveal>
@@ -162,8 +162,8 @@ export default function FaqPage() {
                 onClick={() => setSelectedCategory(c.id)}
                 className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
                   selectedCategory === c.id
-                    ? 'bg-[#060b18] text-white shadow-md'
-                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 hover:border-slate-300'
+                    ? 'bg-[#141311] text-white shadow-md'
+                    : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6] hover:border-slate-300'
                 }`}
               >
                 {c.name}
@@ -175,7 +175,7 @@ export default function FaqPage() {
         {/* Accordion Cards with Hover & Staggered Scroll-Reveal */}
         <div className="space-y-4 mb-20">
           {filteredFaqs.length === 0 ? (
-            <div className="p-12 text-center bg-white rounded-3xl border border-slate-200">
+            <div className="p-12 text-center bg-white rounded-3xl border border-[#E6E0D6]">
               <p className="text-sm text-slate-500 mb-4">No questions match your search query.</p>
               <button
                 onClick={() => {
@@ -198,8 +198,8 @@ export default function FaqPage() {
                     onMouseEnter={() => setOpenIndex(idx)}
                     className={`rounded-2xl transition-all duration-300 overflow-hidden cursor-pointer ${
                       isOpen
-                        ? 'bg-gradient-to-r from-emerald-50/50 via-white to-white border-2 border-[#00f59b] shadow-md ring-4 ring-emerald-500/10 border-l-4 border-l-[#00f59b]'
-                        : 'bg-white border border-slate-200/90 shadow-soft-card hover:border-slate-300 hover:shadow-md'
+                        ? 'bg-gradient-to-r from-emerald-50/50 via-white to-white border-2 border-[#D94E28] shadow-md ring-4 ring-emerald-500/10 border-l-4 border-l-[#D94E28]'
+                        : 'bg-white border border-[#E6E0D6] shadow-soft-card hover:border-slate-300 hover:shadow-md'
                     }`}
                   >
                     <button
@@ -211,7 +211,7 @@ export default function FaqPage() {
                         <span
                           className={`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-extrabold transition-colors shrink-0 ${
                             isOpen
-                              ? 'bg-[#00f59b] text-[#060b18]'
+                              ? 'bg-[#D94E28] text-[#141311]'
                               : 'bg-slate-100 text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-700'
                           }`}
                         >
@@ -219,7 +219,7 @@ export default function FaqPage() {
                         </span>
                         <span
                           className={`text-sm sm:text-base font-bold transition-colors ${
-                            isOpen ? 'text-slate-900' : 'text-slate-700 group-hover:text-emerald-700'
+                            isOpen ? 'text-[#141311]' : 'text-slate-700 group-hover:text-emerald-700'
                           }`}
                         >
                           {faq.question}
@@ -236,7 +236,7 @@ export default function FaqPage() {
                     </button>
 
                     {isOpen && (
-                      <div className="px-6 pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-emerald-500/10">
+                      <div className="px-6 pb-6 pt-1 text-xs sm:text-sm text-[#57534E] leading-relaxed border-t border-emerald-500/10">
                         <p className="font-normal">{faq.answer}</p>
                       </div>
                     )}
@@ -249,9 +249,9 @@ export default function FaqPage() {
 
         {/* Still Have Questions Box */}
         <ScrollReveal direction="up" delay={200}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-[#060b18] text-white shadow-2xl relative overflow-hidden bg-tech-grid flex flex-col md:flex-row items-center justify-between gap-6 mb-20 border border-white/10">
+          <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-white shadow-2xl relative overflow-hidden  flex flex-col md:flex-row items-center justify-between gap-6 mb-20 border border-white/10">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-1 block">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-1 block">
                 Direct Enterprise Support
               </span>
               <h3 className="text-xl sm:text-2xl font-extrabold text-white">
@@ -270,7 +270,7 @@ export default function FaqPage() {
               </Link>
               <Link
                 href="/book-demo"
-                className="px-6 py-3 rounded-full bg-[#00f59b] hover:bg-[#00d084] text-[#060b18] font-bold text-xs shadow-glow transition-all"
+                className="px-6 py-3 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] font-bold text-xs shadow-paper transition-all"
               >
                 Book Live Demo
               </Link>

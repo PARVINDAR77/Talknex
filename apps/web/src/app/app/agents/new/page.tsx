@@ -163,13 +163,13 @@ export default function NewAgentWizardPage() {
         <div>
           <Link
             href="/app/agents"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#00f59b] hover:underline mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to AI Agents</span>
           </Link>
-          <h2 className="text-xl font-extrabold text-white tracking-tight">3-Step AI Agent Setup Wizard</h2>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">3-Step AI Agent Setup Wizard</h2>
+          <p className="text-xs text-[#57534E] mt-0.5">
             Configure your voice agent&apos;s identity, knowledge persona, and voice stack, then test it live in your browser.
           </p>
         </div>
@@ -189,48 +189,48 @@ export default function NewAgentWizardPage() {
               }}
               className={`p-3.5 rounded-xl border text-left transition-all flex items-center justify-between ${
                 active
-                  ? 'bg-[#00f59b]/15 border-[#00f59b] text-white'
+                  ? 'bg-[#D94E28]/15 border-[#D94E28] text-[#141311]'
                   : completed
-                  ? 'bg-[#0a1329] border-emerald-500/30 text-emerald-300'
-                  : 'bg-[#0a1329]/70 border-slate-800 text-slate-400'
+                  ? 'bg-white border-[#D1FAE5] text-[#166534]'
+                  : 'bg-white border-[#E6E0D6] text-[#57534E]'
               }`}
             >
               <span className="text-xs font-bold">{s.title}</span>
-              {completed && !active && <Check className="w-4 h-4 text-[#00f59b]" />}
+              {completed && !active && <Check className="w-4 h-4 text-[#D94E28]" />}
             </button>
           );
         })}
       </div>
 
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
+        <div role="alert" className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-[#B91C1C] text-xs">
           {error}
         </div>
       )}
 
       {createdAgent && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between">
+        <div className="p-3.5 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-[#166534] text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#00f59b]" />
+            <CheckCircle2 className="w-4 h-4 text-[#D94E28]" />
             <span>Agent <strong>{createdAgent.name}</strong> saved to your workspace.</span>
           </div>
-          <Link href="/app/agents" className="text-[#00f59b] font-bold underline">
+          <Link href="/app/agents" className="text-[#D94E28] font-bold underline">
             Go to Agents List →
           </Link>
         </div>
       )}
 
-      <div className="bg-[#0a1329]/90 rounded-2xl p-6 border border-slate-800 space-y-6">
+      <div className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-6">
         {step === 1 && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-800">
-              <Bot className="w-4 h-4 text-[#00f59b]" />
-              <h3 className="text-sm font-bold text-white">Step 1: Identity &amp; Language</h3>
+            <div className="flex items-center gap-2 pb-2 border-b border-[#E6E0D6]">
+              <Bot className="w-4 h-4 text-[#D94E28]" />
+              <h3 className="text-sm font-bold text-[#141311]">Step 1: Identity &amp; Language</h3>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="wizard-agent-name" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-agent-name" className="block font-bold text-[#3D3A35] mb-1.5">
                   Agent Name *
                 </label>
                 <input
@@ -239,19 +239,19 @@ export default function NewAgentWizardPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Priya — Site Visit Advisor"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="wizard-industry" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-industry" className="block font-bold text-[#3D3A35] mb-1.5">
                   Industry Vertical *
                 </label>
                 <select
                   id="wizard-industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
                   <option value="Real Estate">Real Estate</option>
                   <option value="Healthcare">Healthcare</option>
@@ -265,14 +265,14 @@ export default function NewAgentWizardPage() {
             </div>
 
             <div>
-              <label htmlFor="wizard-primary-lang" className="block font-bold text-slate-300 mb-1.5">
+              <label htmlFor="wizard-primary-lang" className="block font-bold text-[#3D3A35] mb-1.5">
                 Primary Spoken Language *
               </label>
               <select
                 id="wizard-primary-lang"
                 value={languagePrimary}
                 onChange={(e) => setLanguagePrimary(e.target.value)}
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               >
                 {LANGUAGE_OPTIONS.map((lang) => (
                   <option key={lang.id} value={lang.id}>
@@ -283,20 +283,20 @@ export default function NewAgentWizardPage() {
             </div>
 
             <div>
-              <span className="block font-bold text-slate-300 mb-2">Additional Supported Languages (Code-Mixing)</span>
+              <span className="block font-bold text-[#3D3A35] mb-2">Additional Supported Languages (Code-Mixing)</span>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {LANGUAGE_OPTIONS.map((lang) => (
                   <label
                     key={lang.id}
-                    className="flex items-center gap-2 p-2.5 rounded-xl bg-[#060b18] border border-slate-800 cursor-pointer hover:border-slate-700"
+                    className="flex items-center gap-2 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer hover:border-[#E6E0D6]"
                   >
                     <input
                       type="checkbox"
                       checked={supportedLanguages.includes(lang.id)}
                       onChange={() => toggleLanguage(lang.id)}
-                      className="rounded accent-[#00f59b]"
+                      className="rounded accent-[#D94E28]"
                     />
-                    <span className="text-slate-200">{lang.label}</span>
+                    <span className="text-[#141311]">{lang.label}</span>
                   </label>
                 ))}
               </div>
@@ -306,10 +306,10 @@ export default function NewAgentWizardPage() {
 
         {step === 2 && (
           <div className="space-y-4 text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#00f59b]" />
-                <h3 className="text-sm font-bold text-white">Step 2: Knowledge &amp; Persona</h3>
+                <Sparkles className="w-4 h-4 text-[#D94E28]" />
+                <h3 className="text-sm font-bold text-[#141311]">Step 2: Knowledge &amp; Persona</h3>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
@@ -318,7 +318,7 @@ export default function NewAgentWizardPage() {
                     key={tpl.label}
                     type="button"
                     onClick={() => applyTemplate(tpl)}
-                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-emerald-500/15 border border-white/10 text-[11px] font-semibold text-emerald-300 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-[#FAF8F5] hover:bg-[#ECFDF3] border border-[#E6E0D6] text-[11px] font-semibold text-[#166534] cursor-pointer"
                   >
                     Use: {tpl.label}
                   </button>
@@ -327,7 +327,7 @@ export default function NewAgentWizardPage() {
             </div>
 
             <div>
-              <label htmlFor="wizard-greeting" className="block font-bold text-slate-300 mb-1.5">
+              <label htmlFor="wizard-greeting" className="block font-bold text-[#3D3A35] mb-1.5">
                 Opening Greeting Spoken on Call Pickup *
               </label>
               <textarea
@@ -335,12 +335,12 @@ export default function NewAgentWizardPage() {
                 rows={3}
                 value={greetingMessage}
                 onChange={(e) => setGreetingMessage(e.target.value)}
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-3 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
             </div>
 
             <div>
-              <label htmlFor="wizard-prompt" className="block font-bold text-slate-300 mb-1.5">
+              <label htmlFor="wizard-prompt" className="block font-bold text-[#3D3A35] mb-1.5">
                 Agent Persona &amp; Qualification Script *
               </label>
               <textarea
@@ -348,11 +348,11 @@ export default function NewAgentWizardPage() {
                 rows={6}
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
-                className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-3 text-white focus:border-[#00f59b] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#D94E28] focus:outline-none"
               />
-              <p className="text-[11px] text-slate-400 mt-1.5">
+              <p className="text-[11px] text-[#57534E] mt-1.5">
                 After saving, you can attach PDFs, website URLs, and FAQs in{' '}
-                <Link href="/app/knowledge" className="text-[#00f59b] underline">
+                <Link href="/app/knowledge" className="text-[#D94E28] underline">
                   Knowledge Base
                 </Link>{' '}
                 so your agent answers with verified business facts.
@@ -363,26 +363,26 @@ export default function NewAgentWizardPage() {
 
         {step === 3 && (
           <div className="space-y-4 text-xs">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-[#00f59b]" />
-                <h3 className="text-sm font-bold text-white">Step 3: Voice, Channel &amp; Test Call</h3>
+                <Volume2 className="w-4 h-4 text-[#D94E28]" />
+                <h3 className="text-sm font-bold text-[#141311]">Step 3: Voice, Channel &amp; Test Call</h3>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#00f59b] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#ECFDF3] border border-[#D1FAE5] text-[#D94E28] font-bold">
                 Credit Rate: {(multiplierBps / 100).toFixed(1)}x
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div>
-                <label htmlFor="wizard-stt" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-stt" className="block font-bold text-[#3D3A35] mb-1.5">
                   Speech Recognition
                 </label>
                 <select
                   id="wizard-stt"
                   value={sttProvider}
                   onChange={(e) => setSttProvider(e.target.value)}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
                   {VOICE_PROVIDER_CATALOG.stt.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -393,14 +393,14 @@ export default function NewAgentWizardPage() {
               </div>
 
               <div>
-                <label htmlFor="wizard-llm" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-llm" className="block font-bold text-[#3D3A35] mb-1.5">
                   Reasoning Engine
                 </label>
                 <select
                   id="wizard-llm"
                   value={llmProvider}
                   onChange={(e) => setLlmProvider(e.target.value)}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
                   {VOICE_PROVIDER_CATALOG.llm.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -411,7 +411,7 @@ export default function NewAgentWizardPage() {
               </div>
 
               <div>
-                <label htmlFor="wizard-tts" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-tts" className="block font-bold text-[#3D3A35] mb-1.5">
                   Voice Synthesis
                 </label>
                 <select
@@ -423,7 +423,7 @@ export default function NewAgentWizardPage() {
                     const spec = VOICE_PROVIDER_CATALOG.tts.find((t) => t.id === nextId);
                     if (spec?.defaultVoiceId) setVoiceId(spec.defaultVoiceId);
                   }}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 >
                   {VOICE_PROVIDER_CATALOG.tts.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -436,7 +436,7 @@ export default function NewAgentWizardPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="wizard-voice-id" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-voice-id" className="block font-bold text-[#3D3A35] mb-1.5">
                   Voice Profile ID
                 </label>
                 <input
@@ -444,12 +444,12 @@ export default function NewAgentWizardPage() {
                   type="text"
                   value={voiceId}
                   onChange={(e) => setVoiceId(e.target.value)}
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white font-mono focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#D94E28] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="wizard-transfer-phone" className="block font-bold text-slate-300 mb-1.5">
+                <label htmlFor="wizard-transfer-phone" className="block font-bold text-[#3D3A35] mb-1.5">
                   Phone Number for Human Handoff (Optional)
                 </label>
                 <input
@@ -458,29 +458,29 @@ export default function NewAgentWizardPage() {
                   value={transferPhoneNumber}
                   onChange={(e) => setTransferPhoneNumber(e.target.value)}
                   placeholder="+919876543210"
-                  className="w-full bg-[#060b18] border border-slate-800 rounded-xl p-2.5 text-white focus:border-[#00f59b] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                 />
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-slate-300 cursor-pointer pt-1">
+            <label className="flex items-center gap-2 text-[#3D3A35] cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={allowWhatsAppTransfer}
                 onChange={(e) => setAllowWhatsAppTransfer(e.target.checked)}
-                className="rounded accent-[#00f59b]"
+                className="rounded accent-[#D94E28]"
               />
               <span>Route WhatsApp Business call handoffs to Live Inbox in this portal</span>
             </label>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E6E0D6]">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
-              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-white inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] text-xs font-bold text-[#141311] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Previous Step</span>
@@ -494,7 +494,7 @@ export default function NewAgentWizardPage() {
               <button
                 type="button"
                 onClick={handleNext}
-                className="px-5 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -505,7 +505,7 @@ export default function NewAgentWizardPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreateAgent(false)}
-                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#F3EFE8] hover:bg-white/15 border border-[#E6E0D6] text-[#141311] text-xs font-bold disabled:opacity-50 cursor-pointer"
                 >
                   {submitting ? 'Saving...' : 'Save Agent'}
                 </button>
@@ -513,7 +513,7 @@ export default function NewAgentWizardPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreateAgent(true)}
-                  className="px-5 py-2.5 rounded-xl bg-[#00f59b] hover:bg-[#00d284] text-[#060b18] text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <PhoneCall className="w-3.5 h-3.5" />
                   <span>{submitting ? 'Preparing Call...' : 'Save & Launch Test Call'}</span>
