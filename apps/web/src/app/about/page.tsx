@@ -1,232 +1,120 @@
 import React from 'react';
 import Link from 'next/link';
-import {
-  Building2,
-  ShieldCheck,
-  HeartHandshake,
-  Zap,
-  ArrowRight,
-  Sparkles,
-  MapPin,
-  CheckCircle2,
-  Users,
-  Award,
-  Globe2,
-  PhoneCall,
-  Server,
-  Layers,
-  Cpu
-} from 'lucide-react';
-import { CtaBanner } from '../../components/home/CtaBanner';
-import { ScrollReveal } from '../../components/shared/ScrollReveal';
+import { ArrowRight } from 'lucide-react';
+import { api, findSection } from '../../services/api';
 
-export const metadata = {
-  title: 'About Emperor Smart Solutions & TalkNex',
-  description: 'Learn about Emperor Smart Solutions, the creators of TalkNex AI Voice Calling & Telephony SaaS.'
-};
+export const dynamic = 'force-dynamic';
 
-export default function AboutPage() {
-  const milestones = [
-    { label: 'Carrier Interconnects', value: 'Tata, Airtel, Exotel', subtext: 'Direct SIP Trunking' },
-    { label: 'Voice Streaming Latency', value: '< 450ms', subtext: 'Edge neural synthesis' },
-    { label: 'Languages Supported', value: '12+ Indic', subtext: 'Bilingual code-mixing' },
-    { label: 'TRAI 140 Compliance', value: '100% Certified', subtext: 'Automated DND scrubbing' }
-  ];
+export default async function AboutPage() {
+  const [page, stats, settings] = await Promise.all([
+    api.getPageBySlug('about'),
+    api.getPlatformStats(),
+    api.getWebsiteSettings()
+  ]);
 
-  const pillars = [
-    {
-      icon: Zap,
-      title: 'Sub-450ms Streaming Latency',
-      desc: 'Conversational realism requires sub-second response times. Our full-duplex edge pipeline couples neural speech recognition and streaming TTS for natural verbal pacing.',
-      color: 'text-[#D94E28]'
-    },
-    {
-      icon: ShieldCheck,
-      title: 'Compliance by Architecture',
-      desc: 'Built ground-up in compliance with TRAI TCCCPR guidelines, official 140-series commercial headers, real-time DND scrubbing, and lawful calling time windows (9 AM - 9 PM).',
-      color: 'text-[#D94E28]'
-    },
-    {
-      icon: HeartHandshake,
-      title: 'Verifiable Production Data',
-      desc: 'Backed by reliable cloud data storage and persistent audit logs. Every call record, qualification score, and transcript is accurate and auditable.',
-      color: 'text-[#F07A57]'
-    },
-    {
-      icon: Cpu,
-      title: 'Verified Knowledge & Zero Hallucinations',
-      desc: 'Grounded directly in your company documentation, price books, and inventory catalogs so agents always deliver accurate answers.',
-      color: 'text-[#D94E28]'
-    }
-  ];
+  const hero = findSection(page, 'hero');
+  const pillarsSection = findSection(page, 'pillars');
+  const pillars: Array<{ title: string; description: string }> = Array.isArray(
+    pillarsSection?.content?.items
+  )
+    ? pillarsSection!.content.items
+    : [];
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        <div className="max-w-3xl space-y-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            {hero?.content?.eyebrow || `About ${settings?.companyName || 'Emperor Smart Solutions'}`}
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
+            {hero?.heading || 'Built in India for the way'}{' '}
+            <span className="italic text-[#D94E28]">
+              {hero?.subheading || 'India actually talks.'}
+            </span>
+          </h1>
+          <p className="text-base sm:text-lg text-[#57534E] leading-relaxed">
+            {hero?.content?.description || page?.description || ''}
+          </p>
+        </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
-              <Building2 className="w-3.5 h-3.5" />
-              <span>Parent Enterprise: Emperor Smart Solutions</span>
+        {/* Real Live Platform Capabilities from DB */}
+        {stats && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 p-6 rounded-2xl bg-[#F3EFE8] border border-[#E6E0D6]">
+            <div>
+              <div className="font-mono text-2xl font-bold text-[#141311]">
+                {stats.supportedLanguagesCount}
+              </div>
+              <div className="text-xs text-[#57534E] mt-1">Active AI languages</div>
             </div>
-          </ScrollReveal>
+            <div>
+              <div className="font-mono text-2xl font-bold text-[#141311]">
+                {stats.activeUseCasesCount}
+              </div>
+              <div className="text-xs text-[#57534E] mt-1">Industry playbooks</div>
+            </div>
+            <div>
+              <div className="font-mono text-2xl font-bold text-[#141311]">
+                {stats.activeIntegrationsCount}
+              </div>
+              <div className="text-xs text-[#57534E] mt-1">Catalog integrations</div>
+            </div>
+            <div>
+              <div className="font-mono text-2xl font-bold text-[#141311]">
+                {stats.measuredAvgLatencyMs
+                  ? `${stats.measuredAvgLatencyMs} ms`
+                  : `${stats.activeChannels.length} Channels`}
+              </div>
+              <div className="text-xs text-[#57534E] mt-1">
+                {stats.measuredAvgLatencyMs ? 'Measured avg latency' : stats.activeChannels.join(' · ')}
+              </div>
+            </div>
+          </div>
+        )}
 
-          <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.15]">
-              The Next Generation of{' '}
-              <span className="italic text-[#D94E28]">
-                Intelligent Conversations
-              </span>
-            </h1>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={200}>
-            <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
-              TalkNex is an enterprise AI voice platform developed by Emperor Smart Solutions to bridge conversational human speech with scalable machine intelligence across India and global enterprises.
-            </p>
-          </ScrollReveal>
-
-          {/* Quick Stats Banner */}
-          <ScrollReveal direction="up" delay={300}>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
-              {milestones.map((m, idx) => (
+        {pillars.length > 0 && (
+          <div className="space-y-6">
+            <div>
+              <h2 className="font-editorial text-3xl sm:text-4xl text-[#141311]">
+                {pillarsSection?.heading || 'Our Engineering Principles'}
+              </h2>
+              {pillarsSection?.subheading ? (
+                <p className="text-sm text-[#57534E] mt-1">{pillarsSection.subheading}</p>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {pillars.map((item, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-md text-left"
+                  className="p-7 rounded-2xl bg-white border border-[#E6E0D6] space-y-2.5"
                 >
-                  <span className="text-[11px] text-[#78716C] font-mono block">{m.label}</span>
-                  <span className="text-lg font-extrabold text-[#141311] mt-1 block">{m.value}</span>
-                  <span className="text-[10px] text-[#D94E28] mt-0.5 block">{m.subtext}</span>
+                  <div className="font-mono text-xs font-semibold text-[#D94E28]">0{idx + 1}</div>
+                  <h3 className="text-lg font-bold text-[#141311]">{item.title}</h3>
+                  <p className="text-sm text-[#57534E] leading-relaxed">{item.description}</p>
                 </div>
               ))}
             </div>
-          </ScrollReveal>
-        </div>
-      </section>
-
-      {/* Mission & Vision with Scroll Reveal */}
-      <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
-          <ScrollReveal direction="right" delay={100}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#D94E28] flex items-center justify-center mb-6">
-                  <Sparkles className="w-6 h-6" />
-                </div>
-                <h2 className="text-2xl font-bold text-[#141311] mb-3">Our Core Mission</h2>
-                <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">
-                  To empower enterprises of all sizes to engage customers instantly through human-like voice agents that eliminate hold times, speak regional Indian languages fluently, and qualify real purchase intent without human agent fatigue.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#D94E28] pt-4 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Real Persistence • Zero Fabricated Claims</span>
-              </div>
-            </div>
-          </ScrollReveal>
-
-          <ScrollReveal direction="left" delay={200}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
-              <div>
-                <div className="w-12 h-12 rounded-2xl bg-[#FDF0EC] text-[#D94E28] flex items-center justify-center mb-6">
-                  <Globe2 className="w-6 h-6" />
-                </div>
-                <h2 className="text-2xl font-bold text-[#141311] mb-3">Engineered for India First</h2>
-                <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">
-                  India is a voice-first commercial nation. We believe enterprise conversational automation must comprehend regional accents, multilingual code-mixing (Hinglish/Gujlish), and comply rigorously with TRAI telecommunications guidelines.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-bold text-[#D94E28] pt-4 border-t border-slate-100">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>12+ Indian Languages • 140-Series Headers</span>
-              </div>
-            </div>
-          </ScrollReveal>
-        </div>
-
-        {/* Corporate Engineering Principles */}
-        <ScrollReveal direction="up" delay={150}>
-          <div className="p-8 sm:p-12 rounded-3xl bg-[#141311] text-white shadow-2xl mb-20 relative overflow-hidden ">
-            <div className="text-center max-w-2xl mx-auto mb-12">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-2 block">
-                Platform Architecture
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-                Our Foundational Engineering Principles
-              </h2>
-              <p className="text-xs sm:text-sm text-slate-400 mt-2">
-                Built with precision engineering to scale to millions of concurrent voice interactions.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs text-slate-300">
-              {pillars.map((pillar, idx) => {
-                const Icon = pillar.icon;
-                return (
-                  <div
-                    key={idx}
-                    className="p-6 rounded-2xl bg-white/5 border border-white/10 hover:border-[#D94E28]/40 backdrop-blur transition-all"
-                  >
-                    <Icon className={`w-6 h-6 ${pillar.color} mb-3`} />
-                    <div className="font-bold text-white text-sm mb-2">{pillar.title}</div>
-                    <p className="leading-relaxed text-slate-400 font-normal">{pillar.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
           </div>
-        </ScrollReveal>
+        )}
 
-        {/* Corporate Profile Card */}
-        <ScrollReveal direction="up" delay={200}>
-          <div className="p-8 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-20">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-6 border-b border-slate-100">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#D94E28] block mb-1">
-                  Enterprise Entity
-                </span>
-                <h3 className="text-xl font-bold text-[#141311]">Emperor Smart Solutions</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Parent company developing cutting-edge AI telecommunications infrastructure.
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/contact"
-                  className="px-5 py-2.5 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-bold text-xs transition-colors"
-                >
-                  Contact Management
-                </Link>
-                <Link
-                  href="/book-demo"
-                  className="px-5 py-2.5 rounded-full bg-[#141311] text-white hover:bg-slate-800 font-bold text-xs transition-colors"
-                >
-                  Schedule Demo
-                </Link>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 text-xs text-[#57534E]">
-              <div>
-                <span className="font-bold text-[#141311] block mb-1">R&amp;D Headquarters</span>
-                <span>Ahmedabad &amp; Bengaluru Tech Corridor, India</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#141311] block mb-1">Telephony Infrastructure</span>
-                <span>Tier-1 Indian Carrier Interconnects &amp; SIP Trunks</span>
-              </div>
-              <div>
-                <span className="font-bold text-[#141311] block mb-1">Compliance Standard</span>
-                <span>TRAI TCCCPR, DND Scrubbing &amp; SOC-2 Type II Roadmap</span>
-              </div>
-            </div>
+        <div className="p-8 rounded-2xl bg-[#141311] text-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-editorial text-2xl sm:text-3xl">
+              {settings?.companyName || 'Emperor Smart Solutions'}
+            </h2>
+            <p className="text-sm text-[#CFC7BA] mt-1">
+              {settings?.address || 'India'} · {settings?.supportEmail || 'support@talknex.com'}
+            </p>
           </div>
-        </ScrollReveal>
-
-        <CtaBanner />
-      </section>
+          <Link
+            href="/contact"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FAF8F5] text-[#141311] text-sm font-semibold shrink-0 w-fit"
+          >
+            <span>Get in touch</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

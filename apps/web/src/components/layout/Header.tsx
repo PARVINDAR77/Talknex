@@ -10,6 +10,7 @@ import {
   LayoutDashboard
 } from 'lucide-react';
 import { Logo } from '../shared/Logo';
+import type { NavigationResponse } from '../../services/api';
 import {
   getAuthUser,
   fetchCurrentSession,
@@ -19,37 +20,16 @@ import {
   AuthUser
 } from '../../services/auth';
 
-const PRODUCT_ITEMS = [
-  { label: 'AI Voice Agents', desc: 'Natural Hindi, Gujarati & English calling', href: '/product/ai-voice-agents' },
-  { label: 'Outbound Campaigns', desc: 'Call thousands of leads within seconds', href: '/product/outbound-calling' },
-  { label: 'Inbound Receptionist', desc: 'Answer every customer call 24/7', href: '/product/inbound-calling' },
-  { label: 'Lead Qualification', desc: 'Score buyers and sync to your CRM', href: '/product/lead-qualification' },
-  { label: 'Appointment Booking', desc: 'Confirm visits directly on your calendar', href: '/product/appointment-booking' },
-  { label: 'Integrations', desc: 'WhatsApp, Zoho, HubSpot, Sheets & more', href: '/integrations' }
-];
-
-const SOLUTION_ITEMS = [
-  { label: 'Real Estate', desc: 'Instant site-visit qualification', href: '/use-cases/real-estate' },
-  { label: 'E-commerce COD', desc: 'Confirm orders and cut return losses', href: '/use-cases/ecommerce' },
-  { label: 'Healthcare', desc: 'Clinic bookings & patient reminders', href: '/use-cases/healthcare' },
-  { label: 'Education', desc: 'Student admissions & counseling calls', href: '/use-cases/education' },
-  { label: 'Automotive', desc: 'Test drives & service reminders', href: '/use-cases/automotive' },
-  { label: 'All Industries', desc: 'Explore every vertical playbook', href: '/use-cases' }
-];
-
-const RESOURCE_ITEMS = [
-  { label: 'How It Works', desc: 'Launch your first agent in 3 steps', href: '/how-it-works' },
-  { label: 'Compare Plans', desc: 'Side-by-side plan features', href: '/pricing/compare' },
-  { label: 'Case Studies', desc: 'Measured results from Indian teams', href: '/case-studies' },
-  { label: 'Blog & Guides', desc: 'Playbooks and voice calling insights', href: '/blog' },
-  { label: 'FAQ', desc: 'Clear answers on setup and compliance', href: '/faq' },
-  { label: 'About & Contact', desc: 'Reach the Emperor Smart Solutions team', href: '/contact' }
-];
+interface NavMenuItem {
+  label: string;
+  href: string;
+  desc?: string;
+}
 
 type DropdownKey = 'product' | 'solutions' | 'resources' | null;
 type MobileSectionKey = 'product' | 'solutions' | 'resources' | null;
 
-export function Header() {
+export function Header({ navigation }: { navigation?: NavigationResponse | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileAccordion, setMobileAccordion] = useState<MobileSectionKey>('product');
@@ -58,6 +38,20 @@ export function Header() {
   const [mounted, setMounted] = useState(false);
   const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const productItems: NavMenuItem[] = (navigation?.footer?.product || []).map((item) => ({
+    label: item.label,
+    href: item.href
+  }));
+  const solutionItems: NavMenuItem[] = (navigation?.footer?.useCases || []).map((item) => ({
+    label: item.label,
+    href: item.href
+  }));
+  const resourceItems: NavMenuItem[] = (navigation?.footer?.resources || []).map((item) => ({
+    label: item.label,
+    href: item.href
+  }));
+  const pricingNav = navigation?.header?.find((h) => h.href === '/pricing');
 
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -161,7 +155,7 @@ export function Header() {
   const renderDesktopMenu = (
     key: Exclude<DropdownKey, null>,
     label: string,
-    items: typeof PRODUCT_ITEMS,
+    items: NavMenuItem[],
     isActive: boolean,
     widthClass: string
   ) => {
@@ -243,7 +237,7 @@ export function Header() {
   const renderMobileAccordion = (
     key: Exclude<MobileSectionKey, null>,
     title: string,
-    items: typeof PRODUCT_ITEMS
+    items: NavMenuItem[]
   ) => {
     const isOpen = mobileAccordion === key;
     return (
@@ -283,7 +277,7 @@ export function Header() {
                     }`}
                   >
                     <div className="text-sm font-semibold">{item.label}</div>
-                    <div className="text-[11px] text-[#78716C] mt-0.5">{item.desc}</div>
+                    {item.desc ? <div className="text-[11px] text-[#78716C] mt-0.5">{item.desc}</div> : null}
                   </Link>
                 );
               })}
@@ -306,17 +300,29 @@ export function Header() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-6">
           <Logo variant="light" />
 
-          {/* Desktop Nav — Calm 4-Link Editorial Bar */}
+          {/* Desktop Nav — Driven by Live CMS Navigation */}
           <nav
             ref={navRef}
             className="hidden lg:flex items-center gap-1"
             aria-label="Main navigation"
           >
-            {renderDesktopMenu('product', 'Product', PRODUCT_ITEMS, Boolean(isProductActive), 'w-[460px]')}
-            {renderDesktopMenu('solutions', 'Solutions', SOLUTION_ITEMS, Boolean(isSolutionsActive), 'w-[440px]')}
+            {productItems.length > 0 ? (
+              renderDesktopMenu('product', 'Product', productItems, Boolean(isProductActive), 'w-[440px]')
+            ) : (
+              <Link href="/product" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+                Product
+              </Link>
+            )}
+            {solutionItems.length > 0 ? (
+              renderDesktopMenu('solutions', 'Solutions', solutionItems, Boolean(isSolutionsActive), 'w-[420px]')
+            ) : (
+              <Link href="/use-cases" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+                Solutions
+              </Link>
+            )}
 
             <Link
-              href="/pricing"
+              href={pricingNav?.href || '/pricing'}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full transition-colors ${
                 isPricingActive
                   ? 'text-[#141311] bg-[#F3EFE8]/85'
@@ -326,10 +332,16 @@ export function Header() {
               {isPricingActive && (
                 <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28]" aria-hidden="true" />
               )}
-              <span>Pricing</span>
+              <span>{pricingNav?.label || 'Pricing'}</span>
             </Link>
 
-            {renderDesktopMenu('resources', 'Resources', RESOURCE_ITEMS, Boolean(isResourcesActive), 'w-[440px]')}
+            {resourceItems.length > 0 ? (
+              renderDesktopMenu('resources', 'Resources', resourceItems, Boolean(isResourcesActive), 'w-[420px]')
+            ) : (
+              <Link href="/resources" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+                Resources
+              </Link>
+            )}
           </nav>
 
           {/* Right Actions */}
@@ -461,24 +473,24 @@ export function Header() {
         }`}
       >
         <div className="px-5 py-4 space-y-1">
-          {renderMobileAccordion('product', 'Product', PRODUCT_ITEMS)}
-          {renderMobileAccordion('solutions', 'Solutions', SOLUTION_ITEMS)}
+          {productItems.length > 0 && renderMobileAccordion('product', 'Product', productItems)}
+          {solutionItems.length > 0 && renderMobileAccordion('solutions', 'Solutions', solutionItems)}
 
           <div className="border-b border-[#E6E0D6]">
             <Link
-              href="/pricing"
+              href={pricingNav?.href || '/pricing'}
               tabIndex={mobileOpen ? 0 : -1}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center justify-between py-3.5 px-1 text-sm font-bold transition-colors ${
                 isPricingActive ? 'text-[#D94E28]' : 'text-[#141311] hover:text-[#D94E28]'
               }`}
             >
-              <span>Pricing</span>
+              <span>{pricingNav?.label || 'Pricing'}</span>
               <ArrowUpRight className="w-4 h-4 text-[#78716C]" />
             </Link>
           </div>
 
-          {renderMobileAccordion('resources', 'Resources', RESOURCE_ITEMS)}
+          {resourceItems.length > 0 && renderMobileAccordion('resources', 'Resources', resourceItems)}
 
           <div className="pt-4 pb-2 flex flex-col gap-2.5">
             {mounted && authUser ? (

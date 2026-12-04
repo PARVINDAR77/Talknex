@@ -197,12 +197,12 @@ export function IndustryHeroConsole({
             </div>
             <div className="grid grid-cols-2 gap-2.5 text-xs">
               <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
-                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Response Speed</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block tabular-nums">420ms Natural Reply</span>
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Response Mode</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Natural Turn-Taking</span>
               </div>
               <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
-                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Conversion Uplift</span>
-                <span className="font-bold text-[#141311] text-xs mt-0.5 block tabular-nums">3.4× Faster Follow-Up</span>
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Follow-Up</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">Instant Automated Callback</span>
               </div>
             </div>
           </div>
@@ -254,8 +254,8 @@ export function IndustryHeroConsole({
           ))}
         </div>
 
-        <span className="text-[11px] font-mono font-semibold text-[#141311] tabular-nums">
-          420ms
+        <span className="text-[11px] font-mono font-semibold text-[#141311]">
+          Live Voice
         </span>
       </div>
     </div>

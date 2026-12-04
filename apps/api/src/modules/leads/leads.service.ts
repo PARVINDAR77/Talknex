@@ -136,10 +136,32 @@ export class LeadsService {
     };
   }
 
-  getDemoAvailability() {
+  async getDemoAvailability() {
     const availableDates = [];
     const now = new Date();
-    const timeSlots = [
+    const tomorrow = new Date(now);
+    tomorrow.setHours(0, 0, 0, 0);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const existingBookings = await this.prisma.demoBooking
+      .findMany({
+        where: {
+          preferredDate: { gte: tomorrow },
+          status: { in: [BookingStatus.CONFIRMED, BookingStatus.RESCHEDULED] }
+        },
+        select: { preferredDate: true, preferredTime: true }
+      })
+      .catch(() => []);
+
+    const bookedByDate = new Map<string, Set<string>>();
+    for (const b of existingBookings) {
+      const key = new Date(b.preferredDate).toISOString().slice(0, 10);
+      const set = bookedByDate.get(key) ?? new Set<string>();
+      set.add(b.preferredTime);
+      bookedByDate.set(key, set);
+    }
+
+    const baseTimeSlots = [
       '10:30 AM',
       '11:30 AM',
       '02:00 PM',
@@ -149,8 +171,7 @@ export class LeadsService {
     ];
 
     let count = 0;
-    const current = new Date(now);
-    current.setDate(current.getDate() + 1);
+    const current = new Date(tomorrow);
 
     while (count < 10) {
       const dayOfWeek = current.getDay();
@@ -159,13 +180,17 @@ export class LeadsService {
         const mm = String(current.getMonth() + 1).padStart(2, '0');
         const dd = String(current.getDate()).padStart(2, '0');
         const dateStr = `${yyyy}-${mm}-${dd}`;
+        const taken = bookedByDate.get(dateStr) ?? new Set<string>();
+        const openSlots = baseTimeSlots.filter((slot) => !taken.has(slot));
 
-        availableDates.push({
-          date: dateStr,
-          dayName: current.toLocaleDateString('en-US', { weekday: 'short' }),
-          slots: timeSlots
-        });
-        count++;
+        if (openSlots.length > 0) {
+          availableDates.push({
+            date: dateStr,
+            dayName: current.toLocaleDateString('en-US', { weekday: 'short' }),
+            slots: openSlots
+          });
+          count++;
+        }
       }
       current.setDate(current.getDate() + 1);
     }

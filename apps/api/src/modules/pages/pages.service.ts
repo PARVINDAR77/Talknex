@@ -79,4 +79,103 @@ export class PagesService {
     await this.cache.set(cacheKey, settings, 3600);
     return settings as unknown as WebsiteSettingModel;
   }
+
+  async getPlatformStats(): Promise<{
+    activePlansCount: number;
+    activeUseCasesCount: number;
+    activeIntegrationsCount: number;
+    activeFaqsCount: number;
+    publishedPostsCount: number;
+    supportedLanguages: string[];
+    supportedLanguagesCount: number;
+    totalSipChannels: number;
+    activeChannels: string[];
+    totalCallsHandled: number;
+    totalCallMinutes: number;
+    measuredAvgLatencyMs: number | null;
+    updatedAt: string;
+  }> {
+    const cacheKey = 'public:platform-stats';
+    const cached = await this.cache.get<any>(cacheKey);
+    if (cached) return cached;
+
+    const [
+      activePlansCount,
+      activeUseCasesCount,
+      activeIntegrationsCount,
+      activeFaqsCount,
+      publishedPostsCount,
+      aiProviders,
+      sipPools,
+      telephonyCount,
+      whatsappCount,
+      callAgg
+    ] = await Promise.all([
+      this.prisma.pricingPlan.count({ where: { isActive: true } }),
+      this.prisma.useCase.count({ where: { isActive: true } }),
+      this.prisma.integration.count(),
+      this.prisma.faq.count(),
+      this.prisma.blogPost.count({ where: { status: 'PUBLISHED' } }),
+      this.prisma.aiProvider.findMany({
+        where: { isActive: true },
+        select: { supportedLanguages: true }
+      }),
+      this.prisma.sipTrunkPool.findMany({
+        where: { isActive: true },
+        select: { maxChannels: true }
+      }),
+      this.prisma.telephonyProvider.count({ where: { isActive: true } }),
+      this.prisma.whatsAppChannelConfig
+        .count({ where: { isActive: true, callingEnabled: true } })
+        .catch(() => 0),
+      this.prisma.callRecord.aggregate({
+        _count: { id: true },
+        _sum: { durationSeconds: true },
+        _avg: { latencyP50Ms: true }
+      })
+    ]);
+
+    const langSet = new Set<string>();
+    for (const provider of aiProviders) {
+      if (Array.isArray(provider.supportedLanguages)) {
+        for (const lang of provider.supportedLanguages) {
+          const clean = String(lang || '').trim();
+          if (clean) langSet.add(clean);
+        }
+      }
+    }
+
+    const totalSipChannels = sipPools.reduce((sum, p) => sum + (p.maxChannels || 0), 0);
+    const activeChannels: string[] = [];
+    if (totalSipChannels > 0 || telephonyCount > 0) activeChannels.push('Phone (SIP)');
+    if (whatsappCount > 0 || activeIntegrationsCount > 0) activeChannels.push('WhatsApp Voice');
+    activeChannels.push('Web Voice');
+
+    const totalCallsHandled = Number(callAgg?._count?.id ?? 0);
+    const totalCallMinutes = Math.round(Number(callAgg?._sum?.durationSeconds ?? 0) / 60);
+    const rawLatency = callAgg?._avg?.latencyP50Ms;
+    const measuredAvgLatencyMs =
+      totalCallsHandled > 0 && typeof rawLatency === 'number' && rawLatency > 0
+        ? Math.round(rawLatency)
+        : null;
+
+    const payload = {
+      activePlansCount,
+      activeUseCasesCount,
+      activeIntegrationsCount,
+      activeFaqsCount,
+      publishedPostsCount,
+      supportedLanguages: Array.from(langSet).sort(),
+      supportedLanguagesCount: langSet.size,
+      totalSipChannels,
+      activeChannels,
+      totalCallsHandled,
+      totalCallMinutes,
+      measuredAvgLatencyMs,
+      updatedAt: new Date().toISOString()
+    };
+
+    await this.cache.set(cacheKey, payload, 60);
+    return payload;
+  }
 }

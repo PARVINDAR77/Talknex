@@ -9,7 +9,7 @@ import cookieParser from 'cookie-parser';
 import { AllExceptionsFilter } from './filters/http-exception.filter';
 import { TransformInterceptor } from './interceptors/transform.interceptor';
 
-function getAllowedCorsOrigins(): Set<string> {
+export function getAllowedCorsOrigins(): Set<string> {
   const raw =
     process.env.CORS_ORIGIN ?? 'http://localhost:3000,https://talknex.com';
   return new Set(
@@ -19,6 +19,8 @@ function getAllowedCorsOrigins(): Set<string> {
       .filter((o) => o.length > 0 && o !== '*')
   );
 }
+
+const MAX_JSON_BODY_BYTES = 1_048_576; // 1 MB JSON payload cap
 
 export function configureApp(app: INestApplication): void {
   const httpAdapter = app.getHttpAdapter().getInstance();
@@ -31,12 +33,49 @@ export function configureApp(app: INestApplication): void {
     httpAdapter.set('trust proxy', Number.isFinite(hops) && hops > 0 ? hops : false);
   }
 
+  const isProd = process.env.NODE_ENV === 'production';
+
   app.use(
     helmet({
-      contentSecurityPolicy: false,
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'none'"],
+          frameAncestors: ["'none'"],
+          baseUri: ["'none'"],
+          formAction: ["'none'"]
+        }
+      },
+      frameguard: { action: 'deny' },
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts: isProd
+        ? { maxAge: 31536000, includeSubDomains: true, preload: true }
+        : false,
       crossOriginEmbedderPolicy: false
     })
   );
+
+  // Enforce Permissions-Policy & 1MB JSON payload cap early (preserves Nest rawBody buffer)
+  app.use((req: any, res: any, next: () => void) => {
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
+    );
+    const contentType = String(req.headers?.['content-type'] || '').toLowerCase();
+    const contentLength = Number(req.headers?.['content-length'] || 0);
+    if (
+      contentType.includes('application/json') &&
+      Number.isFinite(contentLength) &&
+      contentLength > MAX_JSON_BODY_BYTES
+    ) {
+      return res.status(413).json({
+        success: false,
+        statusCode: 413,
+        message: 'JSON payload exceeds maximum 1 MB limit'
+      });
+    }
+    return next();
+  });
+
   app.use(cookieParser());
 
   app.enableCors({

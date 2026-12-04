@@ -409,6 +409,8 @@ export class AdminOrganizationsService {
       });
     }
 
+    await this.cache.set(`auth:org-status:${id}`, { status }, 60);
+
     await this.prisma.auditLog.create({
       data: {
         action: `ORGANIZATION_${status}`,

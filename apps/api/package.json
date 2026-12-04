@@ -47,7 +47,7 @@
     "livekit-server-sdk": "^2.20.1",
     "mammoth": "^1.13.0",
     "multer": "^2.5.0",
-    "nodemailer": "^6.10.0",
+    "nodemailer": "^10.6.3",
     "pdf-parse": "1.1.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
@@ -75,4 +75,3 @@
     "typescript": "^5.7.2"
   }
 }
-

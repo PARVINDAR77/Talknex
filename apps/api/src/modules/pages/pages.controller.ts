@@ -30,4 +30,11 @@ export class PagesController {
   async getWebsiteSettings() {
     return this.pagesService.getWebsiteSettings();
   }
+
+  @Get('public/platform-stats')
+  @ApiOperation({ summary: 'Get real-time live platform capability counts and measured telemetry' })
+  @ApiResponse({ status: 200, description: 'Live database-backed platform telemetry' })
+  async getPlatformStats() {
+    return this.pagesService.getPlatformStats();
+  }
 }

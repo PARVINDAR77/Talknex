@@ -28,6 +28,7 @@ import {
 } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { IntegrationCategory } from '@talknex/shared';
+import { seedCmsPages } from './seed-cms-pages';
 
 const prisma = new PrismaClient();
 
@@ -74,6 +75,9 @@ async function main() {
       }
     }
   });
+
+  // 1b. Dynamic CMS Website Pages & Sections
+  await seedCmsPages(prisma);
 
   // 2. Navigation Items
   const navItems = [
@@ -313,8 +317,8 @@ async function main() {
       title: 'Real Estate Lead Qualification & Site Visits',
       industry: 'Real Estate',
       summary: 'Qualify buyer leads, share project amenities, verify budgets, and automatically schedule physical site visits with sales agents.',
-      problemStatement: 'Real estate developers and brokers receive hundreds of portal inquiries daily. 80% of leads drop off because sales agents take more than 30 minutes to call back, or fail to follow up consistently.',
-      solutionOverview: 'TalkNex triggers automated calls within 30 seconds of enquiry submission, answers queries about 2 BHK / 3 BHK configurations, checks budget, and seamlessly locks calendar slots for site tours.',
+      problemStatement: 'Real estate developers and brokers receive high volumes of portal inquiries daily, and leads quickly go cold when manual callbacks are delayed.',
+      solutionOverview: 'TalkNex triggers automated calls moments after enquiry submission, answers queries about 2 BHK / 3 BHK configurations, checks budget, and locks calendar slots for site tours.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:06', text: 'क्या आप प्रोजेक्ट के बारे में जानकारी दे सकते हैं?', language: 'Hindi' },
         { speaker: 'AI Agent', time: '00:00:10', text: 'ज़रूर! हमारे पास 2 BHK और 3 BHK के अपार्टमेंट्स उपलब्ध हैं। क्या आप अपना बजट बताना चाहेंगे?', language: 'Hindi' },
@@ -322,8 +326,8 @@ async function main() {
         { speaker: 'AI Agent', time: '00:00:23', text: 'बहुत बढ़िया! 75 लाख के बजट में हमारे पास प्रीमियम टावर में शानदार विकल्प उपलब्ध हैं। क्या हम कल दोपहर 3 बजे साइट विज़िट बुक करें?', language: 'Hindi' }
       ],
       benefits: [
-        'Instant response to incoming portal enquiries (99.8% contact rate)',
-        'Filters out unqualified leads and price-shoppers automatically',
+        'Immediate automated callback on incoming portal enquiries',
+        'Filters out unqualified leads and captures verified budgets automatically',
         'Direct synchronization into CRM (HubSpot, Salesforce, Zoho)',
         'Bilingual communication in Hindi, Gujarati and English'
       ],
@@ -334,14 +338,14 @@ async function main() {
       title: 'Healthcare Patient Appointments & Care Follow-ups',
       industry: 'Healthcare',
       summary: 'Handle clinic bookings, outpatient reminders, post-consultation check-ins, and diagnostic lab scheduling with compassionate voice AI.',
-      problemStatement: 'Hospitals and specialty clinics experience a 20-30% patient no-show rate and struggle with overburdened front-desk reception staff.',
-      solutionOverview: 'TalkNex automates patient booking confirmations, pre-procedure diet checks, and empathetic post-discharge follow-ups 24/7 in regional languages.',
+      problemStatement: 'Hospitals and specialty clinics face frequent appointment no-shows and overburdened front-desk reception staff during peak OPD hours.',
+      solutionOverview: 'TalkNex automates patient booking confirmations, pre-procedure instructions, and empathetic follow-ups around the clock in regional languages.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:04', text: 'I need to check if Dr. Sharma is available tomorrow morning.', language: 'English' },
         { speaker: 'AI Agent', time: '00:00:08', text: 'Dr. Sharma has openings tomorrow at 10:30 AM and 11:45 AM. Which time suits you better?', language: 'English' }
       ],
       benefits: [
-        'Reduces patient appointment no-shows by up to 45%',
+        'Automated appointment reminders and one-call rescheduling',
         'Zero waiting time for patients calling clinic desk',
         'Strict patient privacy and consent protocols',
         'Direct calendar locking with clinic management software'
@@ -380,8 +384,8 @@ async function main() {
         { speaker: 'AI Agent', time: '00:00:12', text: 'आपका ऑर्डर शुक्रवार तक पहुँच जाएगा। कृपया डिलीवरी के समय सही राशि तैयार रखें। धन्यवाद!', language: 'Hindi' }
       ],
       benefits: [
-        'Reduces RTO rates by over 35% on COD orders',
-        'Verifies customer presence and delivery pin codes',
+        'Verifies Cash-on-Delivery buyer intent before dispatch',
+        'Confirms customer presence and delivery pin codes',
         'Triggers automated SMS / WhatsApp confirmation links',
         'Instant Shopify and WooCommerce integration'
       ],

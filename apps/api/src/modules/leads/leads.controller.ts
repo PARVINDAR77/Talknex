@@ -1,5 +1,6 @@
 import { Controller, Post, Get, Body, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { Request } from 'express';
 import { LeadsService } from './leads.service';
 import {
@@ -19,6 +20,7 @@ export class LeadsController {
   constructor(private readonly leadsService: LeadsService) {}
 
   @Post('contact')
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
   @ApiOperation({ summary: 'Submit a new business contact enquiry' })
   @ApiResponse({ status: 201, description: 'Enquiry successfully registered' })
   async createContact(@Body() dto: CreateContactEnquiryDto, @Req() req: Request) {
@@ -27,6 +29,7 @@ export class LeadsController {
   }
 
   @Post('demo-bookings')
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
   @ApiOperation({ summary: 'Book an interactive platform demonstration' })
   @ApiResponse({ status: 201, description: 'Demo scheduled successfully' })
   async createDemo(@Body() dto: CreateDemoBookingDto) {
@@ -36,11 +39,12 @@ export class LeadsController {
   @Get('demo-bookings/availability')
   @ApiOperation({ summary: 'Query available demo time slots for booking' })
   @ApiResponse({ status: 200, description: 'List of available dates and time slots' })
-  getDemoAvailability() {
+  async getDemoAvailability() {
     return this.leadsService.getDemoAvailability();
   }
 
   @Post('newsletter/subscribe')
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
   @ApiOperation({ summary: 'Subscribe to TalkNex email updates and insights' })
   @ApiResponse({ status: 201, description: 'Subscribed successfully' })
   async subscribeNewsletter(@Body() dto: SubscribeNewsletterDto) {

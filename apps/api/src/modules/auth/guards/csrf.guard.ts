@@ -13,8 +13,18 @@ import {
   AuthenticatedUser
 } from '../../../common/decorators/auth.decorators';
 import { CSRF_COOKIE_NAME } from '../auth.controller';
+import { getAllowedCorsOrigins } from '../../../common/app-config';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+function extractOriginFromHeader(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
 
 @Injectable()
 export class CsrfGuard implements CanActivate {
@@ -47,6 +57,27 @@ export class CsrfGuard implements CanActivate {
     // Non-browser Bearer token API clients without session cookies skip CSRF double-submit
     if (user?.authMode === 'bearer' && !request.cookies?.[CSRF_COOKIE_NAME]) {
       return true;
+    }
+
+    // Defense-in-depth: if browser sends Origin or Referer, it MUST match allowlisted CORS origins
+    const originHeader = Array.isArray(request.headers['origin'])
+      ? request.headers['origin'][0]
+      : request.headers['origin'];
+    const refererHeader = Array.isArray(request.headers['referer'])
+      ? request.headers['referer'][0]
+      : request.headers['referer'];
+
+    const incomingOrigin =
+      extractOriginFromHeader(originHeader) || extractOriginFromHeader(refererHeader);
+    if (incomingOrigin) {
+      const allowed = getAllowedCorsOrigins();
+      const host = request.headers['host'];
+      const sameHostAllowed =
+        host &&
+        (incomingOrigin === `https://${host}` || incomingOrigin === `http://${host}`);
+      if (!allowed.has(incomingOrigin) && !sameHostAllowed) {
+        throw new ForbiddenException('Origin not permitted for authenticated mutation');
+      }
     }
 
     const cookieCsrf = request.cookies?.[CSRF_COOKIE_NAME];

@@ -8,7 +8,8 @@ import {
   IndianRupee,
   Bot,
   Inbox,
-  RefreshCw
+  RefreshCw,
+  Calendar
 } from 'lucide-react';
 import { AdminLayout } from '../../../components/admin/AdminLayout';
 import { AdminKpiCard } from '../../../components/admin/AdminKpiCard';
@@ -20,8 +21,10 @@ import { AdminActivitiesList } from '../../../components/admin/AdminActivitiesLi
 import { AdminUsageSummary } from '../../../components/admin/AdminUsageSummary';
 import { AdminTopProviders } from '../../../components/admin/AdminTopProviders';
 import { AdminQuickActions } from '../../../components/admin/AdminQuickActions';
-import { AdminAlert, formatInr } from '../../../components/admin/AdminPrimitives';
+import { AdminErrorBanner, formatInr } from '../../../components/admin/AdminPrimitives';
 import { adminApi, AdminOverviewResponse } from '../../../services/admin';
+
+const TIME_RANGES = ['Today', 'Last 7 Days', 'Last 30 Days', 'Last 90 Days'];
 
 export default function AdminOverviewPage() {
   const [timeRange, setTimeRange] = useState('Last 30 Days');
@@ -29,166 +32,173 @@ export default function AdminOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOverview = useCallback(async (range: string) => {
+  const loadOverview = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await adminApi.getOverview(range);
+      const res = await adminApi.getOverview(timeRange);
       setData(res);
-    } catch (err: any) {
-      setError(err?.message || 'Unable to load platform overview metrics.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load platform overview.');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [timeRange]);
 
   useEffect(() => {
-    loadOverview(timeRange);
-  }, [timeRange, loadOverview]);
+    loadOverview();
+  }, [loadOverview]);
 
-  const metrics = data?.metrics;
+  const m = data?.metrics;
   const ops = data?.operationalCounts;
 
   return (
     <AdminLayout
       title="Platform Overview"
-      subtitle="Live command center across all customer workspaces, voice capacity, leads, and revenue."
+      subtitle="Live command center across all customer workspaces, voice capacity, and billing."
     >
-      <div className="space-y-6">
-        {/* Action bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#6B655D]">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E6E2DA] font-medium text-[#141311]">
-              Active Voice Agents: <strong>{ops?.activeAgents ?? 0}</strong>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E6E2DA] font-medium text-[#141311]">
-              Running Campaigns: <strong>{ops?.runningCampaigns ?? 0}</strong>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#E6E2DA] font-medium text-[#141311]">
-              SIP Capacity: <strong>{ops?.sipChannelsTotal ?? 0} ch</strong>
-            </span>
+      <div className="space-y-6 pb-8">
+        {/* Top Action Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-bold text-[#141311] tracking-tight">Executive Summary</h2>
+            <p className="text-xs text-[#57534E] mt-0.5">
+              Every figure below reads live from the production database with zero simulated placeholders.
+            </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => loadOverview(timeRange)}
-            disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs font-semibold text-[#141311] hover:bg-[#FAF8F5] disabled:opacity-50 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh Live Data</span>
-          </button>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 bg-white border border-[#E6E2DA] rounded-xl px-3 py-1.5 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-[#57534E]" />
+              <select
+                value={timeRange}
+                onChange={(e) => setTimeRange(e.target.value)}
+                aria-label="Time range"
+                className="bg-transparent text-[#141311] font-semibold focus:outline-none cursor-pointer"
+              >
+                {TIME_RANGES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={loadOverview}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#141311] hover:bg-[#262421] text-[#FAF8F5] text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Refresh Live
+            </button>
+          </div>
         </div>
 
-        {error && <AdminAlert type="error" message={error} onRetry={() => loadOverview(timeRange)} />}
+        {error && <AdminErrorBanner message={error} onRetry={loadOverview} />}
 
-        {/* 6 Clickable Command-Center KPI Cards — ZERO fake fallbacks! */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
+        {/* 6 Clickable Executive KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <AdminKpiCard
             title="Organizations"
-            value={loading && !metrics ? '…' : (metrics?.totalOrganizations ?? 0).toLocaleString('en-IN')}
-            subtitle="Active customer workspaces"
+            value={loading ? '—' : (m?.totalOrganizations ?? 0).toLocaleString('en-IN')}
+            subtext={`${ops?.runningCampaigns ?? 0} live campaigns`}
             icon={Building2}
             href="/admin/organizations"
             accent="terracotta"
           />
           <AdminKpiCard
-            title="Platform Users"
-            value={loading && !metrics ? '…' : (metrics?.totalUsers ?? 0).toLocaleString('en-IN')}
-            subtitle="Admins & tenant members"
+            title="Total Users"
+            value={loading ? '—' : (m?.totalUsers ?? 0).toLocaleString('en-IN')}
+            subtext="Admins & customer members"
             icon={Users}
             href="/admin/users"
             accent="charcoal"
           />
           <AdminKpiCard
-            title="Total Calls"
-            value={loading && !metrics ? '…' : (metrics?.totalCalls ?? 0).toLocaleString('en-IN')}
-            subtitle={`${(metrics?.callMinutes ?? 0).toLocaleString('en-IN')} minutes total`}
+            title="Calls Handled"
+            value={loading ? '—' : (m?.totalCalls ?? 0).toLocaleString('en-IN')}
+            subtext={`${(m?.callMinutes ?? 0).toLocaleString('en-IN')} total mins`}
             icon={PhoneCall}
             href="/admin/analytics"
             accent="charcoal"
           />
           <AdminKpiCard
-            title="Gross Revenue"
-            value={loading && !metrics ? '…' : formatInr(metrics?.totalRevenueInr ?? 0)}
-            subtitle="Confirmed payments"
+            title="Settled Revenue"
+            value={loading ? '—' : formatInr(m?.totalRevenueInr ?? 0)}
+            subtext="Verified paid invoices & top-ups"
             icon={IndianRupee}
             href="/admin/billing"
             accent="emerald"
           />
           <AdminKpiCard
-            title="Hot AI Leads"
-            value={loading && !ops ? '…' : (ops?.hotLeads ?? 0).toLocaleString('en-IN')}
-            subtitle="High-intent callers scored"
+            title="Active Voice Agents"
+            value={loading ? '—' : (ops?.activeAgents ?? 0).toLocaleString('en-IN')}
+            subtext={`${ops?.sipChannelsTotal ?? 0} SIP channels ready`}
             icon={Bot}
-            href="/admin/leads"
-            accent="terracotta"
+            href="/admin/telephony-providers"
+            accent="charcoal"
           />
           <AdminKpiCard
-            title="Pending Demos"
+            title="Pending Leads"
             value={
-              loading && !ops
-                ? '…'
+              loading
+                ? '—'
                 : ((ops?.pendingDemoBookings ?? 0) + (ops?.newContactEnquiries ?? 0)).toLocaleString('en-IN')
             }
-            subtitle={`${ops?.pendingDemoBookings ?? 0} demos · ${ops?.newContactEnquiries ?? 0} enquiries`}
+            subtext={`${ops?.hotLeads ?? 0} hot voice leads`}
             icon={Inbox}
             href="/admin/leads"
             accent="amber"
           />
         </div>
 
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8">
-            <AdminAreaChart
-              data={data?.callTrend || []}
-              timeRange={timeRange}
-              onTimeRangeChange={setTimeRange}
+        {/* Row 2: Daily Call Volume + Subscriptions Distribution */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2">
+            <AdminAreaChart data={data?.callTrend ?? []} />
+          </div>
+          <div>
+            <AdminDonutChart data={data?.subscriptionDistribution ?? []} />
+          </div>
+        </div>
+
+        {/* Row 3: Customer Workspaces + Platform Health */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2">
+            <AdminOrganizationsTable organizations={data?.recentOrganizations ?? []} />
+          </div>
+          <div>
+            <AdminPlatformHealth
+              uptime={data?.platformHealth?.uptime}
+              services={data?.platformHealth?.services ?? []}
             />
           </div>
-          <div className="lg:col-span-4">
-            <AdminDonutChart data={data?.subscriptionDistribution || []} />
-          </div>
         </div>
 
-        {/* Live Platform Health Strip */}
-        <AdminPlatformHealth
-          uptime={data?.platformHealth?.uptime || 'Operational'}
-          services={data?.platformHealth?.services || []}
-        />
-
-        {/* Recent Workspaces + Activity Feed */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7">
-            <AdminOrganizationsTable organizations={data?.recentOrganizations || []} />
-          </div>
-          <div className="lg:col-span-5">
-            <AdminActivitiesList activities={data?.recentActivities || []} />
-          </div>
-        </div>
-
-        {/* Bottom Operational Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4">
-            <AdminUsageSummary
-              usage={
-                data?.usageSummary || {
-                  sttMinutes: 0,
-                  ttsMinutes: 0,
-                  llmTokens: '0',
-                  storageTb: '0.00 MB'
-                }
+        {/* Row 4: Usage Consumption + Active AI Engines + Recent Activity */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <AdminUsageSummary
+            usage={
+              data?.usageSummary ?? {
+                sttMinutes: 0,
+                sttTrendPercent: 0,
+                ttsMinutes: 0,
+                ttsTrendPercent: 0,
+                llmTokens: '0',
+                llmTrendPercent: 0,
+                storageTb: '0.00 MB',
+                storageTrendPercent: 0
               }
-            />
-          </div>
-          <div className="lg:col-span-4">
-            <AdminTopProviders providers={data?.topAiProviders || []} />
-          </div>
-          <div className="lg:col-span-4">
-            <AdminQuickActions />
-          </div>
+            }
+          />
+          <AdminTopProviders providers={data?.topAiProviders ?? []} />
+          <AdminActivitiesList activities={data?.recentActivities ?? []} />
         </div>
+
+        {/* Row 5: Quick Operational Actions */}
+        <AdminQuickActions />
       </div>
     </AdminLayout>
   );

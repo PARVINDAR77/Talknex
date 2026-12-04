@@ -110,20 +110,58 @@ export class AdminTelephonyService {
   ): Promise<{ success: boolean; latencyMs: number; status: string; message: string }> {
     const prov = await this.getProviderById(id);
     const start = Date.now();
+    let ok = false;
+    let detail = '';
+
+    const rawHost = (prov.sipTrunkEndpoint || '')
+      .replace(/^sips?:\/\//i, '')
+      .split(':')[0]
+      .split('/')[0]
+      .trim();
+
+    if (!rawHost) {
+      return {
+        success: false,
+        latencyMs: 0,
+        status: ProviderHealthStatus.TESTING,
+        message: `No SIP trunk endpoint configured for ${prov.name}.`
+      };
+    }
+
+    try {
+      const dns = await import('node:dns/promises');
+      const records = await dns.lookup(rawHost, { all: true });
+      ok = records.length > 0;
+      detail = `Resolved ${records.length} address(es)`;
+    } catch (err: any) {
+      ok = false;
+      detail = err instanceof Error ? err.message : 'DNS resolution failed';
+    }
+
+    const latencyMs = Math.max(1, Date.now() - start);
+    const nextStatus = ok ? ProviderHealthStatus.HEALTHY : ProviderHealthStatus.DEGRADED;
+
+    await this.prisma.telephonyProvider.update({
+      where: { id: prov.id },
+      data: { status: nextStatus as any }
+    });
+
     await this.prisma.auditLog.create({
       data: {
         action: 'TELEPHONY_SIP_TEST',
         entityType: 'TelephonyProvider',
         entityId: id,
-        payload: { sipEndpoint: prov.sipTrunkEndpoint }
+        payload: { sipEndpoint: prov.sipTrunkEndpoint, latencyMs, ok, detail }
       }
     });
-    const latencyMs = Math.max(12, Date.now() - start + 14);
+
     return {
-      success: true,
+      success: ok,
       latencyMs,
-      status: 'HEALTHY',
-      message: `SIP trunk check for ${prov.name} (${prov.sipTrunkEndpoint || 'direct trunk'}) verified.`
+      status: nextStatus,
+      message: ok
+        ? `SIP trunk ${prov.name} (${rawHost}) DNS verified in ${latencyMs}ms (${detail}).`
+        : `SIP trunk ${prov.name} (${rawHost}) probe failed: ${detail}.`
     };
   }
 

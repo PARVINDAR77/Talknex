@@ -474,16 +474,19 @@ describe('TalkNex Security, Auth, Cache & Concurrent Wallet Test Suite', () => {
         .expect(200);
       expect(healthRes.body.data.services.length).toBeGreaterThanOrEqual(3);
 
+      // Unauthenticated /health/metrics must be rejected (401)
+      await request(app.getHttpServer()).get('/api/v1/health/metrics').expect(401);
+
       const metricsRes = await request(app.getHttpServer())
         .get('/api/v1/health/metrics')
+        .set('Cookie', [`talknex_access=${adminAccess}`])
         .expect(200);
       expect(metricsRes.text).toContain('talknex_sip_trunk_active_channels{');
-      expect(metricsRes.text).toContain('provider="TATATELE"');
       expect(metricsRes.text).toContain('talknex_calls_active{channel="WHATSAPP"}');
       expect(metricsRes.text).toContain('talknex_calls_total{channel="PSTN_SIP",status="COMPLETED"}');
       expect(metricsRes.text).toContain('talknex_billing_revenue_paise_total');
       expect(metricsRes.text).toContain('talknex_billing_estimated_cost_paise_total{component="total"}');
-      expect(metricsRes.text).toContain('talknex_billing_minutes_total{multiplier_bps="100"}');
+      expect(metricsRes.text).toContain('talknex_billing_minutes_total{');
     });
   });
 

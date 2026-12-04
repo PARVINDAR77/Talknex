@@ -1,53 +1,49 @@
 import React from 'react';
+import type { WebsitePageSectionData } from '../../services/api';
 
-const STORIES = [
-  {
-    quote:
-      'Every Facebook and MagicBricks lead now gets a polite Gujarati or Hindi call in under 20 seconds. Our site-visit bookings jumped in the very first week without hiring a single extra telecaller.',
-    author: 'Rohan Desai',
-    role: 'Sales Director, Skyline Realty Ahmedabad',
-    stat: '3.1× site visits'
-  },
-  {
-    quote:
-      'We used to lose lakhs every month to fake Cash-on-Delivery orders. TalkNex calls shoppers right after checkout and sends a WhatsApp confirmation — our return rate dropped sharply.',
-    author: 'Meera Nair',
-    role: 'Operations Head, LoomCraft D2C',
-    stat: '36% lower RTO'
-  },
-  {
-    quote:
-      'Patients call our clinic at 8 AM and 10 PM expecting an answer. TalkNex handles bookings smoothly and sends appointment passes on WhatsApp so our front desk can focus on walk-in patients.',
-    author: 'Dr. Siddharth Kulkarni',
-    role: 'Founder, CarePlus Multi-Specialty Clinics',
-    stat: 'Zero missed calls'
+interface TestimonialItem {
+  quote: string;
+  author: string;
+  role: string;
+  stat?: string;
+}
+
+export function TestimonialsSection({ section }: { section?: WebsitePageSectionData | null }) {
+  const content = (section?.content || {}) as Record<string, any>;
+  const stories: TestimonialItem[] = Array.isArray(content.items)
+    ? content.items.filter((item: any) => item && item.quote && item.author)
+    : [];
+
+  // Show ONLY verified customer stories published in Super Admin CMS (zero fabricated testimonials)
+  if (stories.length === 0) {
+    return null;
   }
-];
 
-export function TestimonialsSection() {
   return (
     <section className="py-20 sm:py-24 bg-[#FAF8F5] border-b border-[#E6E0D6]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-12">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
-            Customer Outcomes
+            {content.eyebrow || 'Customer Outcomes'}
           </p>
           <h2 className="font-editorial text-3xl sm:text-5xl text-[#141311] leading-[1.08]">
-            Trusted by revenue teams{' '}
-            <span className="italic">across India</span>.
+            {section?.heading || 'Verified customer stories'}{' '}
+            {section?.subheading ? <span className="italic">{section.subheading}</span> : null}
           </h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {STORIES.map((story) => (
+          {stories.map((story, idx) => (
             <figure
-              key={story.author}
+              key={`${story.author}-${idx}`}
               className="bg-white border border-[#E6E0D6] rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
-                <span className="inline-block px-2.5 py-1 rounded-full bg-[#ECFDF3] text-[#166534] text-[11px] font-semibold mb-5">
-                  {story.stat}
-                </span>
+                {story.stat ? (
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-[#ECFDF3] text-[#166534] text-[11px] font-semibold mb-5">
+                    {story.stat}
+                  </span>
+                ) : null}
                 <blockquote className="text-sm sm:text-[15px] text-[#141311] leading-relaxed">
                   &ldquo;{story.quote}&rdquo;
                 </blockquote>

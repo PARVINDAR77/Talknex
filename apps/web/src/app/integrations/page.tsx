@@ -21,7 +21,7 @@ export const metadata = {
   description: 'Explore verified integrations for CRM, Cloud Telephony, WhatsApp, and Webhooks. Seamlessly stream call recordings, transcripts, and leads.'
 };
 
-export const revalidate = 3600;
+export const dynamic = 'force-dynamic';
 
 export default async function IntegrationsDirectoryPage() {
   let integrations: any[] = [];

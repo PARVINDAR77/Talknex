@@ -589,3 +589,393 @@ export class CreateFaqDto {
   @IsBoolean()
   isFeatured?: boolean;
 }
+
+export class UpdateBlogPostDto {
+  @IsOptional()
+  @IsString()
+  @Length(3, 200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(10, 500)
+  excerpt?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(20, 50000)
+  content?: string;
+
+  @IsOptional()
+  @IsString()
+  coverImageUrl?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  readingTimeMinutes?: number;
+
+  @IsOptional()
+  @IsEnum(ContentStatus)
+  status?: ContentStatus;
+}
+
+export class UpdateFaqDto {
+  @IsOptional()
+  @IsString()
+  @Length(5, 500)
+  question?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 5000)
+  answer?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 60)
+  category?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isFeatured?: boolean;
+}
+
+export class CreateUseCaseDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 100)
+  slug: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(3, 200)
+  title: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 80)
+  industry: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(5, 500)
+  summary: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(5, 2000)
+  problemStatement: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(5, 2000)
+  solutionOverview: string;
+
+  @IsOptional()
+  @IsArray()
+  sampleDialogue?: any[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  benefits?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateUseCaseDto {
+  @IsOptional()
+  @IsString()
+  @Length(3, 200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 80)
+  industry?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 500)
+  summary?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 2000)
+  problemStatement?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 2000)
+  solutionOverview?: string;
+
+  @IsOptional()
+  @IsArray()
+  sampleDialogue?: any[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  benefits?: string[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateWebsitePageDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 120)
+  slug: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 200)
+  title: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 600)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 200)
+  metaTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 500)
+  metaDescription?: string;
+
+  @IsOptional()
+  @IsEnum(ContentStatus)
+  status?: ContentStatus;
+}
+
+export class UpdateWebsitePageDto {
+  @IsOptional()
+  @IsString()
+  @Length(2, 200)
+  title?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 600)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 200)
+  metaTitle?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 500)
+  metaDescription?: string;
+
+  @IsOptional()
+  @IsEnum(ContentStatus)
+  status?: ContentStatus;
+}
+
+export class UpsertPageSectionDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 100)
+  sectionKey: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 300)
+  heading: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 600)
+  subheading?: string;
+
+  @IsObject()
+  content: Record<string, unknown>;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdatePageSectionDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 300)
+  heading?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(0, 600)
+  subheading?: string;
+
+  @IsOptional()
+  @IsObject()
+  content?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateNavigationItemDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 100)
+  label: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 240)
+  href: string;
+
+  @IsString()
+  @IsNotEmpty()
+  menuLocation: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class UpdateNavigationItemDto {
+  @IsOptional()
+  @IsString()
+  @Length(1, 100)
+  label?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 240)
+  href?: string;
+
+  @IsOptional()
+  @IsString()
+  menuLocation?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
+}
+
+export class CreateIntegrationDto {
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 100)
+  slug: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 120)
+  name: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(2, 60)
+  category: string;
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(5, 600)
+  description: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  capabilities?: string[];
+
+  @IsString()
+  @IsNotEmpty()
+  @Length(5, 2000)
+  connectionGuide: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+}
+
+export class UpdateIntegrationDto {
+  @IsOptional()
+  @IsString()
+  @Length(2, 120)
+  name?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(2, 60)
+  category?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 600)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  capabilities?: string[];
+
+  @IsOptional()
+  @IsString()
+  @Length(5, 2000)
+  connectionGuide?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  orderIndex?: number;
+}

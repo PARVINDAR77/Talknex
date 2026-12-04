@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { AiProviderModel, ProviderCategory, ProviderHealthStatus } from '@talknex/shared';
+import { safeOutboundFetch } from '../../webhooks/ssrf.util';
 
 @Injectable()
 export class AdminAiProvidersService {
@@ -89,22 +90,58 @@ export class AdminAiProvidersService {
     id: string
   ): Promise<{ success: boolean; latencyMs: number; status: string; message: string }> {
     const prov = await this.getProviderById(id);
-    const duration = prov.latencyMs || 120;
+
+    if (!prov.endpointUrl) {
+      return {
+        success: false,
+        latencyMs: 0,
+        status: ProviderHealthStatus.TESTING,
+        message: `No endpointUrl configured for ${prov.name}. Set a valid HTTPS endpoint first.`
+      };
+    }
+
+    const start = Date.now();
+    let ok = false;
+    let statusCode = 0;
+    let errorMsg = '';
+
+    try {
+      const res = await safeOutboundFetch(
+        prov.endpointUrl,
+        { method: 'HEAD' },
+        { maxRedirects: 2, timeoutMs: 4000 }
+      );
+      statusCode = res.status;
+      // Provider base endpoints frequently return 401/403/404/405 without auth headers, which proves live TLS/HTTP reachability
+      ok = statusCode > 0 && statusCode < 500;
+    } catch (err: any) {
+      errorMsg = err instanceof Error ? err.message : 'Endpoint unreachable';
+    }
+
+    const latencyMs = Math.max(1, Date.now() - start);
+    const nextStatus = ok ? ProviderHealthStatus.HEALTHY : ProviderHealthStatus.DEGRADED;
+
+    await this.prisma.aiProvider.update({
+      where: { id: prov.id },
+      data: { latencyMs, status: nextStatus as any }
+    });
 
     await this.prisma.auditLog.create({
       data: {
         action: 'AI_PROVIDER_TEST_CONNECTION',
         entityType: 'AiProvider',
         entityId: id,
-        payload: { latencyMs: duration, status: 'HEALTHY' }
+        payload: { latencyMs, status: nextStatus, statusCode, error: errorMsg || null }
       }
     });
 
     return {
-      success: true,
-      latencyMs: duration,
-      status: 'HEALTHY',
-      message: `Connection to ${prov.name} verified. Round-trip: ${duration}ms.`
+      success: ok,
+      latencyMs,
+      status: nextStatus,
+      message: ok
+        ? `Live HTTPS probe to ${prov.name} succeeded (HTTP ${statusCode}) in ${latencyMs}ms.`
+        : `Probe to ${prov.name} failed (${errorMsg || `HTTP ${statusCode}`}) after ${latencyMs}ms.`
     };
   }
 }

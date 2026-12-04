@@ -21,7 +21,7 @@ function formatDate(dateStr: string | Date | undefined) {
   }
 }
 
-export const revalidate = 600;
+export const dynamic = 'force-dynamic';
 
 export default async function BlogIndexPage() {
   let posts: any[] = [];

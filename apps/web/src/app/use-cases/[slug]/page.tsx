@@ -1,293 +1,137 @@
 import React from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api } from '../../../services/api';
-import {
-  Check,
-  ArrowLeft,
-  ArrowRight,
-  MessageSquare,
-  AlertCircle,
-  Sparkles,
-  Bot,
-  User,
-  Volume2,
-  TrendingUp,
-  ShieldCheck,
-  Clock,
-  Star,
-  CheckCircle2,
-  PhoneCall,
-  Zap
-} from 'lucide-react';
-import { CtaBanner } from '../../../components/home/CtaBanner';
-import { IndustryHeroConsole } from '../../../components/home/IndustryHeroConsole';
-import { ScrollReveal } from '../../../components/shared/ScrollReveal';
 
-interface PageProps {
+export const dynamic = 'force-dynamic';
+
+export default async function UseCaseDetailPage({
+  params
+}: {
   params: Promise<{ slug: string }>;
-}
-
-export const revalidate = 3600;
-
-export async function generateMetadata({ params }: PageProps) {
+}) {
   const { slug } = await params;
-  const uc = await api.getUseCaseBySlug(slug);
-  return {
-    title: `${uc?.title || 'Industry Solution'} — TalkNex AI Voice Platform`,
-    description: uc?.summary || 'Autonomous conversational voice calling workflows tailored for Indian enterprise industries.'
-  };
-}
+  const useCase = await api.getUseCaseBySlug(slug);
 
-export default async function UseCaseDetailPage({ params }: PageProps) {
-  const { slug } = await params;
-  const uc = await api.getUseCaseBySlug(slug);
-
-  if (!uc) {
+  if (!useCase) {
     notFound();
   }
 
+  const benefits = Array.isArray(useCase.benefits) ? useCase.benefits : [];
+  const dialogue = Array.isArray(useCase.sampleDialogue) ? useCase.sampleDialogue : [];
+
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* 2-Column Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <Link
+          href="/use-cases"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#57534E] hover:text-[#141311]"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>All industry playbooks</span>
+        </Link>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Hero Content */}
-            <div className="lg:col-span-7 text-left space-y-6">
-              <Link
-                href="/use-cases"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] hover:text-emerald-300 transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Back to All Industry Solutions</span>
-              </Link>
+        <div className="space-y-4">
+          <span className="inline-block px-3 py-1 rounded-full bg-[#FDF0EC] text-[#BF3F1D] text-[11px] font-bold uppercase tracking-wider">
+            {useCase.industry}
+          </span>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">{useCase.title}</h1>
+          <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-3xl">
+            {useCase.summary}
+          </p>
+        </div>
 
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] backdrop-blur-md">
-                <span className="w-2 h-2 rounded-full bg-[#166534] animate-pulse" />
-                <span>{uc.industry} Enterprise Speech Solution</span>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] leading-[1.15]">
-                {uc.title}
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-2xl">
-                {uc.summary}
-              </p>
-
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
-                >
-                  <span>Book Demo for {uc.industry}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-
-                <Link
-                  href="/contact"
-                  className="px-6 py-3.5 rounded-full bg-white hover:bg-white border border-[#E6E0D6] shadow-paper text-[#141311] text-sm font-semibold transition-all inline-flex items-center gap-2"
-                >
-                  <PhoneCall className="w-4 h-4 text-[#D94E28]" />
-                  <span>Talk to Industry Specialist</span>
-                </Link>
-              </div>
-
-              {/* Telephony KPI Highlights */}
-              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#E6E0D6] max-w-lg">
-                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
-                  <span className="text-[10px] text-[#78716C] font-mono block">Speed-to-Lead</span>
-                  <span className="text-sm font-extrabold text-[#D94E28]">&lt; 30 Seconds</span>
-                </div>
-                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
-                  <span className="text-[10px] text-[#78716C] font-mono block">Languages</span>
-                  <span className="text-sm font-extrabold text-[#141311]">Hindi & English</span>
-                </div>
-                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
-                  <span className="text-[10px] text-[#78716C] font-mono block">Compliance</span>
-                  <span className="text-sm font-extrabold text-[#D94E28]">100% TRAI Safe</span>
-                </div>
-              </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
+              Operational Challenge
             </div>
-
-            {/* Right Column: Interactive Console */}
-            <div className="lg:col-span-5">
-              <IndustryHeroConsole industrySlug={slug} industryName={uc.industry} />
+            <p className="text-sm text-[#3D3A35] leading-relaxed">{useCase.problemStatement}</p>
+          </div>
+          <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28]">
+              TalkNex Workflow
             </div>
+            <p className="text-sm text-[#141311] leading-relaxed">{useCase.solutionOverview}</p>
           </div>
         </div>
-      </section>
 
-      {/* Main Content Area with Staggered Scroll Animations */}
-      <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Industry Challenge vs TalkNex Solution */}
-        <ScrollReveal direction="up" delay={50}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="p-8 rounded-3xl bg-amber-50/80 border border-amber-200/90 shadow-soft-card flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-amber-900 text-xs font-bold uppercase tracking-wider mb-3">
-                  <AlertCircle className="w-4 h-4 text-amber-600" />
-                  <span>The Industry Challenge</span>
-                </div>
-                <h3 className="text-lg font-bold text-amber-950 mb-3">
-                  Why Traditional Outreach Fails for {uc.industry}
-                </h3>
-                <p className="text-xs sm:text-sm text-amber-900/90 leading-relaxed font-normal">
-                  {uc.problemStatement}
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-amber-200/60 flex items-center gap-2 text-xs font-bold text-amber-800">
-                <span className="w-2 h-2 rounded-full bg-rose-500" />
-                <span>Result: Dropped conversions & slow manual callbacks</span>
-              </div>
-            </div>
-
-            <div className="p-8 rounded-3xl bg-emerald-50/80 border border-emerald-200/90 shadow-soft-card flex flex-col justify-between">
-              <div>
-                <div className="flex items-center gap-2 text-emerald-900 text-xs font-bold uppercase tracking-wider mb-3">
-                  <Sparkles className="w-4 h-4 text-[#D94E28]" />
-                  <span>The TalkNex Solution</span>
-                </div>
-                <h3 className="text-lg font-bold text-[#141311] mb-3">
-                  Autonomous, Sub-Second Voice AI Automation
-                </h3>
-                <p className="text-xs sm:text-sm text-emerald-900/90 leading-relaxed font-normal">
-                  {uc.solutionOverview}
-                </p>
-              </div>
-              <div className="mt-6 pt-4 border-t border-emerald-200/60 flex items-center gap-2 text-xs font-bold text-emerald-800">
-                <span className="w-2 h-2 rounded-full bg-[#D94E28]" />
-                <span>Result: Instant response & 3x higher meeting conversion</span>
-              </div>
-            </div>
+        {benefits.length > 0 && (
+          <div className="p-7 rounded-2xl bg-white border border-[#E6E0D6] space-y-4">
+            <h2 className="text-lg font-bold text-[#141311]">Key Workflow Capabilities</h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {benefits.map((b, i) => (
+                <li key={i} className="flex items-start gap-2.5 text-sm text-[#3D3A35]">
+                  <span className="w-5 h-5 rounded-full bg-[#ECFDF3] text-[#166534] flex items-center justify-center shrink-0 mt-0.5">
+                    <Check className="w-3 h-3" />
+                  </span>
+                  <span>{String(b)}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-        </ScrollReveal>
-
-        {/* Real Live Audio Dialogue Flow Simulator */}
-        {uc.sampleDialogue && uc.sampleDialogue.length > 0 && (
-          <ScrollReveal direction="up" delay={150}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-slate-100 pb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#D94E28] flex items-center justify-center shrink-0">
-                    <MessageSquare className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-bold text-[#141311]">
-                      Live Conversational Audio Flow
-                    </h2>
-                    <p className="text-xs text-slate-500">
-                      Natural Hindi & English speech demonstration with real intent extraction.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-full shrink-0">
-                  <Volume2 className="w-4 h-4 text-[#D94E28] animate-pulse" />
-                  <span>Full-Duplex Speech Active</span>
-                </div>
-              </div>
-
-              <div className="p-6 rounded-2xl bg-[#141311] text-white space-y-4 font-sans">
-                {uc.sampleDialogue.map((turn, idx) => {
-                  const isAgent = turn.speaker === 'AI Agent';
-                  return (
-                    <div
-                      key={idx}
-                      className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed transition-all hover:border-[#D94E28]/50 ${
-                        isAgent
-                          ? 'bg-[#1D1B18] border border-[#D94E28]/30 text-emerald-100 ml-4 sm:ml-12 shadow-sm'
-                          : 'bg-white/5 border border-white/10 text-slate-200 mr-4 sm:mr-12'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[11px] font-mono mb-2 opacity-80">
-                        <div className="flex items-center gap-2">
-                          {isAgent ? (
-                            <Bot className="w-4 h-4 text-[#D94E28]" />
-                          ) : (
-                            <User className="w-4 h-4 text-[#D94E28]" />
-                          )}
-                          <span className="font-bold text-white">{turn.speaker}</span>
-                          <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-slate-300">
-                            {turn.language || 'Hindi/English'}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-400">{turn.time || '00:00:08'}</span>
-                      </div>
-                      <p className="font-normal">&ldquo;{turn.text}&rdquo;</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </ScrollReveal>
         )}
 
-        {/* Measurable Business Impact & Benefits */}
-        {uc.benefits && uc.benefits.length > 0 && (
-          <ScrollReveal direction="up" delay={200}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
-              <div className="max-w-2xl mb-8">
-                <span className="text-xs font-bold text-[#D94E28] uppercase tracking-wider block mb-1">
-                  Measurable ROI
-                </span>
-                <h2 className="text-2xl font-bold text-[#141311] flex items-center gap-2">
-                  <TrendingUp className="w-6 h-6 text-[#D94E28]" />
-                  <span>Business Impact for {uc.industry} Leaders</span>
-                </h2>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {uc.benefits.map((b, i) => (
+        {dialogue.length > 0 && (
+          <div className="p-7 rounded-2xl bg-white border border-[#E6E0D6] space-y-4">
+            <h2 className="text-lg font-bold text-[#141311]">Sample Playbook Dialogue</h2>
+            <div className="space-y-3">
+              {dialogue.map((turn: any, idx: number) => {
+                const isAgent =
+                  String(turn.speaker || '').toLowerCase().includes('ai') ||
+                  String(turn.speaker || '').toLowerCase().includes('agent');
+                return (
                   <div
-                    key={i}
-                    className="flex items-start gap-3.5 p-5 rounded-2xl bg-[#FAF8F5] hover:bg-emerald-50/40 border border-[#E6E0D6] hover:border-[#CFC7BA] transition-all duration-300 group"
+                    key={idx}
+                    className={`p-4 rounded-xl text-sm leading-relaxed ${
+                      isAgent
+                        ? 'bg-[#FAF8F5] border border-[#E6E0D6]'
+                        : 'bg-[#F3EFE8] border border-[#E6E0D6]'
+                    }`}
                   >
-                    <div className="w-7 h-7 rounded-lg bg-[#ECFDF3] text-[#166534] flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#D94E28] group-hover:text-white transition-colors">
-                      <Check className="w-4 h-4 stroke-[2.5]" />
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-1">
+                      <span className={isAgent ? 'text-[#D94E28]' : 'text-[#141311]'}>
+                        {turn.speaker}
+                      </span>
+                      <span>
+                        {turn.language || ''} {turn.time ? `· ${turn.time}` : ''}
+                      </span>
                     </div>
-                    <span className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">
-                      {b}
-                    </span>
+                    <p className="text-[#141311]">{turn.text}</p>
                   </div>
-                ))}
-              </div>
-            </div>
-          </ScrollReveal>
-        )}
-
-        {/* Customer Proof / Testimonial Quote */}
-        <ScrollReveal direction="up" delay={250}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-white border border-white/10 shadow-xl flex flex-col md:flex-row items-center gap-8">
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center gap-1 text-amber-400">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-4 h-4 fill-current" />
-                ))}
-                <span className="text-xs font-bold text-slate-300 ml-2">Verified Enterprise Deployment</span>
-              </div>
-              <p className="text-base sm:text-lg text-slate-200 italic leading-relaxed">
-                &ldquo;TalkNex transformed our {uc.industry.toLowerCase()} outreach. Our speed-to-lead dropped to under 30 seconds, and we have seen a 3x uplift in scheduled meetings without adding headcount.&rdquo;
-              </p>
-              <div>
-                <p className="text-sm font-bold text-white">Rakesh Patel</p>
-                <p className="text-xs text-[#D94E28]">Director of Growth &amp; Operations</p>
-              </div>
-            </div>
-
-            <div className="w-full md:w-auto shrink-0 flex flex-col items-center justify-center bg-white/5 border border-white/10 rounded-2xl p-6 text-center">
-              <span className="text-3xl font-extrabold text-[#D94E28]">+380%</span>
-              <span className="text-xs text-slate-300 font-medium mt-1">First-Hour Contact Rate</span>
-              <span className="text-[10px] text-slate-400 mt-2 font-mono">Real-time Telephony Telemetry</span>
+                );
+              })}
             </div>
           </div>
-        </ScrollReveal>
-      </section>
+        )}
 
-      {/* CTA Banner */}
-      <CtaBanner />
+        <div className="p-8 rounded-2xl bg-[#141311] text-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-editorial text-2xl sm:text-3xl">
+              Launch this {useCase.industry} workflow
+            </h2>
+            <p className="text-sm text-[#CFC7BA] mt-1">
+              Create your workspace or schedule a live walkthrough tailored to your team.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/register"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#FAF8F5] text-[#141311] text-sm font-semibold"
+            >
+              <span>Start free</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link
+              href="/book-demo"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full border border-white/20 text-[#FAF8F5] text-sm font-semibold"
+            >
+              <span>Book demo</span>
+            </Link>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

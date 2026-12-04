@@ -1,15 +1,35 @@
 import type { NextConfig } from 'next';
 import path from 'path';
 
+const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https://images.unsplash.com https://talknex.emperorsmartsolutions.com https://talknex.com",
+  "font-src 'self' data:",
+  "connect-src 'self' https://talknex.emperorsmartsolutions.com wss://talknex.emperorsmartsolutions.com https://talknex.com wss://talknex.com ws://localhost:* http://localhost:*",
+  "media-src 'self' blob: data:",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'"
+].join('; ');
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  poweredByHeader: false,
   typescript: {
     ignoreBuildErrors: false
   },
   eslint: {
     ignoreDuringBuilds: true
   },
-  transpilePackages: ['@talknex/shared', '@talknex/contracts', '@talknex/validation', '@talknex/config'],
+  transpilePackages: [
+    '@talknex/shared',
+    '@talknex/contracts',
+    '@talknex/validation',
+    '@talknex/config'
+  ],
   webpack: (config) => {
     config.resolve.alias = {
       ...config.resolve.alias,
@@ -20,16 +40,34 @@ const nextConfig: NextConfig = {
     };
     return config;
   },
-  images: {
-    domains: ['localhost', 'talknex.com', 'images.unsplash.com'],
-    remotePatterns: [
+  async headers() {
+    return [
       {
-        protocol: 'https',
-        hostname: '**'
+        source: '/(.*)',
+        headers: [
+          { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()'
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains; preload'
+          }
+        ]
       }
+    ];
+  },
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'talknex.emperorsmartsolutions.com' },
+      { protocol: 'https', hostname: 'talknex.com' }
     ]
   }
 };
 
 export default nextConfig;
-

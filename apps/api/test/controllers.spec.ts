@@ -179,8 +179,8 @@ describe('TalkNex Unit & Domain Logic Test Suite', () => {
       expect(res.bookingDetails.date).toBe('2026-11-28');
     });
 
-    it('getDemoAvailability returns available business slots', () => {
-      const res = leadsController.getDemoAvailability();
+    it('getDemoAvailability returns available business slots', async () => {
+      const res = await leadsController.getDemoAvailability();
       expect(res.availableDates.length).toBe(10);
       expect(res.timeZone).toContain('Asia/Kolkata');
     });

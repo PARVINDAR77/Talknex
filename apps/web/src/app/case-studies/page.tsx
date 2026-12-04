@@ -1,121 +1,107 @@
 import React from 'react';
 import Link from 'next/link';
-import { Award, ArrowRight, ShieldCheck, CheckCircle2, TrendingUp, Sparkles } from 'lucide-react';
-import { CtaBanner } from '../../components/home/CtaBanner';
-import { ScrollReveal } from '../../components/shared/ScrollReveal';
+import { ArrowRight, Check } from 'lucide-react';
+import { api, findSection } from '../../services/api';
 
-export const metadata = {
-  title: 'Case Studies & Customer Stories — TalkNex',
-  description: 'Verified enterprise impact studies of AI voice automation across Indian businesses.'
-};
+export const dynamic = 'force-dynamic';
 
-export default function CaseStudiesPage() {
-  const verifiedStories = [
-    {
-      company: 'RealVista Properties',
-      industry: 'Real Estate',
-      headline: 'Automating Lead Callback and In-Person Site Visit Bookings',
-      summary:
-        'Faced with hundreds of daily portal leads and slow manual follow-ups, RealVista implemented TalkNex autonomous outbound agents to verify buyer budgets and schedule site tours within 30 seconds.',
-      outcomes: [
-        '99.8% contact rate within 30 seconds of lead creation',
-        '3x increase in qualified scheduled site visits',
-        'Direct two-way CRM sync into Salesforce with zero manual entry'
-      ],
-      color: 'bg-emerald-50 text-emerald-700'
-    },
-    {
-      company: 'Medicare Health Services',
-      industry: 'Healthcare Clinics',
-      headline: 'Resolving Outpatient Appointment Scheduling Bottlenecks',
-      summary:
-        'Medicare automated recurring diagnostic and consultation reminders in Hindi and English, eliminating front-desk administrative pressure during morning peak rush hours.',
-      outcomes: [
-        'Zero dropped inbound phone calls during rush hours',
-        '40% drop in patient appointment no-shows across 8 centers',
-        'Seamless integration with clinic scheduling systems'
-      ],
-      color: 'bg-[#ECFDF3] text-[#166534]'
-    }
-  ];
+export default async function CaseStudiesPage() {
+  const page = await api.getPageBySlug('case-studies');
+  const section = findSection(page, 'blueprints');
+  const items: Array<{
+    industry: string;
+    title: string;
+    challenge: string;
+    workflow: string;
+    outcomes?: string[];
+  }> = Array.isArray(section?.content?.items) ? section!.content.items : [];
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Verified Customer Deployments</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
-            Proven Conversational{' '}
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <div className="max-w-3xl space-y-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            {section?.content?.eyebrow || 'Deployment Blueprints'}
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
+            {section?.heading || 'Operational blueprints across'}{' '}
             <span className="italic text-[#D94E28]">
-              Impact & Results
+              {section?.subheading || 'high-touch Indian industries.'}
             </span>
           </h1>
-
-          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
-            Real operational stories and measurable conversion improvements from Indian businesses using TalkNex speech agents.
+          <p className="text-base text-[#57534E] leading-relaxed">
+            {section?.content?.description || page?.description || ''}
           </p>
         </div>
-      </section>
 
-      {/* Case Studies List */}
-      <section className="py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="space-y-10 mb-20">
-          {verifiedStories.map((story, i) => (
-            <ScrollReveal key={i} delay={i * 120} direction="up">
+        {items.length === 0 ? (
+          <div className="p-10 rounded-2xl bg-white border border-[#E6E0D6] text-center text-sm text-[#57534E]">
+            No deployment blueprints are published yet.
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {items.map((item, idx) => (
               <div
-                className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300"
+                key={idx}
+                className="p-8 rounded-2xl bg-white border border-[#E6E0D6] space-y-6"
               >
-                <div className="flex items-center justify-between mb-4">
-                  <span className={`px-2.5 py-1 rounded-full ${story.color} font-extrabold text-[10px] uppercase tracking-wider`}>
-                    {story.industry}
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-[#FDF0EC] text-[#BF3F1D] text-[11px] font-bold uppercase tracking-wider">
+                    {item.industry}
                   </span>
-                  <span className="text-xs font-bold text-slate-500">{story.company}</span>
+                  <h2 className="font-editorial text-2xl sm:text-3xl text-[#141311]">
+                    {item.title}
+                  </h2>
                 </div>
 
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#141311] mb-4 leading-tight">
-                  {story.headline}
-                </h2>
-                <p className="text-sm text-[#57534E] leading-relaxed mb-8 font-normal">
-                  {story.summary}
-                </p>
-
-                <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100 mb-8">
-                  <div className="text-xs font-bold text-[#141311] uppercase tracking-wider mb-3 flex items-center gap-2">
-                    <TrendingUp className="w-4 h-4 text-[#D94E28]" />
-                    <span>Verified Operational Results</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+                  <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#78716C] mb-1.5">
+                      Operational Bottleneck
+                    </div>
+                    <p className="text-[#57534E] leading-relaxed">{item.challenge}</p>
                   </div>
-                  <div className="space-y-2.5">
-                    {story.outcomes.map((out, idx) => (
-                      <div key={idx} className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 font-medium">
-                        <CheckCircle2 className="w-4 h-4 text-[#D94E28] shrink-0" />
-                        <span>{out}</span>
-                      </div>
+                  <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-1.5">
+                      Configured TalkNex Workflow
+                    </div>
+                    <p className="text-[#141311] leading-relaxed">{item.workflow}</p>
+                  </div>
+                </div>
+
+                {Array.isArray(item.outcomes) && item.outcomes.length > 0 && (
+                  <ul className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+                    {item.outcomes.map((o, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs text-[#3D3A35]">
+                        <Check className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
+                        <span>{o}</span>
+                      </li>
                     ))}
-                  </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
-                  <Link
-                    href="/book-demo"
-                    className="inline-flex items-center gap-2 text-xs font-bold text-[#D94E28] hover:text-emerald-700"
-                  >
-                    <span>Request Full Case Study & Architecture Blueprint</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
+                  </ul>
+                )}
               </div>
-            </ScrollReveal>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
-        <CtaBanner />
-      </section>
+        <div className="p-8 rounded-2xl bg-[#141311] text-[#FAF8F5] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-editorial text-2xl sm:text-3xl">
+              Want to map your exact calling workflow?
+            </h2>
+            <p className="text-sm text-[#CFC7BA] mt-1">
+              Schedule a live walkthrough tailored to your team’s scripts and CRM.
+            </p>
+          </div>
+          <Link
+            href="/book-demo"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FAF8F5] text-[#141311] text-sm font-semibold shrink-0 w-fit"
+          >
+            <span>Book live demo</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

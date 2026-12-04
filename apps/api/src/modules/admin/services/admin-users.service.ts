@@ -189,7 +189,8 @@ export class AdminUsersService {
         ...(updates.email !== undefined ? { email: updates.email.trim().toLowerCase() } : {}),
         ...(updates.role !== undefined ? { role: updates.role as any } : {}),
         ...(updates.adminRole !== undefined ? { adminRole: updates.adminRole as any } : {}),
-        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {})
+        ...(updates.isActive !== undefined ? { isActive: updates.isActive } : {}),
+        ...(updates.isActive === false ? { tokenVersion: { increment: 1 } } : {})
       },
       select: SAFE_USER_SELECT
     });
@@ -200,6 +201,8 @@ export class AdminUsersService {
         data: { revokedAt: new Date() }
       });
     }
+
+    await this.cache.del(`auth:user-state:${id}`);
 
     await this.prisma.auditLog.create({
       data: {
@@ -236,6 +239,7 @@ export class AdminUsersService {
       where: { userId: id, revokedAt: null },
       data: { revokedAt: new Date() }
     });
+    await this.cache.del(`auth:user-state:${id}`);
 
     await this.prisma.auditLog.create({
       data: {

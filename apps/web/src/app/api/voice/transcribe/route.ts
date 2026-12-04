@@ -6,11 +6,18 @@ const GROQ_WHISPER_MODEL = process.env.GROQ_WHISPER_MODEL || 'whisper-large-v3-t
 const MAX_AUDIO_BYTES = 512 * 1024; // 512 KB cap
 
 export async function POST(req: NextRequest) {
-  const rate = checkVoiceApiRateLimit(req);
+  const rate = await checkVoiceApiRateLimit(req);
   if (!rate.allowed) {
     return NextResponse.json(
       { text: '', error: 'Too many transcription requests. Please wait a moment.' },
-      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSec) } }
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(rate.retryAfterSec),
+          'X-RateLimit-Limit': String(rate.limit),
+          'X-RateLimit-Remaining': '0'
+        }
+      }
     );
   }
 
@@ -72,10 +79,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (!GROQ_API_KEY) {
-      return NextResponse.json({
-        text: 'Namaste! TalkNex voice assistant.',
-        model: 'simulated'
-      });
+      return NextResponse.json(
+        {
+          text: '',
+          error: 'Live speech transcription provider is not configured on this environment.'
+        },
+        { status: 503 }
+      );
     }
 
     const groqForm = new FormData();

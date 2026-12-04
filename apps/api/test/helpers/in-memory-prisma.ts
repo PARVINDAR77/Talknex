@@ -270,7 +270,15 @@ export class InMemoryPrismaService {
         const rows = getRows();
         const idx = rows.findIndex((r) => matchesWhere(r, where));
         if (idx < 0) throw new Error(`Record not found in ${tableName}`);
-        rows[idx] = { ...rows[idx], ...data, updatedAt: new Date() };
+        const patch: Record<string, any> = {};
+        for (const [k, v] of Object.entries(data || {})) {
+          if (v && typeof v === 'object' && 'increment' in v && typeof (v as any).increment === 'number') {
+            patch[k] = Number(rows[idx][k] ?? 0) + Number((v as any).increment);
+          } else {
+            patch[k] = v;
+          }
+        }
+        rows[idx] = { ...rows[idx], ...patch, updatedAt: new Date() };
         const resolved = relationResolver ? relationResolver(rows[idx], include) : { ...rows[idx] };
         return select ? applySelect(resolved, select) : resolved;
       },
@@ -315,9 +323,11 @@ export class InMemoryPrismaService {
         return { count };
       },
 
-      aggregate: async ({ where, _sum }: any = {}) => {
+      aggregate: async ({ where, _sum, _count, _avg }: any = {}) => {
         const rows = getRows().filter((r) => matchesWhere(r, where));
         const sum: Record<string, any> = {};
+        const count: Record<string, any> = {};
+        const avg: Record<string, any> = {};
         if (_sum) {
           for (const field of Object.keys(_sum)) {
             const first = rows[0]?.[field];
@@ -328,7 +338,21 @@ export class InMemoryPrismaService {
             }
           }
         }
-        return { _sum: sum };
+        if (_count) {
+          for (const field of Object.keys(_count)) {
+            count[field] = rows.filter((r) => r[field] !== null && r[field] !== undefined).length;
+          }
+        }
+        if (_avg) {
+          for (const field of Object.keys(_avg)) {
+            const nums = rows
+              .map((r) => r[field])
+              .filter((v) => typeof v === 'number' && Number.isFinite(v));
+            avg[field] =
+              nums.length > 0 ? nums.reduce((a, b) => a + b, 0) / nums.length : null;
+          }
+        }
+        return { _sum: sum, _count: count, _avg: avg };
       }
     };
   }

@@ -1,14 +1,33 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  Req,
+  UnauthorizedException
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Request } from 'express';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CacheService } from '../../infrastructure/cache/cache.service';
-import { Public, RawResponse } from '../../common/decorators/auth.decorators';
+import {
+  AuthenticatedUser,
+  Public,
+  RawResponse
+} from '../../common/decorators/auth.decorators';
+import { UserRole } from '@talknex/shared';
 
 function escapePromLabel(val: unknown): string {
   return String(val ?? '')
     .replace(/\\/g, '\\\\')
     .replace(/\n/g, '\\n')
     .replace(/"/g, '\\"');
+}
+
+function constantTimeTokenMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
 }
 
 @ApiTags('Health')
@@ -19,6 +38,34 @@ export class HealthController {
     private readonly prisma: PrismaService,
     private readonly cache: CacheService
   ) {}
+
+  private assertMetricsAuthorized(req: Request): void {
+    const authUser = (req as any).user as AuthenticatedUser | undefined;
+    if (
+      authUser &&
+      (authUser.role === UserRole.SUPER_ADMIN || authUser.role === UserRole.ADMIN)
+    ) {
+      return;
+    }
+
+    const expectedSecret = (
+      process.env.METRICS_BEARER_TOKEN ||
+      process.env.INTERNAL_SERVICE_SECRET ||
+      ''
+    ).trim();
+    const header = String(req.headers['authorization'] || '');
+    const bearer = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    const altHeader = String(req.headers['x-internal-service-secret'] || '').trim();
+    const provided = bearer || altHeader;
+
+    if (expectedSecret && provided && constantTimeTokenMatch(provided, expectedSecret)) {
+      return;
+    }
+
+    throw new UnauthorizedException(
+      'Metrics endpoint requires Super Admin session or internal service bearer token'
+    );
+  }
 
   @Get()
   @ApiOperation({ summary: 'Liveness probe' })
@@ -36,8 +83,11 @@ export class HealthController {
   @ApiResponse({ status: 200, description: 'Services are ready' })
   async checkReadiness() {
     let dbStatus = 'disconnected';
+    let dbLatencyMs: number | null = null;
     try {
+      const start = Date.now();
       await this.prisma.$queryRaw`SELECT 1`;
+      dbLatencyMs = Date.now() - start;
       dbStatus = 'connected';
     } catch {
       dbStatus = 'degraded_or_reconnecting';
@@ -46,8 +96,9 @@ export class HealthController {
     const cacheStatus = this.cache.isReady() ? 'ready' : 'degraded';
 
     return {
-      status: 'ready',
+      status: dbStatus === 'connected' ? 'ready' : 'degraded',
       database: dbStatus,
+      databaseLatencyMs: dbLatencyMs,
       cache: cacheStatus,
       timestamp: new Date().toISOString()
     };
@@ -56,13 +107,16 @@ export class HealthController {
   @Get('metrics')
   @RawResponse()
   @Header('Content-Type', 'text/plain; version=0.0.4; charset=utf-8')
-  @ApiOperation({ summary: 'Prometheus metrics endpoint' })
-  async getPrometheusMetrics(): Promise<string> {
+  @ApiOperation({ summary: 'Prometheus metrics endpoint (Internal / Admin only)' })
+  async getPrometheusMetrics(@Req() req: Request): Promise<string> {
+    this.assertMetricsAuthorized(req);
     const prismaAny = this.prisma as any;
 
+    const hasGroupBy = typeof prismaAny.callRecord?.groupBy === 'function';
+
     const [
-      calls,
-      voiceAgents,
+      callGroups,
+      callAgg,
       traiBlockedCount,
       dndBlockedCount,
       dlqPendingCount,
@@ -70,21 +124,31 @@ export class HealthController {
       sipPools,
       telephonyAgg
     ] = await Promise.all([
+      hasGroupBy
+        ? prismaAny.callRecord
+            .groupBy({
+              by: ['channel', 'status'],
+              _count: { id: true },
+              _sum: { durationSeconds: true }
+            })
+            .catch(() => [])
+        : this.prisma.callRecord
+            .findMany({
+              take: 5000,
+              select: {
+                channel: true,
+                status: true,
+                durationSeconds: true,
+                billedPaise: true,
+                costPaise: true
+              }
+            })
+            .catch(() => []),
       this.prisma.callRecord
-        .findMany({
-          select: {
-            channel: true,
-            status: true,
-            agentId: true,
-            billedPaise: true,
-            costPaise: true,
-            durationSeconds: true
-          }
+        .aggregate({
+          _sum: { billedPaise: true, costPaise: true, durationSeconds: true }
         })
-        .catch(() => []),
-      prismaAny.voiceAgent
-        ?.findMany?.({ select: { id: true, creditMultiplierBps: true } })
-        .catch(() => []) ?? [],
+        .catch(() => ({ _sum: { billedPaise: 0n, costPaise: 0n, durationSeconds: 0 } })),
       prismaAny.auditLog
         ?.count?.({ where: { action: 'TRAI_WINDOW_BLOCKED' } })
         .catch(() => 0) ?? 0,
@@ -136,7 +200,7 @@ export class HealthController {
     } else {
       const sipActive = Number(telephonyAgg?._sum?.activeChannels ?? 0);
       const sipMax = Number(telephonyAgg?._sum?.concurrencyLimit ?? 0);
-      const labels = 'pool_id="default",pool_name="Tata Tele 30-Ch Mumbai",provider="TATATELE"';
+      const labels = 'pool_id="default",pool_name="Configured SIP Pool",provider="SIP"';
       sipActiveLines.push(`talknex_sip_trunk_active_channels{${labels}} ${sipActive}`);
       sipMaxLines.push(`talknex_sip_trunk_max_channels{${labels}} ${sipMax}`);
     }
@@ -153,42 +217,35 @@ export class HealthController {
       }
     }
 
-    const agentMultiplierMap = new Map<string, number>();
-    if (Array.isArray(voiceAgents)) {
-      for (const agent of voiceAgents) {
-        agentMultiplierMap.set(agent.id, Number(agent.creditMultiplierBps ?? 100));
+    let totalRevenuePaise = BigInt(callAgg?._sum?.billedPaise ?? 0);
+    let totalCostPaise = BigInt(callAgg?._sum?.costPaise ?? 0);
+    let totalSeconds = Number(callAgg?._sum?.durationSeconds ?? 0);
+
+    if (hasGroupBy) {
+      for (const g of callGroups as any[]) {
+        const ch = String(g.channel || 'PSTN_SIP');
+        const st = String(g.status || 'COMPLETED');
+        const count = Number(g._count?.id ?? 0);
+        if (st === 'IN_PROGRESS') {
+          activeByChannel.set(ch, (activeByChannel.get(ch) ?? 0) + count);
+        }
+        totalByChannelStatus.set(`${ch}:${st}`, count);
       }
-    }
-
-    const secondsByMultiplier = new Map<string, number>([
-      ['100', 0],
-      ['160', 0],
-      ['250', 0]
-    ]);
-
-    let totalRevenuePaise = 0n;
-    let totalCostPaise = 0n;
-
-    for (const call of calls as any[]) {
-      const ch = String(call.channel || 'PSTN_SIP');
-      const st = String(call.status || 'COMPLETED');
-      if (st === 'IN_PROGRESS') {
-        activeByChannel.set(ch, (activeByChannel.get(ch) ?? 0) + 1);
+    } else {
+      totalRevenuePaise = 0n;
+      totalCostPaise = 0n;
+      totalSeconds = 0;
+      for (const call of callGroups as any[]) {
+        const ch = String(call.channel || 'PSTN_SIP');
+        const st = String(call.status || 'COMPLETED');
+        if (st === 'IN_PROGRESS') {
+          activeByChannel.set(ch, (activeByChannel.get(ch) ?? 0) + 1);
+        }
+        totalByChannelStatus.set(`${ch}:${st}`, (totalByChannelStatus.get(`${ch}:${st}`) ?? 0) + 1);
+        totalRevenuePaise += BigInt(call.billedPaise ?? 0);
+        totalCostPaise += BigInt(call.costPaise ?? 0);
+        totalSeconds += Number(call.durationSeconds ?? 0);
       }
-      const csKey = `${ch}:${st}`;
-      totalByChannelStatus.set(csKey, (totalByChannelStatus.get(csKey) ?? 0) + 1);
-
-      totalRevenuePaise += BigInt(call.billedPaise ?? 0);
-      totalCostPaise += BigInt(call.costPaise ?? 0);
-
-      const bps = call.agentId
-        ? String(agentMultiplierMap.get(call.agentId) ?? 100)
-        : '100';
-      const bucket = secondsByMultiplier.has(bps) ? bps : '100';
-      secondsByMultiplier.set(
-        bucket,
-        (secondsByMultiplier.get(bucket) ?? 0) + Number(call.durationSeconds ?? 0)
-      );
     }
 
     const callsActiveLines = Array.from(activeByChannel.entries()).map(
@@ -200,10 +257,9 @@ export class HealthController {
       return `talknex_calls_total{channel="${escapePromLabel(ch)}",status="${escapePromLabel(st)}"} ${count}`;
     });
 
-    const minutesLines = Array.from(secondsByMultiplier.entries()).map(
-      ([bps, secs]) =>
-        `talknex_billing_minutes_total{multiplier_bps="${escapePromLabel(bps)}"} ${Math.round(secs / 60)}`
-    );
+    const minutesLines = [
+      `talknex_billing_minutes_total{scope="all"} ${Math.round(totalSeconds / 60)}`
+    ];
 
     const lines = [
       '# HELP talknex_sip_trunk_active_channels Currently active SIP trunk channels',

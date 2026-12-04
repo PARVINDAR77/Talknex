@@ -149,6 +149,11 @@ export function getTrustedClientIp(req: Record<string, any>): string {
   return String(raw).replace(/^::ffff:/, '');
 }
 
+export function getIpv4Subnet24(ip: string): string {
+  const parts = ip.split('.');
+  return parts.length === 4 ? `${parts[0]}.${parts[1]}.${parts[2]}.0/24` : ip;
+}
+
 @Injectable()
 export class DistributedThrottlerGuard extends ThrottlerGuard {
   constructor(
@@ -159,9 +164,27 @@ export class DistributedThrottlerGuard extends ThrottlerGuard {
     super(options, storageService, reflector);
   }
 
+  private setRateHeaders(
+    res: Record<string, any> | undefined,
+    limit: number,
+    totalHits: number,
+    timeToExpireSec: number,
+    blockedSec = 0
+  ): void {
+    if (!res || typeof res.setHeader !== 'function') return;
+    const remaining = Math.max(0, limit - totalHits);
+    const retrySec = Math.max(1, blockedSec > 0 ? blockedSec : timeToExpireSec);
+    res.setHeader('X-RateLimit-Limit', String(limit));
+    res.setHeader('X-RateLimit-Remaining', String(remaining));
+    res.setHeader('X-RateLimit-Reset', String(Math.ceil(Date.now() / 1000) + retrySec));
+    if (totalHits > limit || blockedSec > 0) {
+      res.setHeader('Retry-After', String(retrySec));
+    }
+  }
+
   protected async handleRequest(requestProps: ThrottlerRequest): Promise<boolean> {
     const { context, limit, ttl, throttler, blockDuration } = requestProps;
-    const { req } = this.getRequestResponse(context);
+    const { req, res } = this.getRequestResponse(context);
     const routePath = String(req.route?.path || req.path || req.url || 'unknown');
 
     if (routePath.includes('login')) {
@@ -177,6 +200,13 @@ export class DistributedThrottlerGuard extends ThrottlerGuard {
       );
 
       if (ipRecord.isBlocked || ipRecord.totalHits > ipSprayLimit) {
+        this.setRateHeaders(
+          res,
+          ipSprayLimit,
+          ipRecord.totalHits,
+          ipRecord.timeToExpire,
+          ipRecord.timeToBlockExpire
+        );
         await this.throwThrottlingException(context, {
           limit: ipSprayLimit,
           ttl,
@@ -188,9 +218,62 @@ export class DistributedThrottlerGuard extends ThrottlerGuard {
           timeToBlockExpire: ipRecord.timeToBlockExpire
         });
       }
+
+      // /24 subnet credential-stuffing guard (stops distributed subnet sprays)
+      if (ip !== '127.0.0.1' && ip !== '::1' && ip !== 'unknown') {
+        const subnet = getIpv4Subnet24(ip);
+        const subnetLimit = Math.max(50, limit * 4);
+        const subnetKey = this.generateKey(context, `subnet-spray:${subnet}`, throttler.name);
+        const subnetRecord = await this.storageService.increment(
+          subnetKey,
+          15 * 60 * 1000,
+          subnetLimit,
+          15 * 60 * 1000,
+          throttler.name
+        );
+        if (subnetRecord.isBlocked || subnetRecord.totalHits > subnetLimit) {
+          this.setRateHeaders(
+            res,
+            subnetLimit,
+            subnetRecord.totalHits,
+            subnetRecord.timeToExpire,
+            subnetRecord.timeToBlockExpire
+          );
+          await this.throwThrottlingException(context, {
+            limit: subnetLimit,
+            ttl: 15 * 60 * 1000,
+            key: subnetKey,
+            tracker: subnet,
+            totalHits: subnetRecord.totalHits,
+            timeToExpire: subnetRecord.timeToExpire,
+            isBlocked: subnetRecord.isBlocked,
+            timeToBlockExpire: subnetRecord.timeToBlockExpire
+          });
+        }
+      }
     }
 
-    return super.handleRequest(requestProps);
+    const tracker = await this.getTracker(req);
+    const key = this.generateKey(context, tracker, throttler.name);
+    const { totalHits, timeToExpire, isBlocked, timeToBlockExpire } =
+      await this.storageService.increment(key, ttl, limit, blockDuration, throttler.name);
+
+    this.setRateHeaders(res, limit, totalHits, timeToExpire, timeToBlockExpire);
+
+    if (isBlocked || totalHits > limit) {
+      await this.throwThrottlingException(context, {
+        limit,
+        ttl,
+        key,
+        tracker,
+        totalHits,
+        timeToExpire,
+        isBlocked,
+        timeToBlockExpire
+      });
+    }
+
+    return true;
   }
 
   protected async getTracker(req: Record<string, any>): Promise<string> {

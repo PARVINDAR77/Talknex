@@ -92,6 +92,15 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.voice-engine
     container_name: talknex-voice-engine
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
     depends_on:
       postgres:
         condition: service_healthy
@@ -123,6 +132,15 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.api
     container_name: talknex-api
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
     depends_on:
       postgres:
         condition: service_healthy
@@ -160,8 +178,18 @@ services:
       dockerfile: infrastructure/docker/Dockerfile.web
     container_name: talknex-web
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
     depends_on:
       - api
+      - redis
     env_file:
       - path: .env
         required: false
@@ -171,6 +199,8 @@ services:
       NODE_ENV: production
       PORT: 3000
       INTERNAL_API_URL: http://api:4000
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
       NEXT_PUBLIC_API_URL: ""
       NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-https://talknex.com}
     ports:

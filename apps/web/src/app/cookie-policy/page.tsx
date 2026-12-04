@@ -48,7 +48,7 @@ export default function CookiePolicyPage() {
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">2. Performance & Analytics Cookies</h2>
             <p>
-              We collect anonymous aggregated telemetry to measure page response times, geographic latencies, and conversion funnel bottlenecks to maintain our sub-500ms platform SLA.
+              With your consent, we collect aggregated performance diagnostics to monitor page load speed, voice call quality, and usability improvements.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">3. Managing Your Preferences</h2>

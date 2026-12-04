@@ -443,23 +443,10 @@ export const adminApi = {
     limit?: number;
   }): Promise<AdminPaginatedResponse<AdminOrganizationItem>> {
     const raw = await apiFetch<any>(`/admin/organizations${buildQuery(params || {})}`);
-    const norm = normalizePaginated<any>(raw);
-    return {
-      ...norm,
-      data: norm.data.map((o: any) => ({
-        ...o,
-        membersCount: o.membersCount ?? o.usersCount ?? 0,
-        callsCount: o.callsCount ?? o.calls30d ?? 0
-      }))
-    };
+    return normalizePaginated<AdminOrganizationItem>(raw);
   },
-  async getOrganization(id: string): Promise<AdminOrganizationDetail> {
-    const raw = await apiFetch<any>(`/admin/organizations/${encodeURIComponent(id)}`);
-    return {
-      ...raw,
-      membersCount: raw?.membersCount ?? raw?.usersCount ?? raw?.members?.length ?? 0,
-      callsCount: raw?.callsCount ?? raw?.calls30d ?? 0
-    };
+  getOrganization(id: string): Promise<AdminOrganizationDetail> {
+    return apiFetch(`/admin/organizations/${encodeURIComponent(id)}`);
   },
   createOrganization(dto: {
     name: string;
@@ -840,6 +827,133 @@ export const adminApi = {
   listCmsPages() {
     return apiFetch<any[]>('/admin/cms/pages');
   },
+  createCmsPage(dto: {
+    slug: string;
+    title: string;
+    description?: string;
+    metaTitle?: string;
+    metaDescription?: string;
+  }) {
+    return apiFetch('/admin/cms/pages', { method: 'POST', body: JSON.stringify(dto) });
+  },
+  updateCmsPage(
+    id: string,
+    dto: Partial<{
+      title: string;
+      description: string;
+      metaTitle: string;
+      metaDescription: string;
+      status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED';
+    }>
+  ) {
+    return apiFetch(`/admin/cms/pages/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(dto)
+    });
+  },
+  createCmsPageSection(
+    pageId: string,
+    dto: {
+      sectionKey: string;
+      heading: string;
+      subheading?: string;
+      content: Record<string, unknown>;
+      orderIndex?: number;
+      isActive?: boolean;
+    }
+  ) {
+    return apiFetch(`/admin/cms/pages/${encodeURIComponent(pageId)}/sections`, {
+      method: 'POST',
+      body: JSON.stringify(dto)
+    });
+  },
+  updateCmsPageSection(
+    pageId: string,
+    sectionId: string,
+    dto: Partial<{
+      heading: string;
+      subheading: string;
+      content: Record<string, unknown>;
+      orderIndex: number;
+      isActive: boolean;
+    }>
+  ) {
+    return apiFetch(
+      `/admin/cms/pages/${encodeURIComponent(pageId)}/sections/${encodeURIComponent(sectionId)}`,
+      { method: 'PATCH', body: JSON.stringify(dto) }
+    );
+  },
+  deleteCmsPageSection(pageId: string, sectionId: string) {
+    return apiFetch(
+      `/admin/cms/pages/${encodeURIComponent(pageId)}/sections/${encodeURIComponent(sectionId)}`,
+      { method: 'DELETE' }
+    );
+  },
+  listCmsNavigation() {
+    return apiFetch<any[]>('/admin/cms/navigation');
+  },
+  createCmsNavigation(dto: {
+    label: string;
+    href: string;
+    menuLocation: string;
+    orderIndex?: number;
+    isActive?: boolean;
+  }) {
+    return apiFetch('/admin/cms/navigation', { method: 'POST', body: JSON.stringify(dto) });
+  },
+  updateCmsNavigation(
+    id: string,
+    dto: Partial<{
+      label: string;
+      href: string;
+      menuLocation: string;
+      orderIndex: number;
+      isActive: boolean;
+    }>
+  ) {
+    return apiFetch(`/admin/cms/navigation/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(dto)
+    });
+  },
+  deleteCmsNavigation(id: string) {
+    return apiFetch(`/admin/cms/navigation/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  listCmsIntegrations() {
+    return apiFetch<any[]>('/admin/cms/integrations');
+  },
+  createCmsIntegration(dto: {
+    slug: string;
+    name: string;
+    category: string;
+    description: string;
+    status?: string;
+    capabilities?: string[];
+    connectionGuide: string;
+    orderIndex?: number;
+  }) {
+    return apiFetch('/admin/cms/integrations', { method: 'POST', body: JSON.stringify(dto) });
+  },
+  updateCmsIntegration(
+    id: string,
+    dto: Partial<{
+      name: string;
+      category: string;
+      description: string;
+      status: string;
+      capabilities: string[];
+      connectionGuide: string;
+      orderIndex: number;
+    }>
+  ) {
+    return apiFetch(`/admin/cms/integrations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(dto)
+    });
+  },
+  deleteCmsIntegration(id: string) {
+    return apiFetch(`/admin/cms/integrations/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
   listCmsBlog() {
     return apiFetch<any[]>('/admin/cms/blog');
   },
@@ -899,7 +1013,18 @@ export const adminApi = {
   listCmsUseCases() {
     return apiFetch<any[]>('/admin/cms/use-cases');
   },
-  updateUseCase(id: string, dto: { title?: string; summary?: string; isActive?: boolean }) {
+  updateUseCase(
+    id: string,
+    dto: Partial<{
+      title: string;
+      industry: string;
+      summary: string;
+      problemStatement: string;
+      solutionOverview: string;
+      benefits: string[];
+      isActive: boolean;
+    }>
+  ) {
     return apiFetch(`/admin/cms/use-cases/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(dto)
@@ -959,7 +1084,7 @@ export const adminApi = {
         demoUsers: demoOrgs > 0 ? 5 : 0,
         hasDemoData: Boolean(raw?.demoDataLoaded ?? demoOrgs > 0)
       },
-      purgeCommand: 'docker compose exec -T -e CONFIRM_PURGE_DEMO=YES api npm run db:purge-demo',
+      purgeCommand: 'docker compose exec -T api npm run db:purge-demo -- --confirm',
       seedDemoCommand: 'docker compose exec -T api npm run db:seed:demo'
     };
   }

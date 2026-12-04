@@ -8,42 +8,12 @@ interface FaqSectionProps {
   initialFaqs?: FaqModel[];
 }
 
-const DEFAULT_FAQS = [
-  {
-    id: '1',
-    question: 'Which Indian languages does TalkNex speak naturally?',
-    answer:
-      'TalkNex handles Hindi, Gujarati, Indian English, Hinglish, Marathi, Tamil, Telugu, Kannada, and Bengali — switching smoothly mid-sentence when callers mix languages.'
-  },
-  {
-    id: '2',
-    question: 'How do we train the voice agent on our business details?',
-    answer:
-      'Inside your TalkNex workspace, upload your brochures, pricing PDFs, FAQs, or paste your website URL. Your agent learns your exact offerings and answers customer questions accurately in minutes.'
-  },
-  {
-    id: '3',
-    question: 'Can TalkNex handle both normal phone calls and WhatsApp voice calls?',
-    answer:
-      'Yes. You can dial customers on regular Indian mobile numbers and also connect your official WhatsApp Business number so customers can call you directly on WhatsApp and receive brochures in the same chat.'
-  },
-  {
-    id: '4',
-    question: 'What happens when a customer asks to speak with a human?',
-    answer:
-      'You define the handover triggers — such as high-budget buyers or complex support requests. TalkNex transfers phone calls live to your sales rep or rings your team inside the TalkNex Live Inbox with the full conversation summary.'
-  },
-  {
-    id: '5',
-    question: 'Is TalkNex compliant with Indian calling rules and DND registries?',
-    answer:
-      'Yes. Outbound campaigns respect Indian commercial calling hours (9 AM to 9 PM IST), DND opt-out scrubbing, and official business caller IDs automatically.'
-  }
-];
+export function FaqSection({ initialFaqs = [] }: FaqSectionProps = {}) {
+  const [openId, setOpenId] = useState<string | null>(initialFaqs[0]?.id || null);
 
-export function FaqSection({ initialFaqs }: FaqSectionProps = {}) {
-  const items = initialFaqs && initialFaqs.length > 0 ? initialFaqs : DEFAULT_FAQS;
-  const [openId, setOpenId] = useState<string | null>(items[0]?.id || null);
+  if (initialFaqs.length === 0) {
+    return null;
+  }
 
   return (
     <section id="faq" className="scroll-mt-24 py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
@@ -59,7 +29,7 @@ export function FaqSection({ initialFaqs }: FaqSectionProps = {}) {
         </div>
 
         <div className="divide-y divide-[#E6E0D6] border-y border-[#E6E0D6]">
-          {items.map((item) => {
+          {initialFaqs.map((item) => {
             const isOpen = openId === item.id;
             const panelId = `faq-panel-${item.id}`;
             return (

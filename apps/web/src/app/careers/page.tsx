@@ -1,128 +1,73 @@
 import React from 'react';
 import Link from 'next/link';
-import { Briefcase, ArrowRight, Sparkles, MapPin, Users, Heart, Zap } from 'lucide-react';
-import { CtaBanner } from '../../components/home/CtaBanner';
-import { ScrollReveal } from '../../components/shared/ScrollReveal';
+import { ArrowRight } from 'lucide-react';
+import { api, findSection } from '../../services/api';
 
-export const metadata = {
-  title: 'Careers at Emperor Smart Solutions — TalkNex Team',
-  description: 'Join the team building the future of conversational AI voice platforms in India.'
-};
+export const dynamic = 'force-dynamic';
 
-export default function CareersPage() {
-  const openings = [
-    {
-      title: 'Senior Voice AI Research Engineer',
-      location: 'Bengaluru / Hybrid',
-      team: 'Speech Science',
-      description: 'Optimize low-latency ASR, regional language acoustic models, and neural TTS streaming pipelines for Hindi, Gujarati, and Indian English.',
-      tags: ['PyTorch', 'C++', 'Streaming TTS', 'WebRTC']
-    },
-    {
-      title: 'Senior Full Stack Engineer',
-      location: 'Ahmedabad / Hybrid',
-      team: 'Platform Engineering',
-      description: 'Scale our multi-tenant cloud architecture, background job queues, and real-time CRM webhook pipelines.',
-      tags: ['TypeScript', 'Next.js 15', 'Node.js', 'Cloud']
-    },
-    {
-      title: 'Principal Telephony Architect',
-      location: 'Ahmedabad / Bengaluru',
-      team: 'Infrastructure',
-      description: 'Architect carrier SIP trunking, Asterisk / FreeSWITCH clusters, TRAI 140 compliance headers, and high-concurrency telephony infrastructure.',
-      tags: ['SIP / RTP', 'Kamailio', 'FreeSWITCH', 'TRAI 140']
-    },
-    {
-      title: 'Enterprise Customer Success Director',
-      location: 'Mumbai / Bengaluru',
-      team: 'Commercial Operations',
-      description: 'Lead enterprise speech automation onboarding for real estate conglomerates, hospital networks, and financial institutions.',
-      tags: ['Enterprise SaaS', 'B2B', 'Telephony', 'Client Success']
-    }
-  ];
+export default async function CareersPage() {
+  const page = await api.getPageBySlug('careers');
+  const section = findSection(page, 'openings');
+  const items: Array<{
+    title: string;
+    department: string;
+    location: string;
+    type: string;
+    summary: string;
+  }> = Array.isArray(section?.content?.items) ? section!.content.items : [];
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
-            <Briefcase className="w-3.5 h-3.5" />
-            <span>Join Emperor Smart Solutions</span>
-          </div>
-
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
-            Build the Future of{' '}
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <div className="max-w-3xl space-y-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            {section?.content?.eyebrow || 'Careers'}
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
+            {section?.heading || 'Build the future of Indian'}{' '}
             <span className="italic text-[#D94E28]">
-              Conversational Voice AI
+              {section?.subheading || 'conversational voice.'}
             </span>
           </h1>
-
-          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
-            Join our mission to revolutionize business speech across India. Work on cutting-edge neural models, low-latency audio pipelines, and high-impact enterprise SaaS.
+          <p className="text-base text-[#57534E] leading-relaxed">
+            {section?.content?.description || page?.description || ''}
           </p>
-
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#57534E]">
-            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span className="text-[#D94E28] font-bold">Fast-Growing</span> AI Team
-            </div>
-            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span>Competitive ESOPs & Perks</span>
-            </div>
-            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
-              <span className="text-[#D94E28] font-bold">Hybrid</span> Work Flexibility
-            </div>
-          </div>
         </div>
-      </section>
 
-      {/* Openings Grid */}
-      <section className="py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="space-y-6 mb-20">
-          {openings.map((job, i) => (
-            <ScrollReveal key={i} delay={i * 80} direction="up">
+        {items.length === 0 ? (
+          <div className="p-10 rounded-2xl bg-white border border-[#E6E0D6] text-center text-sm text-[#57534E]">
+            No open roles listed right now. Reach out via our Contact page to share your profile.
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {items.map((role, idx) => (
               <div
-                className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6 group"
+                key={idx}
+                className="p-7 rounded-2xl bg-white border border-[#E6E0D6] flex flex-col md:flex-row md:items-center justify-between gap-5"
               >
-                <div>
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D94E28] mb-2">
-                    <span>{job.team}</span>
-                    <span>•</span>
-                    <span className="text-slate-400">{job.location}</span>
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[#78716C]">
+                    <span className="text-[#D94E28]">{role.department}</span>
+                    <span>·</span>
+                    <span>{role.location}</span>
+                    <span>·</span>
+                    <span>{role.type}</span>
                   </div>
-                  <h2 className="text-xl sm:text-2xl font-bold text-[#141311] mb-2 group-hover:text-[#D94E28] transition-colors">
-                    {job.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#57534E] max-w-2xl leading-relaxed mb-4 font-normal">
-                    {job.description}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {job.tags.map((tag, ti) => (
-                      <span
-                        key={ti}
-                        className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-mono font-medium border border-[#E6E0D6]"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
+                  <h2 className="text-xl font-bold text-[#141311]">{role.title}</h2>
+                  <p className="text-sm text-[#57534E] max-w-2xl">{role.summary}</p>
                 </div>
-
                 <Link
-                  href={`/contact?subject=Application+for+${encodeURIComponent(job.title)}`}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 hover:bg-[#D94E28] text-white text-xs font-bold shrink-0 transition-colors"
+                  href={`/contact?subject=${encodeURIComponent(`Application: ${role.title}`)}`}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#141311] text-[#FAF8F5] text-xs font-semibold shrink-0 w-fit"
                 >
-                  <span>Apply for Role</span>
+                  <span>Apply now</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
-            </ScrollReveal>
-          ))}
-        </div>
-
-        <CtaBanner />
-      </section>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

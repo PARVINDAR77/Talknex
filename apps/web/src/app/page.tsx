@@ -1,4 +1,5 @@
 import React from 'react';
+import { api, findSection } from '../services/api';
 import { Hero } from '../components/home/Hero';
 import { TrustedCompanies } from '../components/home/TrustedCompanies';
 import { DualChannelShowcase } from '../components/home/DualChannelShowcase';
@@ -10,46 +11,62 @@ import { FaqSection } from '../components/home/FaqSection';
 import { CtaBanner } from '../components/home/CtaBanner';
 import { ScrollReveal } from '../components/shared/ScrollReveal';
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const [homePage, platformStats, useCases, plans, faqs] = await Promise.all([
+    api.getPageBySlug('home'),
+    api.getPlatformStats(),
+    api.getUseCases(),
+    api.getPricingPlans(),
+    api.getFaqs()
+  ]);
+
+  const heroSection = findSection(homePage, 'hero');
+  const dualChannelSection = findSection(homePage, 'dual-channel');
+  const howItWorksSection = findSection(homePage, 'how-it-works');
+  const testimonialsSection = findSection(homePage, 'testimonials');
+  const ctaSection = findSection(homePage, 'cta');
+
   return (
     <div className="flex flex-col bg-[#FAF8F5] text-[#141311]">
-      {/* 1. Editorial Hero + Interactive Dual-Channel Live Voice Console (Immediate LCP) */}
-      <Hero />
+      {/* 1. Editorial Hero + Interactive Dual-Channel Live Voice Console (100% API-Driven) */}
+      <Hero section={heroSection} stats={platformStats} useCases={useCases} />
 
-      {/* 2. Quiet Editorial Capability & Compliance Strip */}
-      <TrustedCompanies />
+      {/* 2. Live Database Capability & Telemetry Strip */}
+      <TrustedCompanies stats={platformStats} />
 
-      {/* 3. Unified Phone + WhatsApp Dual-Channel Story */}
+      {/* 3. Unified Phone + WhatsApp Dual-Channel Story (CMS Driven) */}
       <ScrollReveal>
-        <DualChannelShowcase />
+        <DualChannelShowcase section={dualChannelSection} />
       </ScrollReveal>
 
-      {/* 4. Interactive Industry Playbooks */}
+      {/* 4. Interactive Industry Playbooks (Live UseCase Table) */}
       <ScrollReveal>
-        <CapabilitiesAndUseCases />
+        <CapabilitiesAndUseCases useCases={useCases} />
       </ScrollReveal>
 
-      {/* 5. 3-Step Self-Serve Launch Timeline */}
+      {/* 5. 3-Step Self-Serve Launch Timeline (CMS Driven) */}
       <ScrollReveal>
-        <HowItWorksSection />
+        <HowItWorksSection section={howItWorksSection} />
       </ScrollReveal>
 
-      {/* 6. Full-Width Transparent Pricing */}
+      {/* 6. Full-Width Transparent Pricing (Live PricingPlan Table) */}
       <ScrollReveal>
-        <PricingSection />
+        <PricingSection initialPlans={plans} />
       </ScrollReveal>
 
-      {/* 7. Customer Proof & Calm Editorial FAQ */}
+      {/* 7. Verified Customer Outcomes (Shown only when published in CMS) & Live FAQ */}
       <ScrollReveal>
-        <TestimonialsSection />
+        <TestimonialsSection section={testimonialsSection} />
       </ScrollReveal>
       <ScrollReveal>
-        <FaqSection />
+        <FaqSection initialFaqs={faqs} />
       </ScrollReveal>
 
-      {/* 8. Deep Charcoal Editorial Closing CTA */}
+      {/* 8. Deep Charcoal Editorial Closing CTA (CMS Driven) */}
       <ScrollReveal>
-        <CtaBanner />
+        <CtaBanner section={ctaSection} />
       </ScrollReveal>
     </div>
   );

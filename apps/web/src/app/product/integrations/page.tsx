@@ -1,295 +1,90 @@
-'use client';
-
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import {
-  LayoutGrid,
-  CheckCircle2,
-  Sparkles,
-  ArrowRight,
-  Code2,
-  Database,
-  PhoneCall,
-  MessageSquare,
-  Zap,
-  Globe,
-  Check,
-  ShieldCheck,
-  Activity
-} from 'lucide-react';
-import { CtaBanner } from '../../../components/home/CtaBanner';
+import { ArrowRight, Check } from 'lucide-react';
+import { api, findSection } from '../../../services/api';
 
-export default function ProductIntegrationsPage() {
-  const sectionRef = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
+export const dynamic = 'force-dynamic';
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
-      setIsVisible(true);
-      return;
-    }
+export default async function ProductIntegrationsPage() {
+  const [page, integrations] = await Promise.all([
+    api.getPageBySlug('product-integrations'),
+    api.getIntegrations()
+  ]);
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  const categories = [
-    {
-      name: 'CRM & Lead Management',
-      description: 'Stream structured BANT lead parameters, call audio recordings, and bilingual transcripts directly into customer contact records.',
-      tools: ['Salesforce', 'HubSpot', 'Zoho CRM', 'LeadSquared', 'Pipedrive'],
-      icon: Database,
-      color: 'bg-emerald-50 text-[#D94E28] border-emerald-200/80',
-      badge: 'Two-Way Sync'
-    },
-    {
-      name: 'Telephony & Carrier SIP Trunks',
-      description: 'Bring your existing business landlines or mobile numbers via carrier-grade SIP trunking with official commercial 140 CLI support.',
-      tools: ['Tata Tele Business', 'Airtel IQ', 'Exotel', 'Twilio', 'Asterisk / FreePBX'],
-      icon: PhoneCall,
-      color: 'bg-[#ECFDF3] text-[#166534] border-[#D1FAE5]',
-      badge: 'BYOC Telephony'
-    },
-    {
-      name: 'Messaging & Omnichannel Alerts',
-      description: 'Trigger automated WhatsApp product brochures, SMS confirmation cards, and email calendar invites immediately post-call.',
-      tools: ['WhatsApp Business API', 'Gupshup', 'Karix', 'Interakt', 'SendGrid'],
-      icon: MessageSquare,
-      color: 'bg-[#FDF0EC] text-[#D94E28] border-[#F5D2C5]',
-      badge: 'Instant Dispatch'
-    },
-    {
-      name: 'Webhooks & Custom APIs',
-      description: 'Real-time event notifications on call initiated, answered, completed, and qualified with signed delivery security.',
-      tools: ['Custom HTTPS Endpoints', 'Zapier', 'Make / Integromat', 'AWS Lambda', 'Google Cloud Functions'],
-      icon: Code2,
-      color: 'bg-[#F3EFE8] text-[#141311] border-[#E6E0D6]',
-      badge: '<100ms Dispatch'
-    }
-  ];
+  const overview = findSection(page, 'overview');
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-32 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Column: Pitch & CTAs */}
-            <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
-                <LayoutGrid className="w-3.5 h-3.5 text-[#D94E28]" />
-                <span>Unified Telephony &amp; SaaS Connectivity</span>
-              </div>
-
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.12]">
-                Native Integrations with Your{' '}
-                <span className="italic text-[#D94E28]">
-                  Entire Tech Stack
-                </span>
-              </h1>
-
-              <p className="text-base sm:text-lg text-[#57534E] leading-relaxed mb-8 max-w-2xl">
-                Connect TalkNex with your CRM, cloud telephony carrier, WhatsApp Business API, and internal data lakes. Zero complex custom telephony code required.
-              </p>
-
-              {/* Verified Metrics Badges */}
-              <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
-                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#D94E28]">50+</div>
-                  <div className="text-[11px] text-[#78716C] font-medium">Pre-Built Connectors</div>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#141311]">&lt;100ms</div>
-                  <div className="text-[11px] text-[#78716C] font-medium">Webhook Latency</div>
-                </div>
-                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-[#D94E28]">BYOC</div>
-                  <div className="text-[11px] text-[#78716C] font-medium">Carrier Support</div>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-4">
-                <Link
-                  href="/integrations"
-                  className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
-                >
-                  <span>Explore Integrations Directory</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  href="/book-demo"
-                  className="px-7 py-3.5 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-sm font-semibold transition-colors"
-                >
-                  Request Custom Connector
-                </Link>
-              </div>
-            </div>
-
-            {/* Right Column: Live Integration Terminal Mockup */}
-            <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-[#141311] border border-[#262420] text-[#FAF8F5] p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
-                {/* Console Top Bar */}
-                <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#166534] animate-ping" />
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">Connected Telemetry Mesh</span>
-                  </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-mono font-bold border border-[#D94E28]/30">
-                    All Systems Operational
-                  </span>
-                </div>
-
-                {/* Live Integrations Feed */}
-                <div className="space-y-2.5 text-xs">
-                  <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-[#166534]" />
-                      <div>
-                        <div className="font-bold text-white">HubSpot CRM Connector</div>
-                        <div className="text-[10px] text-slate-400">Bidirectional contact &amp; call transcript sync</div>
-                      </div>
-                    </div>
-                    <span className="text-[#F07A57] font-mono font-bold text-[10px]">Connected (0.12s)</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-[#D94E28]" />
-                      <div>
-                        <div className="font-bold text-white">Tata Tele SIP Carrier Trunk</div>
-                        <div className="text-[10px] text-slate-400">140 commercial CLI registration active</div>
-                      </div>
-                    </div>
-                    <span className="text-[#F07A57] font-mono font-bold text-[10px]">Carrier Active</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-[#D94E28]" />
-                      <div>
-                        <div className="font-bold text-white">WhatsApp Business API</div>
-                        <div className="text-[10px] text-slate-400">Automatic brochure &amp; calendar card dispatch</div>
-                      </div>
-                    </div>
-                    <span className="text-[#D94E28] font-mono font-bold text-[10px]">100% Delivery</span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-[#141311]" />
-                      <div>
-                        <div className="font-bold text-white">Custom Webhook Dispatcher</div>
-                        <div className="text-[10px] text-slate-400">JSON payload on call completed &amp; scored</div>
-                      </div>
-                    </div>
-                    <span className="text-[#141311] font-mono font-bold text-[10px]">200 OK</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-                  <span className="text-[#F07A57] font-bold">Signed &amp; Verified Delivery</span>
-                  <span className="font-mono">Security: Enterprise</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ================= 2. INTEGRATION CATEGORIES GRID WITH SCROLL POPUP ================= */}
-      <section ref={sectionRef} className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div
-          className={`text-center max-w-2xl mx-auto mb-16 transition-all duration-700 ${
-            isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'
-          }`}
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#D94E28]/10 text-emerald-800 text-[11px] font-bold uppercase tracking-wider mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
-            <span>Plug-and-Play Ecosystem</span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-[#141311] tracking-tight leading-tight mb-3">
-            Zero-Code Integration with Your Critical Tools
-          </h2>
-          <p className="text-sm text-[#57534E]">
-            Deploy in minutes with pre-built connectors or use our developer-friendly webhooks and REST APIs.
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <div className="max-w-3xl space-y-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            {overview?.content?.eyebrow || 'Connected Stack'}
           </p>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
+            {overview?.heading || 'Plug voice calling directly into'}{' '}
+            <span className="italic text-[#D94E28]">
+              {overview?.subheading || 'the tools your team already uses.'}
+            </span>
+          </h1>
+          <p className="text-base text-[#57534E] leading-relaxed">
+            {overview?.content?.description ||
+              'Connect your CRM, calendar, store, and custom webhooks directly inside your TalkNex workspace.'}
+          </p>
+          <div className="inline-flex items-center gap-3 pt-2 text-xs font-mono text-[#57534E]">
+            <span className="px-3 py-1.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] font-semibold">
+              {integrations.length} active integrations in catalog
+            </span>
+          </div>
         </div>
 
-        {/* 4 Category Cards with Staggered Scroll Animation */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-          {categories.map((c, i) => {
-            const Icon = c.icon;
-            const delayMs = 100 + i * 100;
-
-            return (
-              <div
-                key={i}
-                style={{
-                  transitionDelay: isVisible ? `${delayMs}ms` : '0ms',
-                  transitionDuration: '500ms',
-                  transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
-                }}
-                className={`group p-8 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
-                  isVisible
-                    ? 'opacity-100 translate-y-0 scale-100'
-                    : 'opacity-0 translate-y-8 scale-95 pointer-events-none'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-5">
-                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-sm ${c.color}`}>
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-mono text-[10px] font-extrabold border border-[#E6E0D6]">
-                      {c.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="text-lg font-extrabold text-[#141311] group-hover:text-emerald-700 transition-colors mb-2">
-                    {c.name}
-                  </h3>
-                  <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed mb-6 font-normal">
-                    {c.description}
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 mb-6">
-                    {c.tools.map((t, ti) => (
-                      <span
-                        key={ti}
-                        className="px-3 py-1 rounded-full bg-slate-100 border border-[#E6E0D6] text-slate-700 text-xs font-semibold"
-                      >
-                        {t}
+        {integrations.length === 0 ? (
+          <div className="p-10 rounded-2xl bg-white border border-[#E6E0D6] text-center text-sm text-[#57534E]">
+            No integrations published yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {integrations.map((item) => {
+              const caps = Array.isArray(item.capabilities) ? item.capabilities : [];
+              return (
+                <Link
+                  key={item.id || item.slug}
+                  href={`/integrations/${item.slug}`}
+                  className="bg-white border border-[#E6E0D6] hover:border-[#CFC7BA] rounded-2xl p-6 flex flex-col justify-between transition-all hover:shadow-paper group"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] text-[10px] font-bold uppercase tracking-wider text-[#57534E]">
+                        {item.category}
                       </span>
-                    ))}
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#166534]">
+                        {item.status}
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors">
+                      {item.name}
+                    </h2>
+                    <p className="text-sm text-[#57534E] leading-relaxed">{item.description}</p>
+                    {caps.length > 0 && (
+                      <ul className="space-y-1.5 pt-2">
+                        {caps.slice(0, 3).map((cap, idx) => (
+                          <li key={idx} className="flex items-center gap-2 text-xs text-[#3D3A35]">
+                            <Check className="w-3.5 h-3.5 text-[#166534] shrink-0" />
+                            <span>{String(cap)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </div>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-[#D94E28]">
-                  <span>Pre-Built &amp; Verified</span>
-                  <Check className="w-4 h-4 text-[#D94E28]" />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Global Bottom CTA */}
-      <CtaBanner />
+                  <div className="pt-5 mt-5 border-t border-[#E6E0D6] inline-flex items-center gap-1.5 text-xs font-bold text-[#141311] group-hover:text-[#D94E28]">
+                    <span>View setup guide</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -56,9 +56,14 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.verifyToken(token);
-      (request as any).user = this.mapPayload(payload, cookieToken ? 'cookie' : 'bearer');
+      const mapped = this.mapPayload(payload, cookieToken ? 'cookie' : 'bearer');
+      await this.authService.assertLiveSessionActive(mapped);
+      (request as any).user = mapped;
       return true;
-    } catch {
+    } catch (err: any) {
+      if (err?.status === 403) {
+        throw err;
+      }
       throw new UnauthorizedException('Invalid or expired authentication token');
     }
   }

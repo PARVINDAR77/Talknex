@@ -1,73 +1,76 @@
 import React from 'react';
 import Link from 'next/link';
-import { Shield, CheckCircle2, Clock, Phone, Sparkles } from 'lucide-react';
-import { CtaBanner } from '../../components/home/CtaBanner';
-import { ScrollReveal } from '../../components/shared/ScrollReveal';
+import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { api, findSection } from '../../services/api';
 
-export const metadata = {
-  title: 'Regulatory Adherence & Telephony Standards — TalkNex',
-  description: 'How TalkNex supports enterprise adherence to TRAI guidelines, DND registry scrubbing, and TCCCPR regulations in India.'
-};
+export const dynamic = 'force-dynamic';
 
-export default function CompliancePage() {
+export default async function CompliancePage() {
+  const page = await api.getPageBySlug('compliance');
+  const section = findSection(page, 'pillars');
+  const items: Array<{ title: string; description: string }> = Array.isArray(
+    section?.content?.items
+  )
+    ? section!.content.items
+    : [];
+
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-4 backdrop-blur-md">
-            <Shield className="w-3.5 h-3.5" />
-            <span>TRAI & TCCCPR Regulatory Framework</span>
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] mb-4">
-            Telephony Standards & Regulatory Adherence
+    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] pt-28 pb-24">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+        <div className="max-w-3xl space-y-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
+            {section?.content?.eyebrow || 'Trust & Compliance'}
+          </p>
+          <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
+            {section?.heading || 'Engineered for Indian telecom'}{' '}
+            <span className="italic text-[#D94E28]">
+              {section?.subheading || 'and privacy compliance.'}
+            </span>
           </h1>
-          <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
-            Operational guidelines and technical guardrails for compliant voice automation across India.
+          <p className="text-base text-[#57534E] leading-relaxed">
+            {section?.content?.description || page?.description || ''}
           </p>
         </div>
-      </section>
 
-      {/* Main Content Card */}
-      <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <ScrollReveal direction="up" delay={100}>
-        <div className="p-8 sm:p-14 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-16">
-          <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100 text-xs text-slate-500">
-            <span>Jurisdiction: Republic of India</span>
-            <span>Last Updated: November 2026</span>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {items.map((item, idx) => (
+            <div
+              key={idx}
+              className="p-7 rounded-2xl bg-white border border-[#E6E0D6] space-y-3"
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#ECFDF3] text-[#166534] flex items-center justify-center">
+                <ShieldCheck className="w-4 h-4" />
+              </div>
+              <h2 className="text-lg font-bold text-[#141311]">{item.title}</h2>
+              <p className="text-sm text-[#57534E] leading-relaxed">{item.description}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="p-7 rounded-2xl bg-white border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-base font-bold text-[#141311]">Need compliance documentation?</h2>
+            <p className="text-sm text-[#57534E] mt-0.5">
+              Review our Privacy Policy and Data Protection disclosures or contact our team.
+            </p>
           </div>
-
-          <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-6">
-            <p>
-              TalkNex provides the technical tooling and automated policy guardrails necessary for Indian enterprises to execute commercial and transactional voice communications in strict adherence to the Telecom Commercial Communications Customer Preference Regulations (TCCCPR) set forth by the Telecom Regulatory Authority of India (TRAI).
-            </p>
-
-            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. 140-Series Commercial Calling Headers</h2>
-            <p>
-              Under Indian telecommunications mandates, all automated promotional and sales calls must originate from registered 140-series prefixes. TalkNex integrates with licensed telecom providers to route campaigns through verified commercial headers.
-            </p>
-
-            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">2. Real-Time DND (Do-Not-Disturb) Scrubbing</h2>
-            <p>
-              Our campaign engine integrates real-time verification against the National Customer Preference Register (NCPR). Contact numbers registered on the DND registry are automatically excluded from promotional calling campaigns.
-            </p>
-
-            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">3. Time Window Hard Controls</h2>
-            <p>
-              TalkNex includes strict system-level time controls that prevent automated commercial outreach from initiating outside the statutory 9:00 AM to 9:00 PM IST calling window.
-            </p>
-
-            <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">4. Explicit Opt-in & DPDP Governance</h2>
-            <p>
-              In conformity with India&apos;s Digital Personal Data Protection (DPDP) Act, enterprises utilizing TalkNex are required to maintain demonstrable records of consumer consent for promotional outreach.
-            </p>
+          <div className="flex gap-3">
+            <Link
+              href="/data-protection"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] text-xs font-semibold text-[#141311]"
+            >
+              <span>Data Protection</span>
+            </Link>
+            <Link
+              href="/contact"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#141311] text-[#FAF8F5] text-xs font-semibold"
+            >
+              <span>Contact Team</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
         </div>
-        </ScrollReveal>
-
-        <CtaBanner />
-      </section>
+      </div>
     </div>
   );
 }

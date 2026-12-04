@@ -322,7 +322,7 @@ export default function BookDemoPage() {
                   What Happens in Your Live Demo?
                 </h2>
                 <p className="text-xs text-[#CFC7BA] leading-relaxed mb-6">
-                  Instead of slide decks, we spend 80% of the session placing real phone and WhatsApp calls tailored to your business.
+                  Instead of slide decks, we spend most of the session placing real phone and WhatsApp calls tailored to your business workflow.
                 </p>
 
                 <div className="space-y-5 text-xs">
@@ -407,7 +407,7 @@ export default function BookDemoPage() {
                     </span>
                   </div>
                   <span className="text-[10px] font-mono text-[#166534] bg-[#ECFDF3] border border-[#D1FAE5] px-2 py-0.5 rounded-full font-bold">
-                    420ms
+                    Live Audio
                   </span>
                 </div>
 

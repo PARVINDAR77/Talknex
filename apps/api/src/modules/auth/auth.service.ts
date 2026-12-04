@@ -3,6 +3,8 @@ import {
   UnauthorizedException,
   ForbiddenException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Logger
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
+import { CacheService } from '../../infrastructure/cache/cache.service';
 import {
   AuthProvider,
   OrgMemberRole,
@@ -31,11 +34,13 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly accessSecret: string;
   private dummyHashPromise: Promise<string> | null = null;
+  private readonly localLockout = new Map<string, { fails: number; blockedUntil: number; expiresAt: number }>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    private readonly cache: CacheService
   ) {
     const envSecret = this.configService.get<string>('JWT_ACCESS_SECRET')?.trim();
     const nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
@@ -289,6 +294,9 @@ export class AuthService {
     refreshToken: string;
   }> {
     const email = dto.email.trim().toLowerCase();
+    const clientIp = (ipAddress || 'unknown').replace(/^::ffff:/, '');
+    await this.assertNotLockedOut(clientIp, email);
+
     const user = await this.prisma.user.findUnique({
       where: { email },
       include: {
@@ -308,8 +316,11 @@ export class AuthService {
     }
 
     if (!user || !passwordMatches) {
+      await this.recordLoginFailure(clientIp, email);
       throw new UnauthorizedException('Invalid email or password');
     }
+
+    await this.clearLoginFailures(clientIp, email);
 
     if (!user.isActive) {
       throw new UnauthorizedException('Account is inactive or suspended');
@@ -446,6 +457,14 @@ export class AuthService {
       const membership = existing.user.organizationMemberships?.[0] ?? null;
       const organization = membership?.organization ?? null;
 
+      if (
+        existing.user.role === UserRole.CUSTOMER &&
+        organization &&
+        organization.status === OrganizationStatus.SUSPENDED
+      ) {
+        return { status: 'ORG_SUSPENDED' as const };
+      }
+
       const nextRefreshToken = crypto.randomBytes(48).toString('base64url');
       const nextRefreshHash = this.sha256(nextRefreshToken);
       const nextExpiresAt = new Date(Date.now() + REFRESH_TTL_MS);
@@ -493,6 +512,11 @@ export class AuthService {
     }
     if (result.status === 'INACTIVE') {
       throw new UnauthorizedException('Account is inactive or suspended');
+    }
+    if (result.status === 'ORG_SUSPENDED') {
+      throw new ForbiddenException(
+        'Your organization workspace is currently suspended. Please contact TalkNex support.'
+      );
     }
     if (result.status !== 'OK') {
       throw new UnauthorizedException('Invalid refresh token');
@@ -561,11 +585,167 @@ export class AuthService {
       user.organizationMemberships?.[0] ??
       null;
 
+    if (
+      user.role === UserRole.CUSTOMER &&
+      membership?.organization &&
+      membership.organization.status === OrganizationStatus.SUSPENDED
+    ) {
+      throw new ForbiddenException(
+        'Your organization workspace is currently suspended. Please contact TalkNex support.'
+      );
+    }
+
     return {
       user: this.toSafeUser(user),
       organization: this.toSafeOrganization(membership?.organization ?? null),
       membershipRole: (membership?.role as OrgMemberRole) ?? null,
       csrfToken: existingCsrf || this.generateCsrfToken()
     };
+  }
+
+  async assertLiveSessionActive(authUser: AuthenticatedUser): Promise<void> {
+    const userCacheKey = `auth:user-state:${authUser.id}`;
+    let userState = await this.cache.get<{ isActive: boolean; tokenVersion: number }>(userCacheKey);
+    if (!userState) {
+      const dbUser = await this.prisma.user.findUnique({
+        where: { id: authUser.id },
+        select: { isActive: true, tokenVersion: true }
+      });
+      if (!dbUser) {
+        throw new UnauthorizedException('User session is no longer valid');
+      }
+      userState = { isActive: dbUser.isActive, tokenVersion: dbUser.tokenVersion };
+      await this.cache.set(userCacheKey, userState, 20);
+    }
+
+    if (!userState.isActive || userState.tokenVersion !== authUser.tokenVersion) {
+      throw new UnauthorizedException('Session has been revoked');
+    }
+
+    if (authUser.role === UserRole.CUSTOMER && authUser.organizationId) {
+      const orgCacheKey = `auth:org-status:${authUser.organizationId}`;
+      let orgState = await this.cache.get<{ status: string }>(orgCacheKey);
+      if (!orgState) {
+        const dbOrg = await this.prisma.organization.findUnique({
+          where: { id: authUser.organizationId },
+          select: { status: true }
+        });
+        orgState = { status: dbOrg?.status ?? 'ACTIVE' };
+        await this.cache.set(orgCacheKey, orgState, 20);
+      }
+      if (orgState.status === OrganizationStatus.SUSPENDED) {
+        throw new ForbiddenException(
+          'Your organization workspace is currently suspended. Please contact TalkNex support.'
+        );
+      }
+    }
+  }
+
+  private async assertNotLockedOut(ip: string, email: string): Promise<void> {
+    const keys = [
+      `auth:lock:ip_email:${ip}:${email}`,
+      `auth:lock:email:${email}`
+    ];
+    const redis = this.cache.getClient();
+    if (redis) {
+      for (const key of keys) {
+        try {
+          const ttl = await redis.ttl(key);
+          if (ttl > 0) {
+            throw new HttpException(
+              `Too many failed login attempts. Try again in ${Math.max(1, Math.ceil(ttl / 60))} minute(s).`,
+              HttpStatus.TOO_MANY_REQUESTS
+            );
+          }
+        } catch (err) {
+          if (err instanceof HttpException) throw err;
+        }
+      }
+      return;
+    }
+
+    const now = Date.now();
+    for (const key of keys) {
+      const entry = this.localLockout.get(key);
+      if (entry && entry.blockedUntil > now) {
+        const retryMins = Math.max(1, Math.ceil((entry.blockedUntil - now) / 60000));
+        throw new HttpException(
+          `Too many failed login attempts. Try again in ${retryMins} minute(s).`,
+          HttpStatus.TOO_MANY_REQUESTS
+        );
+      }
+    }
+  }
+
+  private async recordLoginFailure(ip: string, email: string): Promise<void> {
+    const ipEmailKey = `auth:fail:ip_email:${ip}:${email}`;
+    const ipEmailLock = `auth:lock:ip_email:${ip}:${email}`;
+    const emailGlobalKey = `auth:fail:email:${email}`;
+    const emailGlobalLock = `auth:lock:email:${email}`;
+    const redis = this.cache.getClient();
+
+    if (redis) {
+      try {
+        const ipFails = await redis.incr(ipEmailKey);
+        if (ipFails === 1) await redis.expire(ipEmailKey, 15 * 60);
+        if (ipFails >= 15) {
+          await redis.set(ipEmailLock, '1', 'EX', 24 * 60 * 60);
+        } else if (ipFails >= 10) {
+          await redis.set(ipEmailLock, '1', 'EX', 60 * 60);
+        } else if (ipFails >= 5) {
+          await redis.set(ipEmailLock, '1', 'EX', 15 * 60);
+        }
+
+        const globalFails = await redis.incr(emailGlobalKey);
+        if (globalFails === 1) await redis.expire(emailGlobalKey, 60 * 60);
+        if (globalFails >= 20) {
+          await redis.set(emailGlobalLock, '1', 'EX', 30 * 60);
+        }
+        return;
+      } catch {
+        // Fall through to fail-closed local insurance tracker
+      }
+    }
+
+    const now = Date.now();
+    const bumpLocal = (lockKey: string, windowMs: number, thresholds: Array<[number, number]>) => {
+      if (this.localLockout.size > 4000) {
+        const oldest = this.localLockout.keys().next().value;
+        if (oldest) this.localLockout.delete(oldest);
+      }
+      const existing = this.localLockout.get(lockKey);
+      const entry =
+        existing && existing.expiresAt > now
+          ? existing
+          : { fails: 0, blockedUntil: 0, expiresAt: now + windowMs };
+      entry.fails += 1;
+      for (const [count, blockMs] of thresholds) {
+        if (entry.fails >= count) {
+          entry.blockedUntil = Math.max(entry.blockedUntil, now + blockMs);
+        }
+      }
+      this.localLockout.set(lockKey, entry);
+    };
+
+    bumpLocal(ipEmailLock, 15 * 60 * 1000, [
+      [5, 15 * 60 * 1000],
+      [10, 60 * 60 * 1000],
+      [15, 24 * 60 * 60 * 1000]
+    ]);
+    bumpLocal(emailGlobalLock, 60 * 60 * 1000, [[20, 30 * 60 * 1000]]);
+  }
+
+  private async clearLoginFailures(ip: string, email: string): Promise<void> {
+    const keys = [
+      `auth:fail:ip_email:${ip}:${email}`,
+      `auth:lock:ip_email:${ip}:${email}`
+    ];
+    const redis = this.cache.getClient();
+    if (redis) {
+      await Promise.all(keys.map((k) => redis.del(k).catch(() => 0)));
+    }
+    for (const k of keys) {
+      this.localLockout.delete(k);
+    }
   }
 }

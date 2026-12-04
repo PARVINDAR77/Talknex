@@ -19,7 +19,7 @@
 
 ## 2. Critical Source-of-Truth Files
 - **Database Schema & Migration:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261203000000_init_talknex_voice_platform/migration.sql`
-- **Seed & Clean-Slate Purge Scripts:** `apps/api/prisma/seed.ts`, `apps/api/prisma/demo-manifest.ts`, `apps/api/prisma/seed-demo.ts` (`npm run db:seed:demo`), `apps/api/prisma/purge-demo.ts` (`npm run db:purge-demo -- --confirm`)
+- **Seed & Clean-Slate Purge Scripts:** `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-cms-pages.ts`, `apps/api/prisma/demo-manifest.ts`, `apps/api/prisma/seed-demo.ts` (`npm run db:seed:demo`), `apps/api/prisma/purge-demo.ts` (`npm run db:purge-demo -- --confirm`)
 - **Frontend API Clients:** `apps/web/src/services/client.ts`, `apps/web/src/services/admin.ts`, `apps/web/src/services/portal.ts`, `apps/web/src/services/auth.ts`
 - **Contracts & Validation:** `packages/shared/src/`, `packages/contracts/src/index.ts`, `packages/validation/src/index.ts`, `packages/config/src/index.ts`
 - **Container & Proxy Topology:** `docker-compose.yml`, `infrastructure/nginx/nginx.conf`, `.env.example`, `apps/api/.env.example`
@@ -29,8 +29,8 @@
 - **Public Web:** `/`, `/pricing`, `/pricing/compare`, `/use-cases`, `/integrations`, `/blog`, `/faq`, `/contact`, `/book-demo`, `/privacy-policy`, `/data-protection`, `/terms-of-service`, `/compliance`
 - **Customer Admin Portal (`/app/*`):** `/login`, `/register`, `/app` (Overview), `/app/agents`, `/app/agents/new`, `/app/knowledge`, `/app/campaigns`, `/app/leads`, `/app/calls`, `/app/inbox`, `/app/integrations`, `/app/wallet`, `/app/team`, `/app/settings`
 - **Super Admin Console (`/admin/*`):** `/admin/login`, `/admin/overview`, `/admin/organizations`, `/admin/users`, `/admin/plans`, `/admin/subscriptions`, `/admin/billing`, `/admin/ai-providers`, `/admin/telephony-providers`, `/admin/leads`, `/admin/cms`, `/admin/analytics`, `/admin/system-health`, `/admin/audit-logs`, `/admin/settings`
-- **NestJS API (`/api/v1/*`):** `/auth/*`, `/app/*` (including `/app/team`, `/app/providers`, `/app/agents/:id/simulate-call`, `/app/campaigns/:id/leads`), `/admin/*` (including `/admin/subscriptions`, `/admin/analytics`, `/admin/telephony-providers/sip-pools`, `/admin/settings/data-summary`, `/admin/leads/{newsletter,qualified}`), `/voice/token`, `/webhooks/whatsapp/calls`, `/internal/voice/*`, `/health*`, `/pricing*`, `/blog*`, `/use-cases*`, `/integrations*`, `/faqs*`, `/contact`, `/demo-bookings*`, `/newsletter*`, `/search`
-- **Next.js Sandbox Voice Proxy (`/api/*`):** `/api/voice/chat`, `/api/voice/transcribe` (rate-limited fallback)
+- **NestJS API (`/api/v1/*`):** `/auth/*`, `/app/*` (including `/app/team`, `/app/providers`, `/app/agents/:id/simulate-call`, `/app/campaigns/:id/leads`), `/admin/*` (including `/admin/cms/{pages,navigation,integrations,use-cases,blog,faqs}`, `/admin/subscriptions`, `/admin/analytics`, `/admin/telephony-providers/sip-pools`, `/admin/settings/data-summary`, `/admin/leads/{newsletter,qualified}`), `/public/platform-stats`, `/pages/:slug`, `/navigation`, `/website-settings`, `/voice/token`, `/webhooks/whatsapp/calls`, `/internal/voice/*`, `/health*` (`/health/metrics` locked to internal bearer / Super Admin), `/pricing*`, `/blog*`, `/use-cases*`, `/integrations*`, `/faqs*`, `/contact`, `/demo-bookings*`, `/newsletter*`, `/search`
+- **Next.js Live Voice Proxy (`/api/*`):** `/api/voice/chat`, `/api/voice/transcribe` (Redis distributed rate-limited, dynamically grounded in live `/pricing/plans`, `/website-settings`, `/faqs`)
 - **LiveKit Signaling (`/livekit/*`):** Proxied with WebSocket upgrade to `livekit:7880`
 
 ## 4. Non-Negotiable Local Invariants
@@ -38,4 +38,5 @@
 2. **Tenant Isolation:** Every `/api/v1/app/*` query and RAG retrieval (`knowledge_chunks`) filters strictly by verified `organizationId` from JWT/membership.
 3. **Redis Safety:** Use `SCAN` cursor iteration only (`KEYS *` banned); SIP channel leases use Redis ZSET with TTL expiry (`sip:pool:{poolId}:leases`).
 4. **TRAI & Meta Compliance:** Outbound PSTN dialing enforces `09:00–21:00 IST` (`Asia/Kolkata`) + DND/opt-out scrubbing; WhatsApp calls never bridge to PSTN.
-5. **Nginx Routing Split:** `/api/v1/` -> `api:4000`, `/api/` -> `web:3000`, `/livekit/` -> `livekit:7880`, `/` -> `web:3000`.
+5. **Nginx Routing Split:** `/api/v1/` -> `api:4000`, `/api/` -> `web:3000`, `/livekit/` -> `livekit:7880`, `/` -> `web:3000`. Always overwrite `X-Forwarded-For $remote_addr` (never `$proxy_add_x_forwarded_for`).
+6. **Zero Hardcoded Stats / Fallbacks:** All public pages, homepage sections, header/footer menus, pricing, FAQs, use cases, integrations, and `/api/voice/*` read 100% live PostgreSQL/Redis APIs (`force-dynamic`, zero static fallback arrays, zero fabricated percentages or latencies).
