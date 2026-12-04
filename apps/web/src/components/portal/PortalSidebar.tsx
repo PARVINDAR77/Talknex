@@ -111,16 +111,18 @@ export function PortalSidebar({
 
   return (
     <>
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 bg-[#141311]/45 backdrop-blur-sm z-40 lg:hidden"
-          onClick={onCloseMobile}
-        />
-      )}
+      <div
+        aria-hidden={!mobileOpen}
+        className={`fixed inset-0 bg-[#141311]/45 backdrop-blur-sm z-40 lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+        onClick={onCloseMobile}
+      />
 
       <aside
+        id="portal-mobile-sidebar"
         className={`
-          fixed inset-y-0 left-0 z-50 w-72 bg-white text-[#57534E] flex flex-col justify-between border-r border-[#E6E0D6] shrink-0 select-none transition-transform duration-200
+          fixed inset-y-0 left-0 z-50 w-72 bg-white text-[#57534E] flex flex-col justify-between border-r border-[#E6E0D6] shrink-0 select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]
           lg:static lg:h-screen lg:w-64 lg:sticky lg:top-0 lg:translate-x-0
           ${mobileOpen ? 'translate-x-0 shadow-paper-lg' : '-translate-x-full lg:translate-x-0'}
         `}

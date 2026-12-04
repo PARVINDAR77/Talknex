@@ -60,28 +60,28 @@ export default function AppointmentBookingPage() {
       desc: 'Conversational agent negotiates suitable slots naturally: "क्या आप शनिवार सुबह 11 बजे या दोपहर 3 बजे आ सकते हैं?"',
       metric: 'Natural Scheduling',
       icon: Clock,
-      color: 'bg-teal-50 text-teal-600 border-teal-200/80'
+      color: 'bg-[#ECFDF3] text-[#166534] border-[#D1FAE5]'
     },
     {
       title: 'Automated Multi-Channel Reminders',
       desc: 'Send instant WhatsApp confirmation cards with GPS location links, and trigger proactive voice reminder calls 24 hours prior.',
       metric: '40% Less No-Shows',
       icon: Bell,
-      color: 'bg-cyan-50 text-cyan-600 border-cyan-200/80'
+      color: 'bg-[#FDF0EC] text-[#D94E28] border-[#F5D2C5]'
     },
     {
       title: 'Voice Rescheduling & Cancellations',
       desc: 'Customers can call anytime to effortlessly shift, reschedule, or cancel appointments without speaking to busy front-desk staff.',
       metric: 'Zero Staff Burden',
       icon: RefreshCw,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-200/80'
+      color: 'bg-[#F3EFE8] text-[#141311] border-[#E6E0D6]'
     },
     {
       title: 'Multi-Executive Routing',
       desc: 'Automatically round-robin or skill-route bookings to available sales reps based on geography, project tier, or language preference.',
       metric: 'Round-Robin Routing',
       icon: Users,
-      color: 'bg-purple-50 text-purple-600 border-purple-200/80'
+      color: 'bg-[#F3EFE8] text-[#D94E28] border-[#E6E0D6]'
     },
     {
       title: 'Timezone-Aware Global Scheduling',
@@ -95,59 +95,55 @@ export default function AppointmentBookingPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-teal-500/10 rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-32 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Pitch & CTAs */}
             <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
                 <CalendarCheck className="w-3.5 h-3.5 text-[#D94E28]" />
                 <span>Autonomous Calendar Scheduling Engine</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.12]">
                 Direct Two-Way Calendar Booking{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+                <span className="italic text-[#D94E28]">
                   via Phone Conversation
                 </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed mb-8 max-w-2xl">
+              <p className="text-base sm:text-lg text-[#57534E] leading-relaxed mb-8 max-w-2xl">
                 Let AI voice agents check live availability in Google Calendar, Outlook, and Calendly. Book site visits, clinical consultations, and sales demos in real time without human coordination.
               </p>
 
               {/* Verified Metrics Badges */}
               <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
                   <div className="text-xl font-extrabold text-[#D94E28]">0%</div>
-                  <div className="text-[11px] text-slate-400 font-medium">Double-Bookings</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">Double-Bookings</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-white">40% Less</div>
-                  <div className="text-[11px] text-slate-400 font-medium">No-Show Rates</div>
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
+                  <div className="text-xl font-extrabold text-[#141311]">40% Less</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">No-Show Rates</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
                   <div className="text-xl font-extrabold text-[#D94E28]">Instant</div>
-                  <div className="text-[11px] text-slate-400 font-medium">WhatsApp Sync</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">WhatsApp Sync</div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
                 <Link
                   href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Test Voice Scheduling</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/pricing"
-                  className="px-7 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-semibold transition-colors"
+                  className="px-7 py-3.5 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-sm font-semibold transition-colors"
                 >
                   View Calendar Integration Plans
                 </Link>
@@ -156,11 +152,11 @@ export default function AppointmentBookingPage() {
 
             {/* Right Column: Live Calendar Booking Mockup */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#141311]/95 border-2 border-[#D94E28]/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
+              <div className="rounded-3xl bg-[#141311] border border-[#262420] text-[#FAF8F5] p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
                 {/* Console Top Bar */}
                 <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#166534] animate-ping" />
                     <span className="text-xs font-bold text-white uppercase tracking-wider">Live Calendar Terminal</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-mono font-bold border border-[#D94E28]/30">
@@ -178,7 +174,7 @@ export default function AppointmentBookingPage() {
                     <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-slate-400 text-center line-through">
                       10:00 AM (Occupied)
                     </div>
-                    <div className="p-2 rounded-xl bg-emerald-950/60 border border-[#D94E28] text-emerald-300 font-bold text-center">
+                    <div className="p-2 rounded-xl bg-[#141311]/60 border border-[#D94E28] text-emerald-300 font-bold text-center">
                       10:30 AM (Selected ✓)
                     </div>
                     <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-slate-300 text-center">
@@ -191,7 +187,7 @@ export default function AppointmentBookingPage() {
                 </div>
 
                 {/* Instant WhatsApp Dispatch Preview */}
-                <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-[#D94E28]/30 text-xs text-emerald-100">
+                <div className="p-3.5 rounded-xl bg-[#1D1B18] border border-[#D94E28]/30 text-xs text-emerald-100">
                   <div className="flex items-center gap-2 mb-1 text-[11px] font-bold text-[#D94E28]">
                     <Smartphone className="w-3.5 h-3.5" />
                     <span>Instant WhatsApp Summary Dispatched:</span>
@@ -244,7 +240,7 @@ export default function AppointmentBookingPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`group p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
+                className={`group p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-8 scale-95 pointer-events-none'
@@ -296,13 +292,13 @@ export default function AppointmentBookingPage() {
             </div>
 
             <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur">
-              <div className="w-9 h-9 rounded-xl bg-teal-500/20 text-teal-400 font-bold flex items-center justify-center mx-auto mb-3 text-sm">02</div>
+              <div className="w-9 h-9 rounded-xl bg-[#166534] text-[#166534] font-bold flex items-center justify-center mx-auto mb-3 text-sm">02</div>
               <div className="text-white font-bold text-sm mb-2">Live Availability Query</div>
               <p className="text-slate-400 leading-relaxed">Instantly checks Google Calendar or Outlook in under 200ms to guarantee zero double-booking.</p>
             </div>
 
             <div className="p-6 rounded-2xl bg-white/5 border border-white/10 backdrop-blur">
-              <div className="w-9 h-9 rounded-xl bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center mx-auto mb-3 text-sm">03</div>
+              <div className="w-9 h-9 rounded-xl bg-[#FDF0EC] text-[#D94E28] font-bold flex items-center justify-center mx-auto mb-3 text-sm">03</div>
               <div className="text-white font-bold text-sm mb-2">Instant Event Injection</div>
               <p className="text-slate-400 leading-relaxed">Locks calendar invite with prospect name, phone number, and qualification notes.</p>
             </div>

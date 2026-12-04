@@ -37,34 +37,30 @@ export default async function BlogIndexPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
             <BookOpen className="w-3.5 h-3.5" />
             <span>Voice Engineering & Telephony Insights</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
             Insights, Guides &{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               Best Practices
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
             Technical breakdowns, regulatory advisories, and conversion strategies published by the Emperor Smart Solutions engineering team.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
-            <span className="px-3 py-1 rounded-full bg-white/10 text-white font-medium">All Topics</span>
-            <span className="px-3 py-1 rounded-full bg-white/5 text-slate-300 hover:text-white cursor-pointer">AI & Speech</span>
-            <span className="px-3 py-1 rounded-full bg-white/5 text-slate-300 hover:text-white cursor-pointer">Telephony & TRAI</span>
-            <span className="px-3 py-1 rounded-full bg-white/5 text-slate-300 hover:text-white cursor-pointer">Sales & Lead Gen</span>
+            <span className="px-3 py-1 rounded-full bg-[#141311] text-[#FAF8F5] font-medium">All Topics</span>
+            <span className="px-3 py-1 rounded-full bg-white border border-[#E6E0D6] text-[#57534E] hover:text-[#141311] hover:border-[#CFC7BA] cursor-pointer">AI & Speech</span>
+            <span className="px-3 py-1 rounded-full bg-white border border-[#E6E0D6] text-[#57534E] hover:text-[#141311] hover:border-[#CFC7BA] cursor-pointer">Telephony & TRAI</span>
+            <span className="px-3 py-1 rounded-full bg-white border border-[#E6E0D6] text-[#57534E] hover:text-[#141311] hover:border-[#CFC7BA] cursor-pointer">Sales & Lead Gen</span>
           </div>
         </div>
       </section>
@@ -76,7 +72,7 @@ export default async function BlogIndexPage() {
           <ScrollReveal direction="up" delay={50} className="mb-16">
             <Link
               href={`/blog/${featured.slug}`}
-              className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-400 transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group block"
+              className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] transition-all duration-300 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center group block"
             >
               <div className="lg:col-span-7 h-72 sm:h-96 rounded-2xl overflow-hidden bg-slate-100 relative">
                 {featured.coverImageUrl ? (
@@ -86,7 +82,7 @@ export default async function BlogIndexPage() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-tr from-slate-900 to-emerald-950 flex items-center justify-center text-white text-sm font-bold">
+                  <div className="w-full h-full bg-[#141311] flex items-center justify-center text-white text-sm font-bold">
                     Featured TalkNex Article
                   </div>
                 )}
@@ -137,7 +133,7 @@ export default async function BlogIndexPage() {
             <ScrollReveal key={post.slug} delay={idx * 70} direction="up">
               <Link
                 href={`/blog/${post.slug}`}
-                className="rounded-3xl bg-white border border-[#E6E0D6] overflow-hidden shadow-soft-card hover:shadow-xl hover:border-emerald-400 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
+                className="rounded-3xl bg-white border border-[#E6E0D6] overflow-hidden shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between group h-full"
               >
                 <div>
                   <div className="h-52 w-full bg-slate-100 overflow-hidden relative">
@@ -148,7 +144,7 @@ export default async function BlogIndexPage() {
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-tr from-slate-900 to-indigo-950 flex items-center justify-center text-white text-xs font-bold">
+                      <div className="w-full h-full bg-[#141311] flex items-center justify-center text-white text-xs font-bold">
                         TalkNex
                       </div>
                     )}

@@ -144,42 +144,38 @@ export default function ProductIndexPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM SUITE HERO ================= */}
-      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-32 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
             <span>Complete Voice Automation Architecture</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.12]">
             The TalkNex{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               Enterprise Platform Suite
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
             A unified, low-latency conversational platform uniting neural speech recognition, bilingual Indian language models, high-concurrency telephony, and intelligent CRM automation.
           </p>
 
           {/* Quick Technical Architecture Stat Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-slate-300">
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono text-[#57534E]">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
               <span className="text-[#D94E28] font-bold">&lt; 450ms</span> Response Latency
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-              <span className="text-cyan-400 font-bold">12+</span> Indian Languages
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
+              <span className="text-[#D94E28] font-bold">12+</span> Indian Languages
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
               <span className="text-[#D94E28] font-bold">100%</span> TRAI 140 Compliant
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-              <span className="text-purple-400 font-bold">99.99%</span> Telephony Uptime
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
+              <span className="text-[#D94E28] font-bold">99.99%</span> Telephony Uptime
             </div>
           </div>
         </div>
@@ -249,7 +245,7 @@ export default function ProductIndexPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`p-7 sm:p-9 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 transition-all duration-300 group ${
+                className={`p-7 sm:p-9 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] transition-all duration-300 group ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-6 scale-98 pointer-events-none'

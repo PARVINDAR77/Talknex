@@ -2,25 +2,28 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Logo } from '../shared/Logo';
 import { api } from '../../services/api';
 
 export function Footer() {
   const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) return;
     setStatus('loading');
+    setErrorMsg('');
     try {
       await api.subscribeNewsletter({ email, sourcePage: 'footer' });
+      setStatus('success');
+      setEmail('');
     } catch {
-      // Graceful confirmation
+      setStatus('error');
+      setErrorMsg('Could not subscribe right now. Please try again in a moment.');
     }
-    setStatus('success');
-    setEmail('');
   };
 
   return (
@@ -94,9 +97,15 @@ export function Footer() {
                 </button>
               </div>
               {status === 'success' && (
-                <div className="flex items-center gap-1.5 text-xs text-[#166534] font-medium">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-1.5 text-xs text-[#166534] font-medium animate-editorial-in">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   <span>You&apos;re subscribed.</span>
+                </div>
+              )}
+              {status === 'error' && (
+                <div className="flex items-center gap-1.5 text-xs text-[#B91C1C] font-medium animate-editorial-in">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{errorMsg}</span>
                 </div>
               )}
             </form>

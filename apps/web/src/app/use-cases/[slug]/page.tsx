@@ -50,11 +50,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* 2-Column Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
@@ -62,29 +58,29 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
             <div className="lg:col-span-7 text-left space-y-6">
               <Link
                 href="/use-cases"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] hover:text-emerald-300 transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] hover:text-emerald-300 transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Back to All Industry Solutions</span>
               </Link>
 
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] backdrop-blur-md">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] backdrop-blur-md">
+                <span className="w-2 h-2 rounded-full bg-[#166534] animate-pulse" />
                 <span>{uc.industry} Enterprise Speech Solution</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
+              <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] leading-[1.15]">
                 {uc.title}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
+              <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-2xl">
                 {uc.summary}
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   href="/book-demo"
-                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Book Demo for {uc.industry}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -92,7 +88,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
 
                 <Link
                   href="/contact"
-                  className="px-6 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-white text-sm font-semibold transition-all inline-flex items-center gap-2"
+                  className="px-6 py-3.5 rounded-full bg-white hover:bg-white border border-[#E6E0D6] shadow-paper text-[#141311] text-sm font-semibold transition-all inline-flex items-center gap-2"
                 >
                   <PhoneCall className="w-4 h-4 text-[#D94E28]" />
                   <span>Talk to Industry Specialist</span>
@@ -100,18 +96,18 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
               </div>
 
               {/* Telephony KPI Highlights */}
-              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-white/10 max-w-lg">
-                <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-                  <span className="text-[10px] text-slate-400 font-mono block">Speed-to-Lead</span>
+              <div className="grid grid-cols-3 gap-3 pt-4 border-t border-[#E6E0D6] max-w-lg">
+                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
+                  <span className="text-[10px] text-[#78716C] font-mono block">Speed-to-Lead</span>
                   <span className="text-sm font-extrabold text-[#D94E28]">&lt; 30 Seconds</span>
                 </div>
-                <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-                  <span className="text-[10px] text-slate-400 font-mono block">Languages</span>
-                  <span className="text-sm font-extrabold text-white">Hindi & English</span>
+                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
+                  <span className="text-[10px] text-[#78716C] font-mono block">Languages</span>
+                  <span className="text-sm font-extrabold text-[#141311]">Hindi & English</span>
                 </div>
-                <div className="bg-white/5 p-3 rounded-2xl border border-white/10">
-                  <span className="text-[10px] text-slate-400 font-mono block">Compliance</span>
-                  <span className="text-sm font-extrabold text-cyan-400">100% TRAI Safe</span>
+                <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6]">
+                  <span className="text-[10px] text-[#78716C] font-mono block">Compliance</span>
+                  <span className="text-sm font-extrabold text-[#D94E28]">100% TRAI Safe</span>
                 </div>
               </div>
             </div>
@@ -154,7 +150,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                   <Sparkles className="w-4 h-4 text-[#D94E28]" />
                   <span>The TalkNex Solution</span>
                 </div>
-                <h3 className="text-lg font-bold text-emerald-950 mb-3">
+                <h3 className="text-lg font-bold text-[#141311] mb-3">
                   Autonomous, Sub-Second Voice AI Automation
                 </h3>
                 <p className="text-xs sm:text-sm text-emerald-900/90 leading-relaxed font-normal">
@@ -194,7 +190,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                 </div>
               </div>
 
-              <div className="p-6 rounded-2xl bg-[#081022] text-white space-y-4 font-sans">
+              <div className="p-6 rounded-2xl bg-[#141311] text-white space-y-4 font-sans">
                 {uc.sampleDialogue.map((turn, idx) => {
                   const isAgent = turn.speaker === 'AI Agent';
                   return (
@@ -202,7 +198,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                       key={idx}
                       className={`p-4 rounded-xl text-xs sm:text-sm leading-relaxed transition-all hover:border-[#D94E28]/50 ${
                         isAgent
-                          ? 'bg-emerald-950/40 border border-[#D94E28]/30 text-emerald-100 ml-4 sm:ml-12 shadow-sm'
+                          ? 'bg-[#1D1B18] border border-[#D94E28]/30 text-emerald-100 ml-4 sm:ml-12 shadow-sm'
                           : 'bg-white/5 border border-white/10 text-slate-200 mr-4 sm:mr-12'
                       }`}
                     >
@@ -211,7 +207,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                           {isAgent ? (
                             <Bot className="w-4 h-4 text-[#D94E28]" />
                           ) : (
-                            <User className="w-4 h-4 text-cyan-400" />
+                            <User className="w-4 h-4 text-[#D94E28]" />
                           )}
                           <span className="font-bold text-white">{turn.speaker}</span>
                           <span className="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-slate-300">
@@ -247,9 +243,9 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
                 {uc.benefits.map((b, i) => (
                   <div
                     key={i}
-                    className="flex items-start gap-3.5 p-5 rounded-2xl bg-[#FAF8F5] hover:bg-emerald-50/40 border border-[#E6E0D6] hover:border-emerald-300 transition-all duration-300 group"
+                    className="flex items-start gap-3.5 p-5 rounded-2xl bg-[#FAF8F5] hover:bg-emerald-50/40 border border-[#E6E0D6] hover:border-[#CFC7BA] transition-all duration-300 group"
                   >
-                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#D94E28] group-hover:text-[#141311] transition-colors">
+                    <div className="w-7 h-7 rounded-lg bg-[#ECFDF3] text-[#166534] flex items-center justify-center shrink-0 mt-0.5 group-hover:bg-[#D94E28] group-hover:text-white transition-colors">
                       <Check className="w-4 h-4 stroke-[2.5]" />
                     </div>
                     <span className="text-xs sm:text-sm text-slate-800 font-semibold leading-relaxed">
@@ -264,7 +260,7 @@ export default async function UseCaseDetailPage({ params }: PageProps) {
 
         {/* Customer Proof / Testimonial Quote */}
         <ScrollReveal direction="up" delay={250}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-slate-900 to-[#141311] text-white border border-white/10 shadow-xl flex flex-col md:flex-row items-center gap-8">
+          <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-white border border-white/10 shadow-xl flex flex-col md:flex-row items-center gap-8">
             <div className="flex-1 space-y-4">
               <div className="flex items-center gap-1 text-amber-400">
                 {[...Array(5)].map((_, i) => (

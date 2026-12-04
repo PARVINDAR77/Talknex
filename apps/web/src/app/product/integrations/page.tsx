@@ -60,7 +60,7 @@ export default function ProductIntegrationsPage() {
       description: 'Bring your existing business landlines or mobile numbers via carrier-grade SIP trunking with official commercial 140 CLI support.',
       tools: ['Tata Tele Business', 'Airtel IQ', 'Exotel', 'Twilio', 'Asterisk / FreePBX'],
       icon: PhoneCall,
-      color: 'bg-teal-50 text-teal-600 border-teal-200/80',
+      color: 'bg-[#ECFDF3] text-[#166534] border-[#D1FAE5]',
       badge: 'BYOC Telephony'
     },
     {
@@ -68,7 +68,7 @@ export default function ProductIntegrationsPage() {
       description: 'Trigger automated WhatsApp product brochures, SMS confirmation cards, and email calendar invites immediately post-call.',
       tools: ['WhatsApp Business API', 'Gupshup', 'Karix', 'Interakt', 'SendGrid'],
       icon: MessageSquare,
-      color: 'bg-cyan-50 text-cyan-600 border-cyan-200/80',
+      color: 'bg-[#FDF0EC] text-[#D94E28] border-[#F5D2C5]',
       badge: 'Instant Dispatch'
     },
     {
@@ -76,7 +76,7 @@ export default function ProductIntegrationsPage() {
       description: 'Real-time event notifications on call initiated, answered, completed, and qualified with signed delivery security.',
       tools: ['Custom HTTPS Endpoints', 'Zapier', 'Make / Integromat', 'AWS Lambda', 'Google Cloud Functions'],
       icon: Code2,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-200/80',
+      color: 'bg-[#F3EFE8] text-[#141311] border-[#E6E0D6]',
       badge: '<100ms Dispatch'
     }
   ];
@@ -84,59 +84,55 @@ export default function ProductIntegrationsPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-32 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-32 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             {/* Left Column: Pitch & CTAs */}
             <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-bold text-[#D94E28] mb-6 backdrop-blur-md">
                 <LayoutGrid className="w-3.5 h-3.5 text-[#D94E28]" />
                 <span>Unified Telephony &amp; SaaS Connectivity</span>
               </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.12]">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.12]">
                 Native Integrations with Your{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+                <span className="italic text-[#D94E28]">
                   Entire Tech Stack
                 </span>
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-relaxed mb-8 max-w-2xl">
+              <p className="text-base sm:text-lg text-[#57534E] leading-relaxed mb-8 max-w-2xl">
                 Connect TalkNex with your CRM, cloud telephony carrier, WhatsApp Business API, and internal data lakes. Zero complex custom telephony code required.
               </p>
 
               {/* Verified Metrics Badges */}
               <div className="grid grid-cols-3 gap-3 mb-8 max-w-lg">
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
                   <div className="text-xl font-extrabold text-[#D94E28]">50+</div>
-                  <div className="text-[11px] text-slate-400 font-medium">Pre-Built Connectors</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">Pre-Built Connectors</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
-                  <div className="text-xl font-extrabold text-white">&lt;100ms</div>
-                  <div className="text-[11px] text-slate-400 font-medium">Webhook Latency</div>
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
+                  <div className="text-xl font-extrabold text-[#141311]">&lt;100ms</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">Webhook Latency</div>
                 </div>
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                <div className="p-3 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-sm">
                   <div className="text-xl font-extrabold text-[#D94E28]">BYOC</div>
-                  <div className="text-[11px] text-slate-400 font-medium">Carrier Support</div>
+                  <div className="text-[11px] text-[#78716C] font-medium">Carrier Support</div>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-4">
                 <Link
                   href="/integrations"
-                  className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+                  className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
                 >
                   <span>Explore Integrations Directory</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   href="/book-demo"
-                  className="px-7 py-3.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-white text-sm font-semibold transition-colors"
+                  className="px-7 py-3.5 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-sm font-semibold transition-colors"
                 >
                   Request Custom Connector
                 </Link>
@@ -145,11 +141,11 @@ export default function ProductIntegrationsPage() {
 
             {/* Right Column: Live Integration Terminal Mockup */}
             <div className="lg:col-span-5">
-              <div className="rounded-3xl bg-gradient-to-b from-slate-900/90 via-[#0a182e]/90 to-[#141311]/95 border-2 border-[#D94E28]/30 p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
+              <div className="rounded-3xl bg-[#141311] border border-[#262420] text-[#FAF8F5] p-6 shadow-2xl backdrop-blur-xl relative ring-1 ring-white/10">
                 {/* Console Top Bar */}
                 <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#166534] animate-ping" />
                     <span className="text-xs font-bold text-white uppercase tracking-wider">Connected Telemetry Mesh</span>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-mono font-bold border border-[#D94E28]/30">
@@ -161,7 +157,7 @@ export default function ProductIntegrationsPage() {
                 <div className="space-y-2.5 text-xs">
                   <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <div className="w-2 h-2 rounded-full bg-[#166534]" />
                       <div>
                         <div className="font-bold text-white">HubSpot CRM Connector</div>
                         <div className="text-[10px] text-slate-400">Bidirectional contact &amp; call transcript sync</div>
@@ -183,24 +179,24 @@ export default function ProductIntegrationsPage() {
 
                   <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-cyan-400" />
+                      <div className="w-2 h-2 rounded-full bg-[#D94E28]" />
                       <div>
                         <div className="font-bold text-white">WhatsApp Business API</div>
                         <div className="text-[10px] text-slate-400">Automatic brochure &amp; calendar card dispatch</div>
                       </div>
                     </div>
-                    <span className="text-cyan-400 font-mono font-bold text-[10px]">100% Delivery</span>
+                    <span className="text-[#D94E28] font-mono font-bold text-[10px]">100% Delivery</span>
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#141311] border border-white/10 flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-2 h-2 rounded-full bg-indigo-400" />
+                      <div className="w-2 h-2 rounded-full bg-[#141311]" />
                       <div>
                         <div className="font-bold text-white">Custom Webhook Dispatcher</div>
                         <div className="text-[10px] text-slate-400">JSON payload on call completed &amp; scored</div>
                       </div>
                     </div>
-                    <span className="text-indigo-400 font-mono font-bold text-[10px]">200 OK</span>
+                    <span className="text-[#141311] font-mono font-bold text-[10px]">200 OK</span>
                   </div>
                 </div>
 
@@ -247,7 +243,7 @@ export default function ProductIntegrationsPage() {
                   transitionDuration: '500ms',
                   transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
                 }}
-                className={`group p-8 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-emerald-300 hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
+                className={`group p-8 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:shadow-xl hover:border-[#CFC7BA] hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between ${
                   isVisible
                     ? 'opacity-100 translate-y-0 scale-100'
                     : 'opacity-0 translate-y-8 scale-95 pointer-events-none'

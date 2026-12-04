@@ -141,18 +141,24 @@ export function CapabilitiesAndUseCases() {
           </Link>
         </div>
 
-        {/* Clean Hairline Selector Pills */}
-        <div className="flex flex-wrap gap-2 pb-8 border-b border-[#E6E0D6]">
+        {/* Clean Hairline Selector Pills — Horizontal Scroll on Mobile */}
+        <div
+          role="tablist"
+          aria-label="Select industry playbook"
+          className="flex flex-nowrap sm:flex-wrap gap-2 pb-6 sm:pb-8 border-b border-[#E6E0D6] overflow-x-auto no-scrollbar -mx-1 px-1"
+        >
           {PLAYBOOKS.map((item) => {
             const isSelected = item.slug === active.slug;
             return (
               <button
                 key={item.slug}
                 type="button"
+                role="tab"
+                aria-selected={isSelected}
                 onClick={() => setSelectedSlug(item.slug)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 active:scale-[0.98] shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-[#141311] text-[#FAF8F5]'
+                    ? 'bg-[#141311] text-[#FAF8F5] shadow-sm'
                     : 'bg-[#FAF8F5] text-[#57534E] border border-[#E6E0D6] hover:border-[#CFC7BA] hover:text-[#141311]'
                 }`}
               >
@@ -163,7 +169,11 @@ export function CapabilitiesAndUseCases() {
         </div>
 
         {/* Active Playbook Editorial Detail */}
-        <div className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div
+          key={active.slug}
+          role="tabpanel"
+          className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start animate-editorial-in"
+        >
           <div className="lg:col-span-7 space-y-6">
             <h3 className="font-editorial text-2xl sm:text-4xl text-[#141311] leading-tight">
               {active.headline}

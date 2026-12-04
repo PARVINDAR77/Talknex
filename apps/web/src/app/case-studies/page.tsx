@@ -35,33 +35,29 @@ export default function CaseStudiesPage() {
         '40% drop in patient appointment no-shows across 8 centers',
         'Seamless integration with clinic scheduling systems'
       ],
-      color: 'bg-teal-50 text-teal-700'
+      color: 'bg-[#ECFDF3] text-[#166534]'
     }
   ];
 
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Verified Customer Deployments</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
             Proven Conversational{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               Impact & Results
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
             Real operational stories and measurable conversion improvements from Indian businesses using TalkNex speech agents.
           </p>
         </div>
@@ -73,7 +69,7 @@ export default function CaseStudiesPage() {
           {verifiedStories.map((story, i) => (
             <ScrollReveal key={i} delay={i * 120} direction="up">
               <div
-                className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300"
+                className="p-8 sm:p-12 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300"
               >
                 <div className="flex items-center justify-between mb-4">
                   <span className={`px-2.5 py-1 rounded-full ${story.color} font-extrabold text-[10px] uppercase tracking-wider`}>

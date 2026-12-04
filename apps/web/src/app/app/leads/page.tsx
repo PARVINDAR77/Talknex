@@ -101,7 +101,7 @@ function LeadsContent() {
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/15 text-[#D94E28] border border-cyan-500/30">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F3EFE8] text-[#57534E] border border-[#E6E0D6]">
         <Snowflake className="w-3 h-3" />
         COLD
       </span>

@@ -44,7 +44,7 @@ export default function AboutPage() {
       icon: ShieldCheck,
       title: 'Compliance by Architecture',
       desc: 'Built ground-up in compliance with TRAI TCCCPR guidelines, official 140-series commercial headers, real-time DND scrubbing, and lawful calling time windows (9 AM - 9 PM).',
-      color: 'text-cyan-400'
+      color: 'text-[#D94E28]'
     },
     {
       icon: HeartHandshake,
@@ -56,38 +56,34 @@ export default function AboutPage() {
       icon: Cpu,
       title: 'Verified Knowledge & Zero Hallucinations',
       desc: 'Grounded directly in your company documentation, price books, and inventory catalogs so agents always deliver accurate answers.',
-      color: 'text-purple-400'
+      color: 'text-[#D94E28]'
     }
   ];
 
   return (
     <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
               <Building2 className="w-3.5 h-3.5" />
               <span>Parent Enterprise: Emperor Smart Solutions</span>
             </div>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.15]">
               The Next Generation of{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+              <span className="italic text-[#D94E28]">
                 Intelligent Conversations
               </span>
             </h1>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={200}>
-            <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+            <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
               TalkNex is an enterprise AI voice platform developed by Emperor Smart Solutions to bridge conversational human speech with scalable machine intelligence across India and global enterprises.
             </p>
           </ScrollReveal>
@@ -98,11 +94,11 @@ export default function AboutPage() {
               {milestones.map((m, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md text-left"
+                  className="p-4 rounded-2xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-md text-left"
                 >
-                  <span className="text-[11px] text-slate-400 font-mono block">{m.label}</span>
-                  <span className="text-lg font-extrabold text-white mt-1 block">{m.value}</span>
-                  <span className="text-[10px] text-[#F07A57] mt-0.5 block">{m.subtext}</span>
+                  <span className="text-[11px] text-[#78716C] font-mono block">{m.label}</span>
+                  <span className="text-lg font-extrabold text-[#141311] mt-1 block">{m.value}</span>
+                  <span className="text-[10px] text-[#D94E28] mt-0.5 block">{m.subtext}</span>
                 </div>
               ))}
             </div>
@@ -114,7 +110,7 @@ export default function AboutPage() {
       <section className="py-20 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
           <ScrollReveal direction="right" delay={100}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#D94E28] flex items-center justify-center mb-6">
                   <Sparkles className="w-6 h-6" />
@@ -132,9 +128,9 @@ export default function AboutPage() {
           </ScrollReveal>
 
           <ScrollReveal direction="left" delay={200}>
-            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-300 hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
+            <div className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 h-full flex flex-col justify-between">
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mb-6">
+                <div className="w-12 h-12 rounded-2xl bg-[#FDF0EC] text-[#D94E28] flex items-center justify-center mb-6">
                   <Globe2 className="w-6 h-6" />
                 </div>
                 <h2 className="text-2xl font-bold text-[#141311] mb-3">Engineered for India First</h2>

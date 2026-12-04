@@ -375,17 +375,13 @@ export default function PricingComparePage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* ================= 1. PREMIUM HERO SECTION ================= */}
-      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-[480px] h-[480px] bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-[480px] h-[480px] bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-36 pb-20 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
           <ScrollReveal direction="down">
             <Link
               href="/pricing"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] hover:text-emerald-300 transition-colors mb-2"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] hover:text-emerald-300 transition-colors mb-2"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Pricing Overview</span>
@@ -393,23 +389,23 @@ export default function PricingComparePage() {
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={50}>
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#D94E28] backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] backdrop-blur-md">
               <Sliders className="w-3.5 h-3.5" />
               <span>Granular Features, Telephony &amp; Concurrency Matrix</span>
             </div>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] max-w-4xl mx-auto leading-[1.15]">
               Compare TalkNex{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+              <span className="italic text-[#D94E28]">
                 Subscription Plans
               </span>
             </h1>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={150}>
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base sm:text-lg text-[#57534E] max-w-2xl mx-auto leading-relaxed">
               Detailed audit of concurrency channels, regional Indic models, CRM connectors, and enterprise telephony specifications.
             </p>
           </ScrollReveal>
@@ -417,14 +413,14 @@ export default function PricingComparePage() {
           {/* Billing Cycle Switcher Toggle */}
           <ScrollReveal direction="up" delay={200}>
             <div className="pt-4 flex items-center justify-center">
-              <div className="inline-flex p-1.5 rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md">
+              <div className="inline-flex p-1.5 rounded-2xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur-md">
                 <button
                   type="button"
                   onClick={() => setBillingCycle('monthly')}
                   className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                     billingCycle === 'monthly'
                       ? 'bg-white text-[#141311] shadow-lg'
-                      : 'text-slate-300 hover:text-white'
+                      : 'text-[#57534E] hover:text-[#141311]'
                   }`}
                 >
                   Monthly Billing
@@ -434,8 +430,8 @@ export default function PricingComparePage() {
                   onClick={() => setBillingCycle('yearly')}
                   className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 ${
                     billingCycle === 'yearly'
-                      ? 'bg-[#D94E28] text-[#141311] shadow-paper font-extrabold'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#D94E28] text-white shadow-paper font-extrabold'
+                      : 'text-[#57534E] hover:text-[#141311]'
                   }`}
                 >
                   <span>Annual Commitment</span>
@@ -481,13 +477,13 @@ export default function PricingComparePage() {
                           key={p.slug}
                           className={`p-5 text-center w-[15%] transition-colors relative ${
                             isPopular
-                              ? 'bg-emerald-500/[0.05] border-x-2 border-[#D94E28]/30'
+                              ? 'bg-[#166534]/[0.05] border-x-2 border-[#D94E28]/30'
                               : 'bg-white/95 border-r border-slate-100'
                           }`}
                         >
                           {/* Top Tag for Popular Tier */}
                           {isPopular && (
-                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#D94E28] text-[#141311] text-[10px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
+                            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#D94E28] text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm flex items-center gap-1">
                               <Sparkles className="w-3 h-3 text-[#141311]" />
                               <span>{p.badge}</span>
                             </div>
@@ -510,7 +506,7 @@ export default function PricingComparePage() {
                             href={p.ctaHref}
                             className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all block text-center ${
                               isPopular
-                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-paper hover:shadow-paper font-extrabold transform hover:-translate-y-0.5'
+                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-white shadow-paper hover:shadow-paper font-extrabold transform hover:-translate-y-0.5'
                                 : 'bg-[#141311] hover:bg-slate-800 text-white shadow-sm'
                             }`}
                           >
@@ -573,7 +569,7 @@ export default function PricingComparePage() {
                                   key={p.slug}
                                   className={`p-5 text-center text-xs align-middle ${
                                     isPopular
-                                      ? 'bg-emerald-500/[0.04] border-x-2 border-[#D94E28]/30 font-semibold'
+                                      ? 'bg-[#166534]/[0.04] border-x-2 border-[#D94E28]/30 font-semibold'
                                       : 'border-r border-slate-100 text-slate-700'
                                   }`}
                                 >
@@ -591,7 +587,7 @@ export default function PricingComparePage() {
                                     <span
                                       className={`text-xs px-2.5 py-1 rounded-lg inline-block leading-snug ${
                                         isPopular
-                                          ? 'font-bold text-emerald-950 bg-emerald-100/70 border border-emerald-200'
+                                          ? 'font-bold text-[#141311] bg-[#FDF0EC] border border-[#F5D2C5]'
                                           : 'font-semibold text-slate-800 bg-slate-100/90 border border-[#E6E0D6]'
                                       }`}
                                     >
@@ -624,14 +620,14 @@ export default function PricingComparePage() {
                         <td
                           key={p.slug}
                           className={`p-6 text-center ${
-                            isPopular ? 'bg-emerald-500/[0.05] border-x-2 border-[#D94E28]/30' : 'border-r border-slate-100'
+                            isPopular ? 'bg-[#166534]/[0.05] border-x-2 border-[#D94E28]/30' : 'border-r border-slate-100'
                           }`}
                         >
                           <Link
                             href={p.ctaHref}
                             className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold transition-all block text-center ${
                               isPopular
-                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-paper font-extrabold'
+                                ? 'bg-[#D94E28] hover:bg-[#BF3F1D] text-white shadow-paper font-extrabold'
                                 : 'bg-[#141311] hover:bg-slate-800 text-white'
                             }`}
                           >
@@ -661,7 +657,7 @@ export default function PricingComparePage() {
             </div>
 
             <div className="p-6 rounded-2xl bg-emerald-50/60 border-2 border-[#D94E28]/40 shadow-soft-card relative">
-              <div className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#D94E28] text-[#141311] text-[9px] font-extrabold uppercase tracking-wider">
+              <div className="absolute -top-2.5 right-4 px-2 py-0.5 rounded-full bg-[#D94E28] text-white text-[9px] font-extrabold uppercase tracking-wider">
                 Recommended
               </div>
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 block mb-1">
@@ -729,7 +725,7 @@ export default function PricingComparePage() {
               </Link>
               <Link
                 href="/book-demo"
-                className="px-7 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] font-bold text-xs shadow-paper transition-all"
+                className="px-7 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-white font-bold text-xs shadow-paper transition-all"
               >
                 Schedule Live Demonstration
               </Link>

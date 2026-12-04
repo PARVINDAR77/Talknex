@@ -1,20 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
-  Mic,
   Volume2,
   PhoneCall,
   Calendar,
-  CheckCircle2,
-  Sparkles,
-  MapPin,
   Clock,
-  ShieldCheck,
-  TrendingUp,
-  User,
-  Building2,
-  Stethoscope,
   GraduationCap,
   ShoppingBag,
   Car
@@ -25,53 +16,40 @@ interface IndustryHeroConsoleProps {
   industryName: string;
 }
 
+const WAVE_BARS = [24, 44, 62, 34, 54, 72, 32, 48, 66, 36];
+
 export function IndustryHeroConsole({
   industrySlug,
   industryName
 }: IndustryHeroConsoleProps) {
-  const [activeTab, setActiveTab] = useState<'console' | 'dialogue'>('console');
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [waveHeight, setWaveHeight] = useState([12, 28, 45, 20, 36, 52, 18, 30, 48, 22]);
-
-  // Dynamic audio equalizer wave pulsing
-  useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      setWaveHeight((prev) =>
-        prev.map(() => Math.floor(Math.random() * 40) + 10)
-      );
-    }, 200);
-    return () => clearInterval(interval);
-  }, [isPlaying]);
-
   const renderIndustryDetails = () => {
     switch (industrySlug) {
       case 'real-estate':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">Incoming Portal Lead:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">Incoming Portal Lead</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
                 <span>Rakesh Sharma (99acres)</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Project Interest</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">Godrej Serenity — 3 BHK</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Project Interest</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">Godrej Serenity — 3 BHK</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Budget Qualified</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">₹1.4 Cr - ₹1.8 Cr</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Budget Qualified</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block tabular-nums">₹1.4 Cr – ₹1.8 Cr</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/25 text-xs flex items-center justify-between">
-              <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-                <Calendar className="w-4 h-4 text-[#D94E28]" />
+            <div className="p-3 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#166534] font-semibold">
+                <Calendar className="w-4 h-4 shrink-0" />
                 <span>Site Visit Booked: Saturday, 11:30 AM</span>
               </div>
-              <span className="text-[10px] font-bold text-[#141311] bg-[#D94E28] px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-white bg-[#166534] px-2.5 py-0.5 rounded-full shrink-0">
                 Confirmed
               </span>
             </div>
@@ -81,29 +59,29 @@ export function IndustryHeroConsole({
       case 'healthcare':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">Patient Appointment Dispatch:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">Patient Appointment Dispatch</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
                 <span>Meera Joshi (Outpatient)</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Consulting Doctor</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">Dr. Ananya Sen, MD</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Consulting Doctor</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">Dr. Ananya Sen, MD</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">No-Show Risk</span>
-                <span className="font-bold text-[#F07A57] text-xs mt-0.5 block">Reduced to 4%</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">No-Show Rate</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Reduced to 4%</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-transparent border border-cyan-500/20 text-xs flex items-center justify-between">
-              <div className="flex items-center gap-2 text-cyan-300 font-semibold">
-                <Clock className="w-4 h-4 text-cyan-400" />
+            <div className="p-3 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#166534] font-semibold">
+                <Clock className="w-4 h-4 shrink-0" />
                 <span>Reminder Delivered in Hindi: Tomorrow 10:00 AM</span>
               </div>
-              <span className="text-[10px] font-bold text-[#141311] bg-cyan-400 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] font-bold text-white bg-[#166534] px-2.5 py-0.5 rounded-full shrink-0">
                 Verified
               </span>
             </div>
@@ -113,30 +91,30 @@ export function IndustryHeroConsole({
       case 'education':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">Admissions Counseling Call:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-purple-400 animate-ping" />
-                <span>Aakash Mehta (JEE Aspirant)</span>
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">Admissions Counseling Call</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
+                <span>Aakash Mehta (Applicant)</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Program Selected</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">B.Tech Computer Science</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Program Selected</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">B.Tech Computer Science</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Scholarship Eligibility</span>
-                <span className="font-bold text-purple-400 text-xs mt-0.5 block">40% Merit Tier</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Scholarship Eligibility</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">40% Merit Tier</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs flex items-center justify-between">
-              <div className="flex items-center gap-2 text-purple-300 font-semibold">
-                <GraduationCap className="w-4 h-4 text-purple-400" />
+            <div className="p-3 rounded-xl bg-[#FDF0EC] border border-[#F5D2C5] text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#BF3F1D] font-semibold">
+                <GraduationCap className="w-4 h-4 shrink-0" />
                 <span>Counselor Slot: Today 4:00 PM Confirmed</span>
               </div>
-              <span className="text-[10px] font-bold text-[#141311] bg-purple-400 px-2 py-0.5 rounded-full">
-                Lead Pushed
+              <span className="text-[10px] font-bold text-white bg-[#D94E28] px-2.5 py-0.5 rounded-full shrink-0">
+                Synced
               </span>
             </div>
           </div>
@@ -146,30 +124,30 @@ export function IndustryHeroConsole({
       case 'e-commerce':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">COD Verification & Address Check:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">COD Order Confirmation</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
                 <span>Order #TK-98214 (Pooja Verma)</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">PIN & Landmark</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">400051 Mumbai Verified</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">PIN &amp; Landmark</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">400051 Mumbai Verified</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">RTO Fraud Probability</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">3.1% (Safe to Dispatch)</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">RTO Risk Score</span>
+                <span className="font-bold text-[#166534] text-xs mt-0.5 block">Low (Safe to Dispatch)</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/25 text-xs flex items-center justify-between">
-              <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-                <ShoppingBag className="w-4 h-4 text-[#D94E28]" />
-                <span>Approved for Immediate Warehouse Dispatch</span>
+            <div className="p-3 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#166534] font-semibold">
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span>Approved for Same-Day Dispatch</span>
               </div>
-              <span className="text-[10px] font-bold text-[#141311] bg-[#D94E28] px-2 py-0.5 rounded-full">
-                Passed
+              <span className="text-[10px] font-bold text-white bg-[#166534] px-2.5 py-0.5 rounded-full shrink-0">
+                Confirmed
               </span>
             </div>
           </div>
@@ -178,30 +156,30 @@ export function IndustryHeroConsole({
       case 'automotive':
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">Test Drive Scheduling Call:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">Test Drive Scheduling Call</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
                 <span>Vikram Malhotra</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Vehicle Model</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">Nexon EV Max (Empowered+)</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Vehicle Model</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block">Nexon EV (Empowered+)</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Delivery Location</span>
-                <span className="font-bold text-blue-400 text-xs mt-0.5 block">Home Delivery Drive</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Preference</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">Home Test Drive</span>
               </div>
             </div>
-            <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs flex items-center justify-between">
-              <div className="flex items-center gap-2 text-blue-300 font-semibold">
-                <Car className="w-4 h-4 text-blue-400" />
-                <span>Slot: Sunday 10:00 AM • Sales Rep Assigned</span>
+            <div className="p-3 rounded-xl bg-[#FDF0EC] border border-[#F5D2C5] text-xs flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#BF3F1D] font-semibold">
+                <Car className="w-4 h-4 shrink-0" />
+                <span>Sunday 10:00 AM · Sales Advisor Assigned</span>
               </div>
-              <span className="text-[10px] font-bold text-[#141311] bg-blue-400 px-2 py-0.5 rounded-full">
-                Calendar Synced
+              <span className="text-[10px] font-bold text-white bg-[#D94E28] px-2.5 py-0.5 rounded-full shrink-0">
+                Booked
               </span>
             </div>
           </div>
@@ -210,21 +188,21 @@ export function IndustryHeroConsole({
       default:
         return (
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs pb-2 border-b border-white/10">
-              <span className="text-slate-400">Enterprise Voice Automation:</span>
-              <span className="font-bold text-white flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-                <span>{industryName} Workflow</span>
+            <div className="flex items-center justify-between text-xs pb-2.5 border-b border-[#E6E0D6]">
+              <span className="text-[#78716C]">Automated Voice Workflow</span>
+              <span className="font-bold text-[#141311] flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
+                <span>{industryName} Playbook</span>
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Response Latency</span>
-                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block">&lt;450ms Realtime</span>
+            <div className="grid grid-cols-2 gap-2.5 text-xs">
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Response Speed</span>
+                <span className="font-bold text-[#D94E28] text-xs mt-0.5 block tabular-nums">420ms Natural Reply</span>
               </div>
-              <div className="bg-white/5 border border-white/10 rounded-xl p-2.5">
-                <span className="text-[10px] text-slate-400 block">Lead Conversion</span>
-                <span className="font-bold text-white text-xs mt-0.5 block">+3.4x Uplift</span>
+              <div className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3">
+                <span className="text-[10px] uppercase tracking-wider text-[#78716C] block">Conversion Uplift</span>
+                <span className="font-bold text-[#141311] text-xs mt-0.5 block tabular-nums">3.4× Faster Follow-Up</span>
               </div>
             </div>
           </div>
@@ -233,55 +211,51 @@ export function IndustryHeroConsole({
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto rounded-3xl bg-[#081022]/95 border border-white/15 p-6 shadow-[0_25px_60px_rgba(0,0,0,0.7)] backdrop-blur-2xl ring-1 ring-white/10 relative overflow-hidden text-left">
-      {/* Glow highlight */}
-      <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#D94E28]/20 rounded-full blur-[80px] pointer-events-none" />
-
-      {/* Console Top Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-4">
+    <div className="w-full max-w-xl mx-auto rounded-3xl bg-white border border-[#E6E0D6] p-6 shadow-paper-lg text-left">
+      <div className="flex items-center justify-between pb-4 border-b border-[#E6E0D6] mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-[#D94E28] to-[#BF3F1D] flex items-center justify-center text-[#141311] shadow-md shadow-[#D94E28]/20">
-            <PhoneCall className="w-4 h-4 fill-current" />
+          <div className="w-9 h-9 rounded-xl bg-[#FDF0EC] border border-[#F5D2C5] flex items-center justify-center text-[#D94E28]">
+            <PhoneCall className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-xs font-bold text-white tracking-wide uppercase">
-              {industryName} Conversational AI
+            <h3 className="text-xs font-bold text-[#141311] tracking-wide uppercase">
+              {industryName} Voice Agent
             </h3>
-            <p className="text-[10px] text-slate-400 font-mono">
-              Full-Duplex Bilingual Telephony Stream
+            <p className="text-[11px] text-[#78716C]">
+              Phone &amp; WhatsApp · Hindi, Gujarati &amp; English
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#D94E28]/10 border border-emerald-500/25 px-2.5 py-1 rounded-full text-[10px] font-mono text-[#D94E28]">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28] animate-ping" />
-          <span>Live Call Active</span>
+        <div className="flex items-center gap-1.5 bg-[#ECFDF3] border border-[#D1FAE5] px-2.5 py-1 rounded-full text-[10px] font-bold text-[#166534]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#166534]" />
+          <span>Live Call Sample</span>
         </div>
       </div>
 
-      {/* Dynamic Industry Details */}
       {renderIndustryDetails()}
 
-      {/* Live Audio Equalizer Waveform */}
-      <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-2 text-xs text-slate-300">
+      <div className="mt-4 pt-4 border-t border-[#E6E0D6] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs text-[#57534E]">
           <Volume2 className="w-4 h-4 text-[#D94E28]" />
-          <span className="font-mono text-[11px]">Bilingual Audio Stream</span>
+          <span className="font-medium">Natural Bilingual Audio</span>
         </div>
 
-        {/* Animated Sound Bars */}
-        <div className="flex items-center gap-1 h-7">
-          {waveHeight.map((h, i) => (
-            <div
+        <div className="flex items-center gap-1 h-7" aria-hidden="true">
+          {WAVE_BARS.map((pct, i) => (
+            <span
               key={i}
-              style={{ height: `${h}px` }}
-              className="w-1 bg-gradient-to-t from-[#D94E28] to-emerald-400 rounded-full transition-all duration-200"
+              style={{
+                height: `${Math.round((pct / 100) * 24)}px`,
+                animationDelay: `${(i % 5) * 0.14}s`
+              }}
+              className="w-[3px] rounded-full bg-[#D94E28] acoustic-bar"
             />
           ))}
         </div>
 
-        <span className="text-[11px] font-mono font-bold text-[#F07A57]">
-          Sub-450ms
+        <span className="text-[11px] font-mono font-semibold text-[#141311] tabular-nums">
+          420ms
         </span>
       </div>
     </div>

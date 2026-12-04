@@ -32,24 +32,24 @@ export default async function IntegrationDetailPage({ params }: PageProps) {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
+      <section className="relative pt-36 pb-20 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Link
             href="/integrations"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] mb-6 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] mb-6 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to All Integrations</span>
           </Link>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-4 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-4 backdrop-blur-md">
             <span>{integration.category}</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+          <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] mb-4">
             {integration.name} Integration
           </h1>
-          <p className="text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
             {integration.description}
           </p>
         </div>
@@ -75,7 +75,7 @@ export default async function IntegrationDetailPage({ params }: PageProps) {
             </div>
 
             {/* Setup Guide */}
-            <div className="p-6 sm:p-8 rounded-2xl bg-[#081022] text-white border border-white/10 mb-8">
+            <div className="p-6 sm:p-8 rounded-2xl bg-[#141311] text-white border border-white/10 mb-8">
               <div className="flex items-center gap-2 text-xs font-mono text-[#F07A57] font-bold mb-3">
                 <Code2 className="w-4 h-4" />
                 <span>CONFIGURATION WORKFLOW</span>
@@ -87,7 +87,7 @@ export default async function IntegrationDetailPage({ params }: PageProps) {
 
             <Link
               href="/book-demo"
-              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-xs sm:text-sm font-bold shadow-paper"
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-white text-xs sm:text-sm font-bold shadow-paper"
             >
               <span>Request {integration.name} Guided Setup</span>
               <ArrowRight className="w-4 h-4" />

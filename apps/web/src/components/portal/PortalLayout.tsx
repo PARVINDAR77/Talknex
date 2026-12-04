@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ExternalLink, Menu, Plus, Wallet } from 'lucide-react';
+import { ExternalLink, Plus, Wallet } from 'lucide-react';
 import {
   AuthUser,
   clearAuthSession,
@@ -26,6 +26,14 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,11 +120,29 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden p-2 -ml-1 rounded-xl text-[#57534E] hover:text-[#141311] hover:bg-[#F3EFE8] cursor-pointer"
-              aria-label="Open Workspace Menu"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="lg:hidden relative w-10 h-10 -ml-1 rounded-xl flex items-center justify-center text-[#141311] hover:bg-[#F3EFE8] active:scale-95 transition-all cursor-pointer"
+              aria-label={mobileOpen ? 'Close Workspace Menu' : 'Open Workspace Menu'}
+              aria-expanded={mobileOpen}
+              aria-controls="portal-mobile-sidebar"
             >
-              <Menu className="w-5 h-5" />
+              <span className="relative w-5 h-4 block" aria-hidden="true">
+                <span
+                  className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    mobileOpen ? 'translate-y-0 rotate-45' : '-translate-y-[6px] rotate-0'
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    mobileOpen ? 'opacity-0 scale-x-0' : 'opacity-100 scale-x-100'
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    mobileOpen ? 'translate-y-0 -rotate-45' : 'translate-y-[6px] rotate-0'
+                  }`}
+                />
+              </span>
             </button>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-[#141311] truncate">
@@ -144,7 +170,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/app/agents/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-all active:scale-[0.98]"
             >
               <Plus className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">New Agent</span>

@@ -58,9 +58,9 @@ export default async function UseCasesPage() {
       case 'real-estate':
         return <Building2 className="w-5 h-5 text-[#F07A57]" />;
       case 'healthcare':
-        return <Stethoscope className="w-5 h-5 text-cyan-400" />;
+        return <Stethoscope className="w-5 h-5 text-[#D94E28]" />;
       case 'education':
-        return <GraduationCap className="w-5 h-5 text-purple-400" />;
+        return <GraduationCap className="w-5 h-5 text-[#D94E28]" />;
       case 'ecommerce':
         return <ShoppingBag className="w-5 h-5 text-[#F07A57]" />;
       case 'automotive':
@@ -73,37 +73,33 @@ export default async function UseCasesPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Pre-Trained Indian Speech Workflows</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-[1.15]">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] max-w-4xl mx-auto leading-[1.15]">
             Engineered for India&apos;s{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               High-Touch Industries
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed">
             Every vertical has unique conversation nuances, regulatory considerations, and buyer behaviors. TalkNex delivers pre-trained domain speech agents, compliant calling patterns, and pre-integrated CRM workflows.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-slate-300 pt-2">
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-[#F07A57] font-bold">+380%</span> Lead Touch Rate
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#57534E] pt-2">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
+              <span className="text-[#D94E28] font-bold">+380%</span> Lead Touch Rate
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-cyan-400 font-bold">-65%</span> Cost per Qualified Lead
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
+              <span className="text-[#D94E28] font-bold">-65%</span> Cost per Qualified Lead
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
               <span className="text-[#D94E28] font-bold">100%</span> TRAI &amp; DND Compliant
             </div>
           </div>
@@ -201,7 +197,7 @@ export default async function UseCasesPage() {
               </div>
 
               <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center mx-auto mb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#FDF0EC] text-[#D94E28] flex items-center justify-center mx-auto mb-3">
                   <Sparkles className="w-5 h-5" />
                 </div>
                 <h4 className="font-bold text-sm text-[#141311] mb-1">Sub-450ms Latency</h4>
@@ -211,7 +207,7 @@ export default async function UseCasesPage() {
               </div>
 
               <div className="p-6 rounded-2xl bg-[#FAF8F5] border border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center mx-auto mb-3">
+                <div className="w-10 h-10 rounded-xl bg-[#F3EFE8] text-[#D94E28] flex items-center justify-center mx-auto mb-3">
                   <TrendingUp className="w-5 h-5" />
                 </div>
                 <h4 className="font-bold text-sm text-[#141311] mb-1">2-Way CRM Integration</h4>

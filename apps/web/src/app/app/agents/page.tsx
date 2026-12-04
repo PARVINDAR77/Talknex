@@ -213,7 +213,7 @@ export default function PortalAgentsPage() {
           {filteredAgents.map((agent) => (
             <div
               key={agent.id}
-              className="bg-white rounded-2xl p-5 border border-[#E6E0D6] hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-4"
+              className="bg-white rounded-2xl p-5 border border-[#E6E0D6] hover:border-[#CFC7BA] hover:shadow-paper transition-all flex flex-col justify-between gap-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">

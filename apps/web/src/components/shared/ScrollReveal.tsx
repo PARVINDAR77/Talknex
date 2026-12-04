@@ -15,13 +15,19 @@ export function ScrollReveal({
   className = '',
   delay = 0,
   direction = 'up',
-  threshold = 0.1
+  threshold = 0.08
 }: ScrollRevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
+    if (typeof window === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced || !('IntersectionObserver' in window)) {
       setIsVisible(true);
       return;
     }
@@ -35,7 +41,7 @@ export function ScrollReveal({
       },
       {
         threshold,
-        rootMargin: '0px 0px -40px 0px'
+        rootMargin: '0px 0px -32px 0px'
       }
     );
 
@@ -49,16 +55,16 @@ export function ScrollReveal({
   const getInitialTransform = () => {
     switch (direction) {
       case 'up':
-        return 'translate-y-8 scale-[0.98]';
+        return 'translate-y-4';
       case 'down':
-        return '-translate-y-8 scale-[0.98]';
+        return '-translate-y-4';
       case 'left':
-        return 'translate-y-6 sm:translate-y-0 sm:translate-x-8 scale-[0.98]';
+        return 'translate-y-3 sm:translate-y-0 sm:translate-x-4';
       case 'right':
-        return 'translate-y-6 sm:translate-y-0 sm:-translate-x-8 scale-[0.98]';
+        return 'translate-y-3 sm:translate-y-0 sm:-translate-x-4';
       case 'fade':
       default:
-        return 'scale-[0.98]';
+        return '';
     }
   };
 
@@ -67,17 +73,16 @@ export function ScrollReveal({
       ref={ref}
       style={{
         transitionDelay: `${delay}ms`,
-        transitionDuration: '700ms',
-        transitionTimingFunction: 'cubic-bezier(0.34, 1.35, 0.64, 1)'
+        transitionDuration: '480ms',
+        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)'
       }}
-      className={`transition-all ${
+      className={`transition-[opacity,transform] will-change-[opacity,transform] ${
         isVisible
-          ? 'opacity-100 translate-y-0 translate-x-0 scale-100'
-          : `opacity-0 ${getInitialTransform()} pointer-events-none`
+          ? 'opacity-100 translate-y-0 translate-x-0'
+          : `opacity-0 ${getInitialTransform()}`
       } ${className}`}
     >
       {children}
     </div>
   );
 }
-

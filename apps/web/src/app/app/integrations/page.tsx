@@ -40,6 +40,7 @@ export default function PortalIntegrationsPage() {
   const [hookName, setHookName] = useState('');
   const [hookUrl, setHookUrl] = useState('');
   const [hookSecret, setHookSecret] = useState('');
+  const [showHookSecret, setShowHookSecret] = useState(false);
   const [deletingHook, setDeletingHook] = useState<WebhookEndpointModel | null>(null);
 
   const showToast = (msg: string) => {
@@ -381,14 +382,24 @@ export default function PortalIntegrationsPage() {
             <label htmlFor="hook-secret" className="block font-bold text-[#3D3A35] mb-1">
               Signing Secret (Optional)
             </label>
-            <input
-              id="hook-secret"
-              type="password"
-              value={hookSecret}
-              onChange={(e) => setHookSecret(e.target.value)}
-              placeholder="Auto-generated if empty"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
-            />
+            <div className="relative">
+              <input
+                id="hook-secret"
+                type={showHookSecret ? 'text' : 'password'}
+                value={hookSecret}
+                onChange={(e) => setHookSecret(e.target.value)}
+                placeholder="Auto-generated if empty"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-9 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowHookSecret((prev) => !prev)}
+                aria-label={showHookSecret ? 'Hide signing secret' : 'Show signing secret'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#78716C] hover:text-[#141311] p-1 cursor-pointer"
+              >
+                {showHookSecret ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
           </div>
           <div className="md:col-span-2">
             <button

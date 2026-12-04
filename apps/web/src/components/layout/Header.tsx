@@ -2,10 +2,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import {
   ChevronDown,
-  Menu,
-  X,
   ArrowUpRight,
   LogOut,
   LayoutDashboard
@@ -48,9 +47,12 @@ const RESOURCE_ITEMS = [
 ];
 
 type DropdownKey = 'product' | 'solutions' | 'resources' | null;
+type MobileSectionKey = 'product' | 'solutions' | 'resources' | null;
 
 export function Header() {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileAccordion, setMobileAccordion] = useState<MobileSectionKey>('product');
   const [scrolled, setScrolled] = useState(false);
   const [openMenu, setOpenMenu] = useState<DropdownKey>(null);
   const [mounted, setMounted] = useState(false);
@@ -59,6 +61,7 @@ export function Header() {
 
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   const openDropdown = (key: DropdownKey) => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -66,12 +69,34 @@ export function Header() {
   };
 
   const scheduleClose = () => {
-    closeTimerRef.current = setTimeout(() => setOpenMenu(null), 150);
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => setOpenMenu(null), 160);
   };
+
+  // Close menus on route navigation
+  useEffect(() => {
+    setMobileOpen(false);
+    setOpenMenu(null);
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  // Lock body scroll & notify floating widgets while mobile drawer is open
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('talknex:mobile-nav-state', { detail: { open: mobileOpen } }));
+    }
+    if (typeof document === 'undefined' || !mobileOpen) return undefined;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     setMounted(true);
     const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
 
     const current = getAuthUser();
@@ -89,13 +114,28 @@ export function Header() {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
+      }
     };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        setOpenMenu(null);
+        setUserMenuOpen(false);
+      }
+    };
+
     document.addEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKeyDown);
 
     return () => {
       window.removeEventListener('scroll', onScroll);
       unsub();
       document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKeyDown);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
 
@@ -105,300 +145,357 @@ export function Header() {
     await clearAuthSession();
   };
 
+  const isProductActive = pathname?.startsWith('/product') || pathname?.startsWith('/integrations');
+  const isSolutionsActive = pathname?.startsWith('/use-cases');
+  const isPricingActive = pathname === '/pricing' || pathname?.startsWith('/pricing/');
+  const isResourcesActive =
+    pathname?.startsWith('/how-it-works') ||
+    pathname?.startsWith('/case-studies') ||
+    pathname?.startsWith('/blog') ||
+    pathname?.startsWith('/faq') ||
+    pathname?.startsWith('/guides') ||
+    pathname?.startsWith('/resources') ||
+    pathname?.startsWith('/about') ||
+    pathname?.startsWith('/contact');
+
+  const renderDesktopMenu = (
+    key: Exclude<DropdownKey, null>,
+    label: string,
+    items: typeof PRODUCT_ITEMS,
+    isActive: boolean,
+    widthClass: string
+  ) => {
+    const isOpen = openMenu === key;
+    return (
+      <div
+        className="relative"
+        onMouseEnter={() => openDropdown(key)}
+        onMouseLeave={scheduleClose}
+      >
+        <button
+          type="button"
+          onClick={() => setOpenMenu(isOpen ? null : key)}
+          aria-expanded={isOpen}
+          aria-haspopup="menu"
+          className={`relative inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium rounded-full transition-colors cursor-pointer ${
+            isOpen || isActive
+              ? 'text-[#141311] bg-[#F3EFE8]/85'
+              : 'text-[#3D3A35] hover:text-[#141311] hover:bg-[#F3EFE8]'
+          }`}
+        >
+          {isActive && (
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28] mr-0.5" aria-hidden="true" />
+          )}
+          <span>{label}</span>
+          <ChevronDown
+            className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isOpen ? 'rotate-180 text-[#141311]' : ''
+            }`}
+          />
+        </button>
+
+        {/* Smooth Always-Mounted Dropdown Panel */}
+        <div
+          role="menu"
+          aria-hidden={!isOpen}
+          onMouseEnter={() => openDropdown(key)}
+          onMouseLeave={scheduleClose}
+          className={`absolute top-full left-0 pt-2.5 z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-left ${
+            isOpen
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+              : 'opacity-0 -translate-y-1.5 scale-[0.98] pointer-events-none'
+          }`}
+        >
+          <div
+            className={`${widthClass} p-3 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg grid grid-cols-2 gap-1`}
+          >
+            {items.map((item) => {
+              const itemActive = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  tabIndex={isOpen ? 0 : -1}
+                  onClick={() => setOpenMenu(null)}
+                  className={`p-3 rounded-xl transition-colors group ${
+                    itemActive ? 'bg-[#FAF8F5]' : 'hover:bg-[#FAF8F5]'
+                  }`}
+                >
+                  <div
+                    className={`text-sm font-semibold transition-colors ${
+                      itemActive
+                        ? 'text-[#D94E28]'
+                        : 'text-[#141311] group-hover:text-[#D94E28]'
+                    }`}
+                  >
+                    {item.label}
+                  </div>
+                  <div className="text-xs text-[#78716C] mt-0.5 leading-snug">{item.desc}</div>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderMobileAccordion = (
+    key: Exclude<MobileSectionKey, null>,
+    title: string,
+    items: typeof PRODUCT_ITEMS
+  ) => {
+    const isOpen = mobileAccordion === key;
+    return (
+      <div className="border-b border-[#E6E0D6]">
+        <button
+          type="button"
+          onClick={() => setMobileAccordion(isOpen ? null : key)}
+          aria-expanded={isOpen}
+          className="w-full py-3.5 px-1 flex items-center justify-between text-left cursor-pointer"
+        >
+          <span className="text-sm font-bold text-[#141311]">{title}</span>
+          <ChevronDown
+            className={`w-4 h-4 text-[#78716C] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isOpen ? 'rotate-180 text-[#D94E28]' : ''
+            }`}
+          />
+        </button>
+        <div
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isOpen ? 'grid-rows-[1fr] opacity-100 pb-3' : 'grid-rows-[0fr] opacity-0'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="grid grid-cols-1 gap-1 pl-1">
+              {items.map((item) => {
+                const itemActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    tabIndex={mobileOpen && isOpen ? 0 : -1}
+                    onClick={() => setMobileOpen(false)}
+                    className={`block px-3 py-2.5 rounded-xl transition-colors ${
+                      itemActive
+                        ? 'bg-white border border-[#E6E0D6] text-[#D94E28]'
+                        : 'text-[#141311] hover:bg-[#F3EFE8]'
+                    }`}
+                  >
+                    <div className="text-sm font-semibold">{item.label}</div>
+                    <div className="text-[11px] text-[#78716C] mt-0.5">{item.desc}</div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-50 transition-colors duration-200 ${
-        scrolled
-          ? 'bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E6E0D6]'
-          : 'bg-[#FAF8F5]/90 backdrop-blur-sm border-b border-[#E6E0D6]/70'
-      }`}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-6">
-        <Logo variant="light" />
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-[60] transition-all duration-300 ${
+          scrolled || mobileOpen
+            ? 'bg-[#FAF8F5]/96 backdrop-blur-md border-b border-[#E6E0D6] shadow-[0_4px_20px_-14px_rgba(20,19,17,0.14)]'
+            : 'bg-[#FAF8F5]/90 backdrop-blur-sm border-b border-[#E6E0D6]/70'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-6">
+          <Logo variant="light" />
 
-        {/* Desktop Nav — Calm 4-Link Editorial Bar */}
-        <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
-          {/* Product */}
-          <div
-            className="relative"
-            onMouseEnter={() => openDropdown('product')}
-            onMouseLeave={scheduleClose}
+          {/* Desktop Nav — Calm 4-Link Editorial Bar */}
+          <nav
+            ref={navRef}
+            className="hidden lg:flex items-center gap-1"
+            aria-label="Main navigation"
           >
-            <button
-              type="button"
-              onClick={() => setOpenMenu(openMenu === 'product' ? null : 'product')}
-              className="inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311] rounded-full hover:bg-[#F3EFE8] transition-colors cursor-pointer"
+            {renderDesktopMenu('product', 'Product', PRODUCT_ITEMS, Boolean(isProductActive), 'w-[460px]')}
+            {renderDesktopMenu('solutions', 'Solutions', SOLUTION_ITEMS, Boolean(isSolutionsActive), 'w-[440px]')}
+
+            <Link
+              href="/pricing"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full transition-colors ${
+                isPricingActive
+                  ? 'text-[#141311] bg-[#F3EFE8]/85'
+                  : 'text-[#3D3A35] hover:text-[#141311] hover:bg-[#F3EFE8]'
+              }`}
             >
-              <span>Product</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-150 ${
-                  openMenu === 'product' ? 'rotate-180 text-[#141311]' : ''
-                }`}
-              />
-            </button>
+              {isPricingActive && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28]" aria-hidden="true" />
+              )}
+              <span>Pricing</span>
+            </Link>
 
-            {openMenu === 'product' && (
-              <div
-                className="absolute top-full left-0 pt-2.5 z-50"
-                onMouseEnter={() => openDropdown('product')}
-                onMouseLeave={scheduleClose}
-              >
-                <div className="w-[460px] p-3 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg grid grid-cols-2 gap-1">
-                  {PRODUCT_ITEMS.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="p-3 rounded-xl hover:bg-[#FAF8F5] transition-colors group"
-                    >
-                      <div className="text-sm font-semibold text-[#141311] group-hover:text-[#D94E28] transition-colors">
-                        {item.label}
-                      </div>
-                      <div className="text-xs text-[#78716C] mt-0.5 leading-snug">{item.desc}</div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+            {renderDesktopMenu('resources', 'Resources', RESOURCE_ITEMS, Boolean(isResourcesActive), 'w-[440px]')}
+          </nav>
 
-          {/* Solutions */}
-          <div
-            className="relative"
-            onMouseEnter={() => openDropdown('solutions')}
-            onMouseLeave={scheduleClose}
-          >
-            <button
-              type="button"
-              onClick={() => setOpenMenu(openMenu === 'solutions' ? null : 'solutions')}
-              className="inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311] rounded-full hover:bg-[#F3EFE8] transition-colors cursor-pointer"
-            >
-              <span>Solutions</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-150 ${
-                  openMenu === 'solutions' ? 'rotate-180 text-[#141311]' : ''
-                }`}
-              />
-            </button>
+          {/* Right Actions */}
+          <div className="hidden lg:flex items-center gap-3">
+            {mounted && authUser ? (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setUserMenuOpen((prev) => !prev)}
+                  aria-expanded={userMenuOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-white border border-[#E6E0D6] hover:border-[#CFC7BA] transition-all active:scale-[0.98] cursor-pointer"
+                >
+                  <span className="w-7 h-7 rounded-full bg-[#141311] text-[#FAF8F5] flex items-center justify-center text-xs font-bold">
+                    {authUser.avatar || getUserInitials(authUser.name)}
+                  </span>
+                  <span className="text-sm font-semibold text-[#141311] max-w-[130px] truncate">
+                    {authUser.name}
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-200 ${
+                      userMenuOpen ? 'rotate-180 text-[#141311]' : ''
+                    }`}
+                  />
+                </button>
 
-            {openMenu === 'solutions' && (
-              <div
-                className="absolute top-full left-0 pt-2.5 z-50"
-                onMouseEnter={() => openDropdown('solutions')}
-                onMouseLeave={scheduleClose}
-              >
-                <div className="w-[440px] p-3 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg grid grid-cols-2 gap-1">
-                  {SOLUTION_ITEMS.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="p-3 rounded-xl hover:bg-[#FAF8F5] transition-colors group"
-                    >
-                      <div className="text-sm font-semibold text-[#141311] group-hover:text-[#D94E28] transition-colors">
-                        {item.label}
-                      </div>
-                      <div className="text-xs text-[#78716C] mt-0.5 leading-snug">{item.desc}</div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Pricing */}
-          <Link
-            href="/pricing"
-            className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311] rounded-full hover:bg-[#F3EFE8] transition-colors"
-          >
-            Pricing
-          </Link>
-
-          {/* Resources */}
-          <div
-            className="relative"
-            onMouseEnter={() => openDropdown('resources')}
-            onMouseLeave={scheduleClose}
-          >
-            <button
-              type="button"
-              onClick={() => setOpenMenu(openMenu === 'resources' ? null : 'resources')}
-              className="inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311] rounded-full hover:bg-[#F3EFE8] transition-colors cursor-pointer"
-            >
-              <span>Resources</span>
-              <ChevronDown
-                className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-150 ${
-                  openMenu === 'resources' ? 'rotate-180 text-[#141311]' : ''
-                }`}
-              />
-            </button>
-
-            {openMenu === 'resources' && (
-              <div
-                className="absolute top-full left-0 pt-2.5 z-50"
-                onMouseEnter={() => openDropdown('resources')}
-                onMouseLeave={scheduleClose}
-              >
-                <div className="w-[440px] p-3 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg grid grid-cols-2 gap-1">
-                  {RESOURCE_ITEMS.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      onClick={() => setOpenMenu(null)}
-                      className="p-3 rounded-xl hover:bg-[#FAF8F5] transition-colors group"
-                    >
-                      <div className="text-sm font-semibold text-[#141311] group-hover:text-[#D94E28] transition-colors">
-                        {item.label}
-                      </div>
-                      <div className="text-xs text-[#78716C] mt-0.5 leading-snug">{item.desc}</div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </nav>
-
-        {/* Right Actions */}
-        <div className="hidden lg:flex items-center gap-3">
-          {mounted && authUser ? (
-            <div className="relative" ref={userMenuRef}>
-              <button
-                type="button"
-                onClick={() => setUserMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-white border border-[#E6E0D6] hover:border-[#CFC7BA] transition-colors cursor-pointer"
-              >
-                <span className="w-7 h-7 rounded-full bg-[#141311] text-[#FAF8F5] flex items-center justify-center text-xs font-bold">
-                  {authUser.avatar || getUserInitials(authUser.name)}
-                </span>
-                <span className="text-sm font-semibold text-[#141311] max-w-[130px] truncate">
-                  {authUser.name}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-[#78716C]" />
-              </button>
-
-              {userMenuOpen && (
-                <div className="absolute right-0 top-full mt-2 w-60 p-2 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg z-50">
+                <div
+                  role="menu"
+                  aria-hidden={!userMenuOpen}
+                  className={`absolute right-0 top-full mt-2 w-60 p-2 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-right ${
+                    userMenuOpen
+                      ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+                      : 'opacity-0 -translate-y-1.5 scale-[0.98] pointer-events-none'
+                  }`}
+                >
                   <div className="px-3 py-2 border-b border-[#E6E0D6] mb-1">
                     <div className="text-xs font-bold text-[#141311] truncate">{authUser.name}</div>
                     <div className="text-[11px] text-[#78716C] truncate">{authUser.email}</div>
                   </div>
                   <Link
                     href="/app"
+                    tabIndex={userMenuOpen ? 0 : -1}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#141311] hover:bg-[#FAF8F5]"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#141311] hover:bg-[#FAF8F5] transition-colors"
                   >
                     <LayoutDashboard className="w-3.5 h-3.5 text-[#D94E28]" />
                     <span>Open Workspace</span>
                   </Link>
                   <button
                     type="button"
+                    tabIndex={userMenuOpen ? 0 : -1}
                     onClick={handleSignOut}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#B91C1C] hover:bg-red-50 cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#B91C1C] hover:bg-red-50 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign out</span>
                   </button>
                 </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="px-4 py-2 text-sm font-semibold text-[#3D3A35] hover:text-[#141311] transition-colors"
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold transition-colors"
-              >
-                <span>Start free</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </Link>
-            </>
-          )}
-        </div>
-
-        {/* Mobile Menu Button */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="lg:hidden p-2 rounded-xl text-[#141311] hover:bg-[#F3EFE8] transition-colors cursor-pointer"
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden bg-[#FAF8F5] border-b border-[#E6E0D6] px-4 py-5 space-y-5 max-h-[82vh] overflow-y-auto">
-          <div className="space-y-1">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C] px-2 pb-1">
-              Product
-            </div>
-            {PRODUCT_ITEMS.slice(0, 4).map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="block px-2 py-2 rounded-lg text-sm font-semibold text-[#141311] hover:bg-[#F3EFE8]"
-              >
-                {item.label}
-              </Link>
-            ))}
+              </div>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  className="px-4 py-2 text-sm font-semibold text-[#3D3A35] hover:text-[#141311] transition-colors"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold transition-all active:scale-[0.98]"
+                >
+                  <span>Start free</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </Link>
+              </>
+            )}
           </div>
 
-          <div className="space-y-1 pt-3 border-t border-[#E6E0D6]">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-[#78716C] px-2 pb-1">
-              Explore
-            </div>
-            <Link
-              href="/use-cases"
-              onClick={() => setMobileOpen(false)}
-              className="block px-2 py-2 rounded-lg text-sm font-semibold text-[#141311] hover:bg-[#F3EFE8]"
-            >
-              Industry Solutions
-            </Link>
+          {/* Animated 3-Bar -> X Mobile Hamburger Button */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="lg:hidden relative w-11 h-11 rounded-xl flex items-center justify-center text-[#141311] hover:bg-[#F3EFE8] active:scale-95 transition-all cursor-pointer"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-drawer"
+          >
+            <span className="relative w-5 h-4 block" aria-hidden="true">
+              <span
+                className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'translate-y-0 rotate-45' : '-translate-y-[6px] rotate-0'
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'opacity-0 scale-x-0' : 'opacity-100 scale-x-100'
+                }`}
+              />
+              <span
+                className={`absolute left-0 top-1/2 -mt-[1px] h-[2px] w-5 rounded-full bg-[#141311] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  mobileOpen ? 'translate-y-0 -rotate-45' : 'translate-y-[6px] rotate-0'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Drawer Scrim Backdrop (Always Mounted for Smooth Fade) */}
+      <div
+        aria-hidden={!mobileOpen}
+        onClick={() => setMobileOpen(false)}
+        className={`fixed inset-0 top-[72px] z-[55] bg-[#141311]/40 backdrop-blur-[2px] lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      />
+
+      {/* Mobile Animated Slide-Down Navigation Drawer */}
+      <div
+        id="mobile-nav-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mobile navigation"
+        aria-hidden={!mobileOpen}
+        className={`fixed top-[72px] inset-x-0 z-[60] lg:hidden bg-[#FAF8F5] border-b border-[#E6E0D6] shadow-paper-lg max-h-[calc(100dvh-72px)] overflow-y-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          mobileOpen
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 -translate-y-4 pointer-events-none'
+        }`}
+      >
+        <div className="px-5 py-4 space-y-1">
+          {renderMobileAccordion('product', 'Product', PRODUCT_ITEMS)}
+          {renderMobileAccordion('solutions', 'Solutions', SOLUTION_ITEMS)}
+
+          <div className="border-b border-[#E6E0D6]">
             <Link
               href="/pricing"
+              tabIndex={mobileOpen ? 0 : -1}
               onClick={() => setMobileOpen(false)}
-              className="block px-2 py-2 rounded-lg text-sm font-semibold text-[#141311] hover:bg-[#F3EFE8]"
+              className={`flex items-center justify-between py-3.5 px-1 text-sm font-bold transition-colors ${
+                isPricingActive ? 'text-[#D94E28]' : 'text-[#141311] hover:text-[#D94E28]'
+              }`}
             >
-              Pricing
-            </Link>
-            <Link
-              href="/how-it-works"
-              onClick={() => setMobileOpen(false)}
-              className="block px-2 py-2 rounded-lg text-sm font-semibold text-[#141311] hover:bg-[#F3EFE8]"
-            >
-              How It Works
-            </Link>
-            <Link
-              href="/book-demo"
-              onClick={() => setMobileOpen(false)}
-              className="block px-2 py-2 rounded-lg text-sm font-semibold text-[#141311] hover:bg-[#F3EFE8]"
-            >
-              Book a Demo
+              <span>Pricing</span>
+              <ArrowUpRight className="w-4 h-4 text-[#78716C]" />
             </Link>
           </div>
 
-          <div className="pt-4 border-t border-[#E6E0D6] flex flex-col gap-2.5">
+          {renderMobileAccordion('resources', 'Resources', RESOURCE_ITEMS)}
+
+          <div className="pt-4 pb-2 flex flex-col gap-2.5">
             {mounted && authUser ? (
               <>
                 <Link
                   href="/app"
+                  tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-3 rounded-full bg-[#141311] text-[#FAF8F5] text-sm font-semibold text-center"
+                  className="w-full py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold text-center transition-all active:scale-[0.99]"
                 >
                   Open Workspace ({authUser.name})
                 </Link>
                 <button
                   type="button"
+                  tabIndex={mobileOpen ? 0 : -1}
                   onClick={handleSignOut}
-                  className="w-full py-2.5 rounded-full border border-[#E6E0D6] text-sm font-semibold text-[#B91C1C]"
+                  className="w-full py-2.5 rounded-full bg-white border border-[#E6E0D6] text-sm font-semibold text-[#B91C1C] cursor-pointer"
                 >
                   Sign out
                 </button>
@@ -407,23 +504,35 @@ export function Header() {
               <>
                 <Link
                   href="/register"
+                  tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-3 rounded-full bg-[#141311] text-[#FAF8F5] text-sm font-semibold text-center"
+                  className="w-full py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold text-center transition-all active:scale-[0.99]"
                 >
                   Start free workspace
                 </Link>
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="w-full py-2.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] text-sm font-semibold text-center"
-                >
-                  Sign in
-                </Link>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Link
+                    href="/login"
+                    tabIndex={mobileOpen ? 0 : -1}
+                    onClick={() => setMobileOpen(false)}
+                    className="py-2.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] text-sm font-semibold text-center"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/book-demo"
+                    tabIndex={mobileOpen ? 0 : -1}
+                    onClick={() => setMobileOpen(false)}
+                    className="py-2.5 rounded-full bg-[#FDF0EC] border border-[#F5D2C5] text-[#BF3F1D] text-sm font-semibold text-center"
+                  >
+                    Book Demo
+                  </Link>
+                </div>
               </>
             )}
           </div>
         </div>
-      )}
-    </header>
+      </div>
+    </>
   );
 }

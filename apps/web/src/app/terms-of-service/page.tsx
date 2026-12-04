@@ -12,17 +12,17 @@ export default function TermsOfServicePage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
+      <section className="relative pt-36 pb-20 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-4 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-4 backdrop-blur-md">
             <FileText className="w-3.5 h-3.5" />
             <span>Master Services Agreement</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
+          <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] mb-4">
             Terms of Service
           </h1>
-          <p className="text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
             Legal terms governing the use of TalkNex AI Voice Calling platform, telephony infrastructure, and developer APIs.
           </p>
         </div>

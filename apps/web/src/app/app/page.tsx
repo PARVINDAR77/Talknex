@@ -122,7 +122,7 @@ export default function PortalOverviewPage() {
       hint: 'Manage active dialer →',
       href: '/app/campaigns?status=RUNNING',
       icon: Megaphone,
-      accent: 'text-[#D94E28] bg-[#ECFDF3] border-[#D1FAE5]'
+      accent: 'text-[#166534] bg-[#ECFDF3] border-[#D1FAE5]'
     },
     {
       label: 'Total Calls',
@@ -185,7 +185,7 @@ export default function PortalOverviewPage() {
             <Link
               key={card.label}
               href={card.href}
-              className="group bg-white hover:bg-[#0d1936] rounded-2xl p-4 sm:p-5 border border-[#E6E0D6] hover:border-emerald-500/40 transition-all flex flex-col justify-between gap-3"
+              className="group bg-white hover:bg-[#FAF8F5] rounded-2xl p-4 sm:p-5 border border-[#E6E0D6] hover:border-[#CFC7BA] hover:shadow-paper hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between gap-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-[#57534E]">{card.label}</span>
@@ -241,7 +241,7 @@ export default function PortalOverviewPage() {
                   <div key={pt.date} className="flex-1 flex flex-col items-center gap-2 min-w-0">
                     <div className="w-full flex items-end justify-center gap-1 h-36">
                       <div
-                        className="w-3 sm:w-4 rounded-t bg-cyan-500/80 transition-all"
+                        className="w-3 sm:w-4 rounded-t bg-[#141311]/85 transition-all"
                         style={{ height: `${totalHeight}px` }}
                         title={`${pt.totalCalls} calls`}
                       />
@@ -275,7 +275,7 @@ export default function PortalOverviewPage() {
                 <Link
                   key={item.id}
                   href={item.href}
-                  className="block p-3 rounded-xl bg-[#FAF8F5] hover:bg-[#FAF8F5] border border-[#E6E0D6] hover:border-emerald-500/40 transition-all space-y-1"
+                  className="block p-3 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] transition-all space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#141311]">{item.title}</span>
@@ -285,7 +285,7 @@ export default function PortalOverviewPage() {
                           ? 'bg-rose-500/15 text-[#B91C1C]'
                           : item.severity === 'warning'
                           ? 'bg-amber-500/15 text-[#B45309]'
-                          : 'bg-cyan-500/15 text-[#D94E28]'
+                          : 'bg-[#FDF0EC] text-[#BF3F1D]'
                       }`}
                     >
                       {item.actionLabel} →

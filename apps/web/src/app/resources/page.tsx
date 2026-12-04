@@ -35,7 +35,7 @@ export default function ResourcesPage() {
       desc: 'Step-by-step technical blueprints for configuring, vectorizing RAG, and launching autonomous voice bots.',
       icon: FileText,
       href: '/how-it-works',
-      color: 'bg-teal-50 text-teal-600',
+      color: 'bg-[#ECFDF3] text-[#166534]',
       badge: '7-Step Blueprint'
     },
     {
@@ -43,7 +43,7 @@ export default function ResourcesPage() {
       desc: 'Comprehensive matrix of concurrency thresholds, included call minutes, CRM integrations, and SLAs.',
       icon: Sliders,
       href: '/pricing/compare',
-      color: 'bg-cyan-50 text-cyan-600',
+      color: 'bg-[#FDF0EC] text-[#D94E28]',
       badge: 'Feature Matrix'
     },
     {
@@ -51,7 +51,7 @@ export default function ResourcesPage() {
       desc: 'Pre-built connectors for Salesforce, HubSpot, Zoho CRM, LeadSquared, Exotel, and real-time Webhooks.',
       icon: LayoutGrid,
       href: '/integrations',
-      color: 'bg-indigo-50 text-indigo-600',
+      color: 'bg-[#F3EFE8] text-[#141311]',
       badge: 'Native Connectors'
     },
     {
@@ -67,7 +67,7 @@ export default function ResourcesPage() {
       desc: 'Verified enterprise impact stories and measurable 3x conversion rate improvements across India.',
       icon: Award,
       href: '/case-studies',
-      color: 'bg-teal-50 text-teal-600',
+      color: 'bg-[#ECFDF3] text-[#166534]',
       badge: 'Verified ROI'
     },
     {
@@ -75,7 +75,7 @@ export default function ResourcesPage() {
       desc: 'Adherence frameworks for TCCCPR mandates, 140-series commercial headers, and real-time DND scrubbing.',
       icon: ShieldCheck,
       href: '/compliance',
-      color: 'bg-cyan-50 text-cyan-600',
+      color: 'bg-[#FDF0EC] text-[#D94E28]',
       badge: 'TRAI TCCCPR'
     },
     {
@@ -83,7 +83,7 @@ export default function ResourcesPage() {
       desc: 'Detailed outbound call scripts, objection handling frameworks, and prompt engineering best practices.',
       icon: Layers,
       href: '/guides',
-      color: 'bg-purple-50 text-purple-600',
+      color: 'bg-[#F3EFE8] text-[#D94E28]',
       badge: 'Operational Guides'
     }
   ];
@@ -91,31 +91,27 @@ export default function ResourcesPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Enterprise Knowledge &amp; Documentation Center</span>
             </div>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-[1.15]">
               Resources, Guides &amp;{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+              <span className="italic text-[#D94E28]">
                 Research Hub
               </span>
             </h1>
           </ScrollReveal>
 
           <ScrollReveal direction="up" delay={200}>
-            <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-6">
+            <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-6">
               Master conversational voice automation, adhere to Indian telecommunications compliance, inspect technical architectures, and accelerate your conversion velocity.
             </p>
           </ScrollReveal>
@@ -131,7 +127,7 @@ export default function ResourcesPage() {
               <ScrollReveal key={i} delay={i * 60} direction="up">
                 <Link
                   href={c.href}
-                  className="p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group h-full"
+                  className="p-7 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between group h-full"
                 >
                   <div>
                     <div className="flex items-center justify-between mb-5">

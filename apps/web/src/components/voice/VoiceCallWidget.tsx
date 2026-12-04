@@ -18,6 +18,8 @@ import { portalApi } from '../../services/portal';
 
 export function VoiceCallWidget() {
   const [isOpen, setIsOpen] = useState(false);
+  const [cookieBannerVisible, setCookieBannerVisible] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
 
@@ -113,24 +115,45 @@ export function VoiceCallWidget() {
     };
   }, [isLiveActive]);
 
-  // Load voices & ensure complete cleanup on unmount
+  // Sync cookie banner visibility, widget open event & Escape close (Just-in-Time mic permission)
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
+    try {
+      setCookieBannerVisible(!localStorage.getItem('talknex_cookie_consent_v1'));
+    } catch {
+      setCookieBannerVisible(false);
     }
+
+    const onCookieState = (e: Event) => {
+      const detail = (e as CustomEvent<{ visible?: boolean }>).detail;
+      setCookieBannerVisible(Boolean(detail?.visible));
+    };
+
+    const onMobileNavState = (e: Event) => {
+      const detail = (e as CustomEvent<{ open?: boolean }>).detail;
+      setMobileNavOpen(Boolean(detail?.open));
+    };
 
     const onOpenWidget = () => {
       setIsOpen(true);
-      if (!isLiveActiveRef.current) {
-        startLiveCall();
+    };
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        if (isLiveActiveRef.current) endLiveCall();
       }
     };
+
+    window.addEventListener('talknex:cookie-banner-state', onCookieState);
+    window.addEventListener('talknex:mobile-nav-state', onMobileNavState);
     window.addEventListener('talknex:open-voice-widget', onOpenWidget);
+    document.addEventListener('keydown', onKeyDown);
 
     return () => {
+      window.removeEventListener('talknex:cookie-banner-state', onCookieState);
+      window.removeEventListener('talknex:mobile-nav-state', onMobileNavState);
       window.removeEventListener('talknex:open-voice-widget', onOpenWidget);
+      document.removeEventListener('keydown', onKeyDown);
       endLiveCall();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -387,9 +410,6 @@ export function VoiceCallWidget() {
     const abortCtrl = new AbortController();
     activeChatAbortControllerRef.current = abortCtrl;
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     isAiSpeakingRef.current = false;
     setIsAiSpeaking(false);
 
@@ -437,87 +457,23 @@ export function VoiceCallWidget() {
   };
 
   const speakAiReply = (text: string) => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      isAiSpeakingRef.current = true;
-      setIsAiSpeaking(true);
-      setLiveStatus('TalkNex AI Speaking…');
+    // LiveKit streams neural studio audio directly when connected; in sandbox text-fallback mode,
+    // show a smooth acoustic response indicator without robotic OS browser TTS.
+    isAiSpeakingRef.current = true;
+    setIsAiSpeaking(true);
+    setLiveStatus('TalkNex AI Responding…');
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      const voices = window.speechSynthesis.getVoices();
-      const isGujarati = /[\u0A80-\u0AFF]/.test(text);
-      const isHindi = /[\u0900-\u097F]/.test(text);
-
-      let matchedVoice: SpeechSynthesisVoice | undefined;
-
-      if (isGujarati) {
-        utterance.lang = 'gu-IN';
-        matchedVoice = voices.find(
-          (v) =>
-            v.lang.toLowerCase().includes('gu') ||
-            v.name.toLowerCase().includes('gujarati') ||
-            v.name.toLowerCase().includes('dhwani')
-        );
-      } else if (isHindi) {
-        utterance.lang = 'hi-IN';
-        matchedVoice = voices.find(
-          (v) =>
-            v.lang.toLowerCase().includes('hi') ||
-            v.name.toLowerCase().includes('hindi') ||
-            v.name.toLowerCase().includes('swara')
-        );
-      } else {
-        utterance.lang = 'en-IN';
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+    const durationMs = Math.max(1400, Math.min(4200, wordCount * 140));
+    if (speechWatchdogRef.current) clearTimeout(speechWatchdogRef.current);
+    speechWatchdogRef.current = setTimeout(() => {
+      isAiSpeakingRef.current = false;
+      isProcessingRef.current = false;
+      setIsAiSpeaking(false);
+      if (isLiveActiveRef.current) {
+        setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Mic Active · Speak now');
       }
-
-      if (!matchedVoice) {
-        matchedVoice =
-          voices.find(
-            (v) =>
-              v.lang.includes('hi') ||
-              v.lang.includes('gu') ||
-              v.lang.includes('en-IN') ||
-              v.name.includes('India')
-          ) ||
-          voices.find((v) => v.lang.startsWith('en')) ||
-          voices[0];
-      }
-
-      if (matchedVoice) utterance.voice = matchedVoice;
-      utterance.rate = 1.05;
-
-      const handleDone = () => {
-        isAiSpeakingRef.current = false;
-        isProcessingRef.current = false;
-        setIsAiSpeaking(false);
-        if (speechWatchdogRef.current) clearTimeout(speechWatchdogRef.current);
-
-        setTimeout(() => {
-          if (isLiveActiveRef.current) {
-            setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Mic Active · Speak now');
-          }
-        }, 300);
-      };
-
-      utterance.onend = handleDone;
-      utterance.onerror = handleDone;
-
-      const wordCount = text.split(/\s+/).length;
-      const timeoutMs = Math.max(2500, Math.min(15000, wordCount * 450));
-      if (speechWatchdogRef.current) clearTimeout(speechWatchdogRef.current);
-      speechWatchdogRef.current = setTimeout(handleDone, timeoutMs);
-
-      window.speechSynthesis.speak(utterance);
-    } else {
-      setTimeout(() => {
-        isAiSpeakingRef.current = false;
-        isProcessingRef.current = false;
-        setIsAiSpeaking(false);
-        if (isLiveActiveRef.current) {
-          setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Mic Active · Speak now');
-        }
-      }, 2000);
-    }
+    }, durationMs);
   };
 
   const connectLiveKitSession = async (): Promise<boolean> => {
@@ -625,9 +581,6 @@ export function VoiceCallWidget() {
   };
 
   const interruptAi = () => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     isAiSpeakingRef.current = false;
     isProcessingRef.current = false;
     setIsAiSpeaking(false);
@@ -684,10 +637,6 @@ export function VoiceCallWidget() {
       activeChatAbortControllerRef.current = null;
     }
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-
     if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
       try {
         mediaRecorderRef.current.stop();
@@ -737,8 +686,16 @@ export function VoiceCallWidget() {
     <>
       <div ref={livekitAudioContainerRef} className="hidden" />
 
-      {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[360px] sm:w-[388px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6rem)] bg-white rounded-[24px] border border-[#E6E0D6] text-[#141311] shadow-paper-lg flex flex-col justify-between p-5 overflow-hidden font-sans">
+      <div
+        role="dialog"
+        aria-label="TalkNex Voice Concierge"
+        aria-hidden={!isOpen}
+        className={`fixed bottom-20 right-4 sm:right-6 z-50 w-[360px] sm:w-[388px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-6rem)] bg-white rounded-[24px] border border-[#E6E0D6] text-[#141311] shadow-paper-lg flex flex-col justify-between p-5 overflow-hidden font-sans origin-bottom-right transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isOpen
+            ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
+            : 'opacity-0 translate-y-4 scale-95 pointer-events-none'
+        }`}
+      >
           <div className="flex items-center justify-between shrink-0 pb-3 border-b border-[#E6E0D6]">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] text-[11px] font-semibold text-[#141311]">
               <span
@@ -999,21 +956,25 @@ export function VoiceCallWidget() {
             </button>
           </div>
         </div>
-      )}
 
-      <div className="fixed bottom-6 right-6 z-50">
+      <div
+        className={`fixed bottom-5 right-4 sm:bottom-6 sm:right-6 z-50 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          (cookieBannerVisible || mobileNavOpen) && !isOpen
+            ? 'opacity-0 translate-y-3 pointer-events-none sm:opacity-100 sm:translate-y-0 sm:pointer-events-auto'
+            : 'opacity-100 translate-y-0 pointer-events-auto'
+        }`}
+      >
         <button
           type="button"
           onClick={() => {
             const nextOpen = !isOpen;
             setIsOpen(nextOpen);
-            if (nextOpen && !isLiveActive) {
-              startLiveCall();
-            } else if (!nextOpen && isLiveActive) {
+            if (!nextOpen && isLiveActive) {
               endLiveCall();
             }
           }}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold shadow-paper-lg transition-colors cursor-pointer border ${
+          aria-expanded={isOpen}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-semibold shadow-paper-lg transition-all active:scale-[0.97] cursor-pointer border ${
             isOpen
               ? 'bg-white border-[#E6E0D6] text-[#141311] hover:bg-[#F3EFE8]'
               : 'bg-[#141311] border-[#141311] text-[#FAF8F5] hover:bg-[#24221F]'

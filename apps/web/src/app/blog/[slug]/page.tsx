@@ -43,36 +43,36 @@ export default async function BlogPostPage({ params }: PageProps) {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
+      <section className="relative pt-36 pb-20 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F07A57] mb-6 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] mb-6 hover:underline"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to All Articles</span>
           </Link>
 
-          <div className="flex items-center justify-center gap-3 text-xs text-slate-400 mb-4">
+          <div className="flex items-center justify-center gap-3 text-xs text-[#78716C] mb-4">
             <span className="px-3 py-1 rounded-full bg-white/10 text-[#D94E28] font-bold text-[10px]">
               {post.category?.name || 'Technology'}
             </span>
             <div className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
+              <Calendar className="w-3.5 h-3.5 text-[#78716C]" />
               <span>{formatDate(post.publishedAt)}</span>
             </div>
             <span>•</span>
             <div className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <Clock className="w-3.5 h-3.5 text-[#78716C]" />
               <span>{post.readingTimeMinutes} min read</span>
             </div>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight">
+          <h1 className="text-3xl sm:text-5xl font-editorial font-normal tracking-tight text-[#141311] mb-6 leading-tight">
             {post.title}
           </h1>
 
-          <p className="text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
             {post.excerpt}
           </p>
         </div>

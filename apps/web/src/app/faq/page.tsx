@@ -104,85 +104,74 @@ export default function FaqPage() {
   });
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+    <div className="bg-[#FAF8F5] min-h-screen text-[#141311]">
+      {/* Warm Editorial Light Hero Header */}
+      <section className="pt-32 pb-16 sm:pt-36 sm:pb-20 bg-[#FAF8F5] border-b border-[#E6E0D6]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
+            Platform Knowledge Base &amp; FAQ
+          </p>
 
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
-              <HelpCircle className="w-3.5 h-3.5" />
-              <span>Platform Knowledge Base &amp; FAQ</span>
-            </div>
-          </ScrollReveal>
+          <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl text-[#141311] mb-5 leading-[1.06]">
+            Frequently Asked{' '}
+            <span className="italic text-[#D94E28]">Questions</span>
+          </h1>
 
-          <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
-              Frequently Asked{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
-                Questions
-              </span>
-            </h1>
-          </ScrollReveal>
+          <p className="text-base sm:text-lg text-[#57534E] max-w-2xl mx-auto leading-relaxed mb-8">
+            Clear answers on Indian languages, calling speed, phone and WhatsApp setup, TRAI compliance, and transparent pricing.
+          </p>
 
-          <ScrollReveal direction="up" delay={200}>
-            <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed mb-8">
-              Explore answers regarding speech latency, Indian language support, carrier SIP trunking, TRAI compliance, and platform pricing.
-            </p>
-          </ScrollReveal>
-
-          {/* Search Bar Input */}
-          <ScrollReveal direction="up" delay={300}>
-            <div className="max-w-xl mx-auto relative">
-              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search questions (e.g. latency, Hindi, TRAI, CRM, pricing)..."
-                className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-white/10 border border-white/15 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-[#D94E28] focus:ring-2 focus:ring-[#D94E28]/20 backdrop-blur-md transition-all"
-              />
-            </div>
-          </ScrollReveal>
+          <div className="max-w-xl mx-auto relative">
+            <Search className="w-5 h-5 text-[#78716C] absolute left-4 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search questions (e.g. latency, Hindi, TRAI, CRM, pricing)..."
+              className="w-full pl-12 pr-4 py-3.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] placeholder:text-[#78716C] text-sm focus:outline-none focus:border-[#141311] shadow-paper transition-colors"
+            />
+          </div>
         </div>
       </section>
 
       {/* Main FAQ Catalog */}
-      <section className="py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-16 sm:py-20 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Category Pills */}
-        <ScrollReveal direction="up" delay={100}>
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-12">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                onClick={() => setSelectedCategory(c.id)}
-                className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-                  selectedCategory === c.id
-                    ? 'bg-[#141311] text-white shadow-md'
-                    : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6] hover:border-slate-300'
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-        </ScrollReveal>
+        <div
+          role="tablist"
+          aria-label="FAQ categories"
+          className="flex flex-nowrap sm:flex-wrap items-center sm:justify-center gap-2 mb-12 overflow-x-auto no-scrollbar pb-1"
+        >
+          {categories.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              role="tab"
+              aria-selected={selectedCategory === c.id}
+              onClick={() => setSelectedCategory(c.id)}
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all shrink-0 cursor-pointer ${
+                selectedCategory === c.id
+                  ? 'bg-[#141311] text-[#FAF8F5]'
+                  : 'bg-white text-[#57534E] hover:text-[#141311] border border-[#E6E0D6] hover:border-[#CFC7BA]'
+              }`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
 
-        {/* Accordion Cards with Hover & Staggered Scroll-Reveal */}
-        <div className="space-y-4 mb-20">
+        {/* Smooth Animated Accordion Cards */}
+        <div className="space-y-3 mb-20">
           {filteredFaqs.length === 0 ? (
             <div className="p-12 text-center bg-white rounded-3xl border border-[#E6E0D6]">
-              <p className="text-sm text-slate-500 mb-4">No questions match your search query.</p>
+              <p className="text-sm text-[#57534E] mb-4">No questions match your search query.</p>
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedCategory('all');
                 }}
-                className="px-4 py-2 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold"
+                className="px-4 py-2 rounded-full bg-[#141311] text-[#FAF8F5] text-xs font-semibold cursor-pointer"
               >
                 Reset Search
               </button>
@@ -193,90 +182,95 @@ export default function FaqPage() {
               const stepNum = String(idx + 1).padStart(2, '0');
 
               return (
-                <ScrollReveal key={idx} delay={idx * 50} direction="up">
-                  <div
-                    onMouseEnter={() => setOpenIndex(idx)}
-                    className={`rounded-2xl transition-all duration-300 overflow-hidden cursor-pointer ${
-                      isOpen
-                        ? 'bg-gradient-to-r from-emerald-50/50 via-white to-white border-2 border-[#D94E28] shadow-md ring-4 ring-emerald-500/10 border-l-4 border-l-[#D94E28]'
-                        : 'bg-white border border-[#E6E0D6] shadow-soft-card hover:border-slate-300 hover:shadow-md'
-                    }`}
+                <div
+                  key={idx}
+                  className={`rounded-2xl transition-all duration-200 overflow-hidden bg-white border ${
+                    isOpen
+                      ? 'border-[#141311] shadow-paper'
+                      : 'border-[#E6E0D6] hover:border-[#CFC7BA]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    className="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 transition-colors group cursor-pointer"
                   >
-                    <button
-                      onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      onMouseEnter={() => setOpenIndex(idx)}
-                      className="w-full px-6 py-5 text-left flex items-center justify-between gap-4 transition-colors group cursor-pointer"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <span
-                          className={`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-extrabold transition-colors shrink-0 ${
-                            isOpen
-                              ? 'bg-[#D94E28] text-[#141311]'
-                              : 'bg-slate-100 text-slate-500 group-hover:bg-emerald-50 group-hover:text-emerald-700'
-                          }`}
-                        >
-                          {stepNum}
-                        </span>
-                        <span
-                          className={`text-sm sm:text-base font-bold transition-colors ${
-                            isOpen ? 'text-[#141311]' : 'text-slate-700 group-hover:text-emerald-700'
-                          }`}
-                        >
-                          {faq.question}
-                        </span>
-                      </div>
-
-                      <div
-                        className={`w-7 h-7 rounded-full flex items-center justify-center transition-all shrink-0 ${
-                          isOpen ? 'bg-emerald-100 text-emerald-700 rotate-180' : 'bg-slate-100 text-slate-400 group-hover:bg-emerald-50'
+                    <div className="flex items-center gap-3.5">
+                      <span
+                        className={`w-7 h-7 rounded-lg flex items-center justify-center text-[11px] font-bold transition-colors shrink-0 tabular-nums ${
+                          isOpen
+                            ? 'bg-[#D94E28] text-white'
+                            : 'bg-[#F3EFE8] text-[#57534E] group-hover:bg-[#FDF0EC] group-hover:text-[#D94E28]'
                         }`}
                       >
-                        <ChevronDown className="w-4 h-4" />
-                      </div>
-                    </button>
+                        {stepNum}
+                      </span>
+                      <span
+                        className={`text-sm sm:text-base font-semibold transition-colors ${
+                          isOpen ? 'text-[#141311]' : 'text-[#141311] group-hover:text-[#D94E28]'
+                        }`}
+                      >
+                        {faq.question}
+                      </span>
+                    </div>
 
-                    {isOpen && (
-                      <div className="px-6 pb-6 pt-1 text-xs sm:text-sm text-[#57534E] leading-relaxed border-t border-emerald-500/10">
-                        <p className="font-normal">{faq.answer}</p>
+                    <div
+                      className={`w-8 h-8 rounded-full border flex items-center justify-center transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
+                        isOpen
+                          ? 'bg-[#141311] border-[#141311] text-[#FAF8F5] rotate-180'
+                          : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#57534E] group-hover:border-[#141311]'
+                      }`}
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </div>
+                  </button>
+
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="px-5 sm:px-6 pb-6 pt-2 text-xs sm:text-sm text-[#57534E] leading-relaxed border-t border-[#E6E0D6]">
+                        <p>{faq.answer}</p>
                       </div>
-                    )}
+                    </div>
                   </div>
-                </ScrollReveal>
+                </div>
               );
             })
           )}
         </div>
 
         {/* Still Have Questions Box */}
-        <ScrollReveal direction="up" delay={200}>
-          <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-white shadow-2xl relative overflow-hidden  flex flex-col md:flex-row items-center justify-between gap-6 mb-20 border border-white/10">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#F07A57] mb-1 block">
-                Direct Enterprise Support
-              </span>
-              <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-                Have a Question Not Answered Here?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl">
-                Speak directly with an Emperor Smart Solutions voice architect for custom SIP trunking, bespoke Indic models, or enterprise SLAs.
-              </p>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href="/contact"
-                className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/15 text-white font-bold text-xs transition-colors border border-white/10"
-              >
-                Contact Engineers
-              </Link>
-              <Link
-                href="/book-demo"
-                className="px-6 py-3 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] font-bold text-xs shadow-paper transition-all"
-              >
-                Book Live Demo
-              </Link>
-            </div>
+        <div className="p-8 sm:p-10 rounded-3xl bg-[#141311] text-[#FAF8F5] shadow-paper-lg flex flex-col md:flex-row items-center justify-between gap-6 mb-20">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#D94E28] mb-1.5 block">
+              Direct Team Support
+            </span>
+            <h3 className="font-editorial text-2xl sm:text-3xl text-[#FAF8F5]">
+              Have a question not answered here?
+            </h3>
+            <p className="text-xs sm:text-sm text-[#CFC7BA] mt-1.5 max-w-xl">
+              Speak directly with the Emperor Smart Solutions team for custom calling channels, regional voices, or enterprise rollouts.
+            </p>
           </div>
-        </ScrollReveal>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <Link
+              href="/contact"
+              className="px-6 py-3 rounded-full border border-white/20 hover:border-white/40 text-[#FAF8F5] font-semibold text-xs transition-colors"
+            >
+              Contact Team
+            </Link>
+            <Link
+              href="/book-demo"
+              className="px-6 py-3 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-white font-semibold text-xs transition-all active:scale-[0.98]"
+            >
+              Book Live Demo
+            </Link>
+          </div>
+        </div>
 
         <CtaBanner />
       </section>

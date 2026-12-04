@@ -33,16 +33,16 @@ export function Hero() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/register"
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold transition-colors"
+                className="group inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold transition-all active:scale-[0.98]"
               >
                 <span>Start free workspace</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
               </Link>
 
               <button
                 type="button"
                 onClick={openLiveVoiceWidget}
-                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-sm font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-sm font-semibold transition-all active:scale-[0.98] cursor-pointer"
               >
                 <Mic className="w-4 h-4 text-[#D94E28]" />
                 <span>Talk to TalkNex live</span>

@@ -48,7 +48,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Budget', value: '₹75L', revealAt: 8 },
         { label: 'Need', value: '3 BHK · SG Highway', revealAt: 2 },
         { label: 'Site Visit', value: 'Sat 3:00 PM', revealAt: 15 },
-        { label: 'WhatsApp', value: 'Brochure Sent ✓', revealAt: 18 }
+        { label: 'WhatsApp', value: 'Brochure Sent', revealAt: 18 }
       ]
     },
     gujarati: {
@@ -76,7 +76,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Budget', value: '₹80L', revealAt: 8 },
         { label: 'Need', value: '3 BHK · Ahmedabad', revealAt: 2 },
         { label: 'Site Visit', value: 'Sat 3:00 PM', revealAt: 15 },
-        { label: 'WhatsApp', value: 'Brochure Sent ✓', revealAt: 18 }
+        { label: 'WhatsApp', value: 'Brochure Sent', revealAt: 18 }
       ]
     },
     english: {
@@ -104,7 +104,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Budget', value: '₹75L', revealAt: 8 },
         { label: 'Need', value: '3 BHK · Ready to Move', revealAt: 2 },
         { label: 'Site Visit', value: 'Sat 3:00 PM', revealAt: 15 },
-        { label: 'WhatsApp', value: 'Floor Plan Sent ✓', revealAt: 17 }
+        { label: 'WhatsApp', value: 'Floor Plan Sent', revealAt: 17 }
       ]
     }
   },
@@ -132,9 +132,9 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
       ],
       fields: [
         { label: 'Order', value: '₹2,499 · COD', revealAt: 2 },
-        { label: 'Status', value: 'Confirmed ✓', revealAt: 8 },
+        { label: 'Status', value: 'Confirmed', revealAt: 8 },
         { label: 'Slot', value: 'After 5:00 PM', revealAt: 10 },
-        { label: 'WhatsApp', value: 'Tracking Sent ✓', revealAt: 15 }
+        { label: 'WhatsApp', value: 'Tracking Sent', revealAt: 15 }
       ]
     },
     gujarati: {
@@ -160,9 +160,9 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
       ],
       fields: [
         { label: 'Order', value: '₹2,499 · COD', revealAt: 2 },
-        { label: 'Status', value: 'Confirmed ✓', revealAt: 8 },
+        { label: 'Status', value: 'Confirmed', revealAt: 8 },
         { label: 'Slot', value: 'After 5:00 PM', revealAt: 10 },
-        { label: 'WhatsApp', value: 'Tracking Sent ✓', revealAt: 15 }
+        { label: 'WhatsApp', value: 'Tracking Sent', revealAt: 15 }
       ]
     },
     english: {
@@ -188,9 +188,9 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
       ],
       fields: [
         { label: 'Order', value: '₹2,499 · COD', revealAt: 2 },
-        { label: 'Status', value: 'Verified ✓', revealAt: 8 },
+        { label: 'Status', value: 'Verified', revealAt: 8 },
         { label: 'Window', value: 'Post 5:00 PM', revealAt: 10 },
-        { label: 'WhatsApp', value: 'Tracking Sent ✓', revealAt: 15 }
+        { label: 'WhatsApp', value: 'Tracking Sent', revealAt: 15 }
       ]
     }
   },
@@ -220,7 +220,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Doctor', value: 'Dr. Sharma', revealAt: 2 },
         { label: 'Slot', value: 'Tomorrow 11:30 AM', revealAt: 8 },
         { label: 'Token', value: '#A-14 Locked', revealAt: 14 },
-        { label: 'WhatsApp', value: 'Reminder Sent ✓', revealAt: 16 }
+        { label: 'WhatsApp', value: 'Reminder Sent', revealAt: 16 }
       ]
     },
     gujarati: {
@@ -248,7 +248,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Doctor', value: 'Dr. Sharma', revealAt: 2 },
         { label: 'Slot', value: 'Tomorrow 11:30 AM', revealAt: 8 },
         { label: 'Token', value: '#A-14 Locked', revealAt: 14 },
-        { label: 'WhatsApp', value: 'Location Sent ✓', revealAt: 16 }
+        { label: 'WhatsApp', value: 'Location Sent', revealAt: 16 }
       ]
     },
     english: {
@@ -276,7 +276,7 @@ const SCENARIOS: Record<IndustryKey, Record<LanguageKey, Scenario>> = {
         { label: 'Doctor', value: 'Dr. Sharma', revealAt: 2 },
         { label: 'Slot', value: 'Tomorrow 11:30 AM', revealAt: 8 },
         { label: 'Token', value: '#A-14 Locked', revealAt: 14 },
-        { label: 'WhatsApp', value: 'Directions Sent ✓', revealAt: 16 }
+        { label: 'WhatsApp', value: 'Directions Sent', revealAt: 16 }
       ]
     }
   }
@@ -387,19 +387,38 @@ export function LiveVoiceConsole() {
     }
   };
 
+  const handleScrub = (ratio: number) => {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const targetSec = Math.round(clamped * scenario.durationSec);
+    setElapsed(targetSec);
+    if (audioRef.current && audioRef.current.duration && Number.isFinite(audioRef.current.duration)) {
+      try {
+        audioRef.current.currentTime = clamped * audioRef.current.duration;
+      } catch {
+        // Ignore seek error if audio metadata not ready
+      }
+    }
+  };
+
   return (
     <div className="bg-white border border-[#E6E0D6] rounded-[24px] shadow-paper-lg overflow-hidden">
       {/* Top Bar: Industry Tabs + Channel Toggle */}
-      <div className="px-4 sm:px-5 pt-4 pb-3.5 border-b border-[#E6E0D6] flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <div className="px-4 sm:px-5 pt-4 pb-3.5 border-b border-[#E6E0D6] flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5">
+        <div
+          role="tablist"
+          aria-label="Choose industry call sample"
+          className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0"
+        >
           {INDUSTRY_LABELS.map((item) => {
             const active = industry === item.key;
             return (
               <button
                 key={item.key}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setIndustry(item.key)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 active:scale-[0.97] shrink-0 cursor-pointer ${
                   active
                     ? 'bg-[#141311] text-[#FAF8F5]'
                     : 'bg-[#F3EFE8] text-[#57534E] hover:text-[#141311]'
@@ -411,11 +430,17 @@ export function LiveVoiceConsole() {
           })}
         </div>
 
-        <div className="inline-flex items-center p-0.5 rounded-full bg-[#F3EFE8] border border-[#E6E0D6]">
+        <div
+          role="tablist"
+          aria-label="Select voice channel"
+          className="inline-flex items-center p-0.5 rounded-full bg-[#F3EFE8] border border-[#E6E0D6] w-fit"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={channel === 'phone'}
             onClick={() => setChannel('phone')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all duration-200 cursor-pointer ${
               channel === 'phone'
                 ? 'bg-[#141311] text-[#FAF8F5]'
                 : 'text-[#57534E] hover:text-[#141311]'
@@ -426,8 +451,10 @@ export function LiveVoiceConsole() {
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={channel === 'whatsapp'}
             onClick={() => setChannel('whatsapp')}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all duration-200 cursor-pointer ${
               channel === 'whatsapp'
                 ? 'bg-[#166534] text-white'
                 : 'text-[#57534E] hover:text-[#141311]'
@@ -439,36 +466,57 @@ export function LiveVoiceConsole() {
         </div>
       </div>
 
-      {/* Acoustic Waveform + Controls */}
+      {/* Acoustic Waveform + Interactive Scrub Rail + Controls */}
       <div className="px-5 pt-5 pb-4 space-y-4">
-        <div
-          className="h-16 flex items-center justify-between gap-[4px] px-1"
-          aria-hidden="true"
-        >
-          {WAVEFORM_HEIGHTS.map((heightPct, idx) => {
-            const barPosition = idx / WAVEFORM_HEIGHTS.length;
-            const passed = isPlaying || elapsed > 0 ? barPosition <= progressRatio : idx < 18;
-            const isAccentBar = idx % 3 !== 0;
+        <div className="space-y-2">
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Audio sample timeline"
+            aria-valuemin={0}
+            aria-valuemax={scenario.durationSec}
+            aria-valuenow={elapsed}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              handleScrub((e.clientX - rect.left) / rect.width);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') handleScrub((elapsed + 3) / scenario.durationSec);
+              if (e.key === 'ArrowLeft') handleScrub((elapsed - 3) / scenario.durationSec);
+            }}
+            className="h-16 flex items-center justify-between gap-[3px] sm:gap-[4px] px-1 cursor-pointer group"
+          >
+            {WAVEFORM_HEIGHTS.map((heightPct, idx) => {
+              const barPosition = idx / WAVEFORM_HEIGHTS.length;
+              const passed = isPlaying || elapsed > 0 ? barPosition <= progressRatio : idx < 18;
+              const isAccentBar = idx % 3 !== 0;
 
-            return (
-              <span
-                key={idx}
-                style={{
-                  height: `${Math.max(14, Math.round((heightPct / 100) * 58))}px`,
-                  animationDelay: `${(idx % 7) * 0.11}s`
-                }}
-                className={`w-[3px] sm:w-[3.5px] rounded-full transition-colors duration-200 ${
-                  isPlaying ? 'acoustic-bar' : ''
-                } ${
-                  passed
-                    ? isAccentBar
-                      ? 'bg-[#D94E28]'
-                      : 'bg-[#141311]'
-                    : 'bg-[#E6E0D6]'
-                }`}
-              />
-            );
-          })}
+              return (
+                <span
+                  key={idx}
+                  style={{
+                    height: `${Math.max(14, Math.round((heightPct / 100) * 58))}px`,
+                    animationDelay: `${(idx % 7) * 0.11}s`
+                  }}
+                  className={`w-[3px] sm:w-[3.5px] rounded-full transition-colors duration-200 ${
+                    isPlaying ? 'acoustic-bar' : ''
+                  } ${
+                    passed
+                      ? isAccentBar
+                        ? 'bg-[#D94E28]'
+                        : 'bg-[#141311]'
+                      : 'bg-[#E6E0D6] group-hover:bg-[#CFC7BA]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <div className="h-[3px] w-full rounded-full bg-[#F3EFE8] overflow-hidden">
+            <div
+              className="h-full bg-[#D94E28] rounded-full transition-[width] duration-300 ease-linear"
+              style={{ width: `${Math.round((isPlaying || elapsed > 0 ? progressRatio : 0.42) * 100)}%` }}
+            />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -522,13 +570,16 @@ export function LiveVoiceConsole() {
         </div>
 
         {/* Conversation Dialogue Bubbles */}
-        <div className="space-y-2.5 pt-1 min-h-[156px]">
+        <div
+          key={`${industry}-${language}-${channel}`}
+          className="space-y-2.5 pt-1 min-h-[156px] animate-editorial-in"
+        >
           {visibleTurns.map((turn, idx) => {
             const isAgent = turn.speaker === 'agent';
             return (
               <div
                 key={`${industry}-${language}-${idx}`}
-                className={`flex ${isAgent ? 'justify-start' : 'justify-end'}`}
+                className={`flex animate-turn-in ${isAgent ? 'justify-start' : 'justify-end'}`}
               >
                 <div
                   className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-[13px] leading-relaxed ${

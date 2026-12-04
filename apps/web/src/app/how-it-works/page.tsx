@@ -37,28 +37,28 @@ export default function HowItWorksPage() {
       title: 'Configure Personality & Guardrails',
       desc: 'Establish strict conversational guardrails and tone policies (empathetic, professional, or consultative). Define exact fallback rules to prevent hallucinations.',
       icon: Sliders,
-      color: 'bg-teal-50 text-teal-600 border-teal-200'
+      color: 'bg-[#ECFDF3] text-[#166534] border-[#D1FAE5]'
     },
     {
       num: '03',
       title: 'Ingest Enterprise Knowledge (RAG)',
       desc: 'Upload FAQs, product brochures, real estate inventory sheets, or clinic schedules. TalkNex vectorizes documents for instant sub-100ms retrieval during live calls.',
       icon: Database,
-      color: 'bg-cyan-50 text-cyan-600 border-cyan-200'
+      color: 'bg-[#FDF0EC] text-[#D94E28] border-[#F5D2C5]'
     },
     {
       num: '04',
       title: 'Select Voice & Regional Dialect',
       desc: 'Choose from human-like synthesized voice options. Select target languages (Hindi, Gujarati, English, Marathi, Tamil) and tune speaking speed and regional prosody.',
       icon: Languages,
-      color: 'bg-indigo-50 text-indigo-600 border-indigo-200'
+      color: 'bg-[#F3EFE8] text-[#141311] border-[#E6E0D6]'
     },
     {
       num: '05',
       title: 'Connect Telephony & Telecom Headers',
       desc: 'Connect your existing business numbers via SIP trunking (Exotel, Tata, Airtel, Twilio) or provision TRAI-compliant 140-series commercial headers for outbound trust.',
       icon: PhoneCall,
-      color: 'bg-purple-50 text-purple-600 border-purple-200'
+      color: 'bg-[#F3EFE8] text-[#D94E28] border-[#E6E0D6]'
     },
     {
       num: '06',
@@ -72,40 +72,36 @@ export default function HowItWorksPage() {
       title: 'Monitor Live Calls & CRM Sync',
       desc: 'Watch real-time live transcripts, review call audio recordings, inspect buyer intent scores, and sync qualified leads directly into your CRM.',
       icon: BarChart3,
-      color: 'bg-teal-50 text-teal-600 border-teal-200'
+      color: 'bg-[#ECFDF3] text-[#166534] border-[#D1FAE5]'
     }
   ];
 
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
             <Sparkles className="w-3.5 h-3.5" />
             <span>7-Step Deployment Architecture</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
             How TalkNex Works from{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               Setup to Scale
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
             Deploy enterprise AI voice automation in minutes without writing complex telephony code or managing server infrastructure.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/book-demo"
-              className="px-8 py-3.5 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
+              className="px-8 py-3.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-bold shadow-paper hover:shadow-paper transition-all transform hover:-translate-y-0.5 inline-flex items-center gap-2"
             >
               <span>Build Your First Voice Agent</span>
               <ArrowRight className="w-4 h-4" />
@@ -122,7 +118,7 @@ export default function HowItWorksPage() {
             return (
               <ScrollReveal key={s.num} delay={idx * 60} direction="up">
                 <div
-                  className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card flex flex-col sm:flex-row items-start gap-6 hover:border-emerald-400 hover:shadow-lg transition-all duration-300 relative z-10"
+                  className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card flex flex-col sm:flex-row items-start gap-6 hover:border-[#CFC7BA] hover:shadow-lg transition-all duration-300 relative z-10"
                 >
                   <div className="flex items-center gap-4 shrink-0">
                     <div className={`w-14 h-14 rounded-2xl ${s.color} border flex items-center justify-center text-xl font-extrabold font-mono shadow-sm`}>

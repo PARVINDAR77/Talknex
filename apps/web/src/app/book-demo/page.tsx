@@ -158,100 +158,29 @@ export default function BookDemoPage() {
     loadAvailability();
   }, []);
 
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const speechRef = useRef<SpeechSynthesisUtterance | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const loadVoices = () => {
-      try {
-        if ('speechSynthesis' in window) {
-          const v = window.speechSynthesis.getVoices();
-          if (v && v.length > 0) {
-            setVoices(v);
-          }
-        }
-      } catch {}
-    };
-
-    if ('speechSynthesis' in window) {
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-
     return () => {
-      try {
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-        }
-      } catch {}
-      if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
-        audioContextRef.current.close().catch(() => {});
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
       }
-      audioContextRef.current = null;
     };
   }, []);
 
-  const playTelephonyChime = () => {
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return;
-      if (!audioContextRef.current || audioContextRef.current.state === 'closed') {
-        audioContextRef.current = new AudioCtx();
-      }
-      const ctx = audioContextRef.current;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
-
-      // First Tone: 523Hz (C5)
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = 'sine';
-      osc1.frequency.setValueAtTime(523.25, ctx.currentTime);
-      gain1.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-      osc1.connect(gain1);
-      gain1.connect(ctx.destination);
-      osc1.onended = () => {
-        try {
-          osc1.disconnect();
-          gain1.disconnect();
-        } catch {}
-      };
-      osc1.start();
-      osc1.stop(ctx.currentTime + 0.12);
-
-      // Second Tone: 784Hz (G5)
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(783.99, ctx.currentTime + 0.1);
-      gain2.gain.setValueAtTime(0.15, ctx.currentTime + 0.1);
-      gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      osc2.onended = () => {
-        try {
-          osc2.disconnect();
-          gain2.disconnect();
-        } catch {}
-      };
-      osc2.start(ctx.currentTime + 0.1);
-      osc2.stop(ctx.currentTime + 0.32);
-    } catch {}
-  };
-
   const handleStopAudio = () => {
-    try {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    } catch {}
+    if (previewTimerRef.current) {
+      clearTimeout(previewTimerRef.current);
+      previewTimerRef.current = null;
+    }
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
     setIsPlayingAudio(false);
   };
 
@@ -261,93 +190,31 @@ export default function BookDemoPage() {
     const targetIdx = typeof idx === 'number' ? idx : activeAudioSample;
     const sample = AUDIO_SAMPLES[targetIdx];
 
-    // If already playing this exact sample, toggle off
     if (isPlayingAudio && targetIdx === activeAudioSample) {
       handleStopAudio();
       return;
     }
 
-    // Stop previous audio
     handleStopAudio();
-
     setActiveAudioSample(targetIdx);
     setIsPlayingAudio(true);
 
-    // Play audible telephony pick-up chime
-    playTelephonyChime();
-
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.resume();
-        window.speechSynthesis.cancel();
-
-        setTimeout(() => {
-          const utterance = new SpeechSynthesisUtterance(sample.text);
-          utterance.rate = 0.95;
-          utterance.pitch = 1.05;
-
-          const currentVoices = voices.length > 0 ? voices : window.speechSynthesis.getVoices();
-
-          let selectedVoice: SpeechSynthesisVoice | undefined;
-          if (sample.langCode === 'hi-IN') {
-            selectedVoice = currentVoices.find(
-              (v) =>
-                v.lang.toLowerCase().includes('hi') ||
-                v.name.toLowerCase().includes('hindi') ||
-                v.name.includes('Swara') ||
-                v.name.includes('Kalpana')
-            );
-          } else if (sample.langCode === 'en-IN') {
-            selectedVoice = currentVoices.find(
-              (v) =>
-                v.lang.toLowerCase() === 'en-in' ||
-                v.name.toLowerCase().includes('india') ||
-                v.name.includes('Neerja') ||
-                v.name.includes('Ravi')
-            );
-          } else if (sample.langCode === 'gu-IN') {
-            selectedVoice = currentVoices.find(
-              (v) =>
-                v.lang.toLowerCase().includes('gu') ||
-                v.name.toLowerCase().includes('gujarati')
-            );
-            if (!selectedVoice) {
-              selectedVoice = currentVoices.find(
-                (v) => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi')
-              );
-            }
-          }
-
-          if (!selectedVoice) {
-            selectedVoice = currentVoices.find((v) => v.lang.startsWith('en')) || currentVoices[0];
-          }
-
-          if (selectedVoice) {
-            utterance.voice = selectedVoice;
-          }
-          utterance.lang = sample.langCode;
-
-          utterance.onstart = () => {
-            setIsPlayingAudio(true);
-          };
-
-          utterance.onend = () => {
-            setIsPlayingAudio(false);
-          };
-
-          utterance.onerror = () => {
-            setIsPlayingAudio(false);
-          };
-
-          speechRef.current = utterance;
-          window.speechSynthesis.speak(utterance);
-        }, 120);
-      } catch {
-        setTimeout(() => setIsPlayingAudio(false), 3500);
-      }
-    } else {
-      setTimeout(() => setIsPlayingAudio(false), 3500);
+    // Try studio MP3 clip if dropped in /public/audio/; otherwise run smooth visual cadence (zero robotic OS voice)
+    const audioSlug = sample.langCode === 'hi-IN' ? 'hi' : sample.langCode === 'gu-IN' ? 'gu' : 'en';
+    try {
+      const audio = new Audio(`/audio/real-estate-${audioSlug}.mp3`);
+      audioRef.current = audio;
+      audio.onended = () => setIsPlayingAudio(false);
+      audio.play().catch(() => {
+        // Fallback to clean timed visual acoustic preview
+      });
+    } catch {
+      // Visual acoustic preview active
     }
+
+    previewTimerRef.current = setTimeout(() => {
+      setIsPlayingAudio(false);
+    }, 5500);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -399,185 +266,155 @@ export default function BookDemoPage() {
   const currentFormatted = parseDateCard(selectedDate, currentDateObj?.dayName);
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden">
-      {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-20 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]" />
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]" />
-        </div>
+    <div className="bg-[#FAF8F5] min-h-screen overflow-x-hidden text-[#141311]">
+      {/* Warm Editorial Light Hero Header */}
+      <section className="pt-32 pb-16 sm:pt-36 sm:pb-20 bg-[#FAF8F5] border-b border-[#E6E0D6]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
+            Interactive 1-on-1 Live Walkthrough
+          </p>
 
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <ScrollReveal direction="down">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Interactive 1-on-1 AI Telephony Session</span>
+          <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl text-[#141311] mb-5 leading-[1.06]">
+            Book a Live TalkNex{' '}
+            <span className="italic text-[#D94E28]">Voice Demonstration</span>
+          </h1>
+
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-8">
+            Hear TalkNex live on your own phone. Test natural turn-taking, real-time interruptions, and Hindi, Gujarati, and English conversations tailored to your workflow.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#3D3A35]">
+            <div className="px-4 py-2 rounded-full bg-white border border-[#E6E0D6] shadow-paper flex items-center gap-2">
+              <PhoneCall className="w-3.5 h-3.5 text-[#D94E28]" />
+              <span><strong className="text-[#141311]">Live Phone Call</strong> to Your Number</span>
             </div>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={100}>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.15]">
-              Book a Live TalkNex{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
-                Voice Demonstration
-              </span>
-            </h1>
-          </ScrollReveal>
-
-          <ScrollReveal direction="up" delay={200}>
-            <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
-              Experience autonomous conversational AI live on your phone. See sub-500ms speech response, natural turn-taking, and native Indian multilingual comprehension tailored to your workflows.
-            </p>
-          </ScrollReveal>
-
-          {/* Quick Stats Pill Strip */}
-          <ScrollReveal direction="up" delay={300}>
-            <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-xs font-mono text-slate-300">
-              <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-2">
-                <PhoneCall className="w-3.5 h-3.5 text-[#D94E28]" />
-                <span><strong className="text-white">Live Phone Call</strong> to Your Number</span>
-              </div>
-              <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-2">
-                <Headphones className="w-3.5 h-3.5 text-cyan-400" />
-                <span><strong className="text-white">Senior Voice Architect</strong> 1-on-1</span>
-              </div>
-              <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md flex items-center gap-2">
-                <Languages className="w-3.5 h-3.5 text-purple-400" />
-                <span><strong className="text-white">Hindi • English • Gujarati</strong> Benchmarks</span>
-              </div>
+            <div className="px-4 py-2 rounded-full bg-white border border-[#E6E0D6] shadow-paper flex items-center gap-2">
+              <Headphones className="w-3.5 h-3.5 text-[#D94E28]" />
+              <span><strong className="text-[#141311]">Solutions Specialist</strong> 1-on-1</span>
             </div>
-          </ScrollReveal>
+            <div className="px-4 py-2 rounded-full bg-white border border-[#E6E0D6] shadow-paper flex items-center gap-2">
+              <Languages className="w-3.5 h-3.5 text-[#166534]" />
+              <span><strong className="text-[#141311]">Hindi · Gujarati · English</strong> Live</span>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Main Interactive Booking Interface */}
-      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 overflow-x-hidden">
+      <section className="py-14 sm:py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
           {/* Left Column: Session Overview, Interactive Audio Preview, & Enterprise Trust */}
           <div className="lg:col-span-5 space-y-6">
-            <ScrollReveal direction="right" delay={100} className="space-y-6">
-              {/* Main Dark Overview Card */}
-              <div
-                style={{ backgroundColor: '#141311' }}
-                className="p-8 rounded-3xl bg-[#141311] text-white border border-[#D94E28]/30 shadow-[0_20px_50px_rgba(0,0,0,0.4)] relative overflow-hidden "
-              >
-                <div className="absolute top-0 right-0 w-64 h-64 bg-[#D94E28]/10 rounded-full blur-3xl pointer-events-none" />
-
+            <ScrollReveal direction="up" delay={60} className="space-y-6">
+              {/* Main Editorial Charcoal Overview Card */}
+              <div className="p-7 sm:p-8 rounded-3xl bg-[#141311] text-[#FAF8F5] border border-[#262420] shadow-paper-lg">
                 <div className="flex items-center justify-between mb-4">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D94E28]/10 border border-[#D94E28]/30 text-[10px] font-extrabold uppercase tracking-widest text-[#D94E28]">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D94E28]/15 border border-[#D94E28]/35 text-[10px] font-bold uppercase tracking-widest text-[#F07A57]">
                     <Zap className="w-3 h-3" />
                     <span>Live 30-Min Agenda</span>
                   </span>
-                  <span className="text-[11px] font-mono text-slate-400">
-                    Complimentary • No Pitch
+                  <span className="text-[11px] font-mono text-[#A8A095]">
+                    Complimentary · No Pitch
                   </span>
                 </div>
 
-                <h2 className="text-2xl font-extrabold text-white mb-2 tracking-tight">
+                <h2 className="font-editorial text-2xl sm:text-3xl text-[#FAF8F5] mb-2">
                   What Happens in Your Live Demo?
                 </h2>
-                <p className="text-xs text-slate-400 leading-relaxed mb-6">
-                  Unlike traditional slide presentations, we spend 80% of the session placing live phone calls and inspecting production latency.
+                <p className="text-xs text-[#CFC7BA] leading-relaxed mb-6">
+                  Instead of slide decks, we spend 80% of the session placing real phone and WhatsApp calls tailored to your business.
                 </p>
 
-                {/* 3 Step Interactive Timeline */}
                 <div className="space-y-5 text-xs">
-                  {/* Step 1 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-[#D94E28]/10 border border-[#D94E28]/30 text-[#D94E28] flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-[#D94E28] group-hover:text-[#141311] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-[#D94E28]/15 border border-[#D94E28]/35 text-[#F07A57] flex items-center justify-center font-mono font-bold shrink-0">
                       01
                     </div>
                     <div>
-                      <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
+                      <div className="font-bold text-[#FAF8F5] text-sm mb-1 flex items-center gap-2">
                         <span>Live Phone Call to Your Device</span>
-                        <span className="text-[10px] font-semibold text-[#F07A57] bg-emerald-400/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-semibold text-[#F07A57] bg-white/10 px-2 py-0.5 rounded-full">
                           Min 0–10
                         </span>
                       </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        Our AI calls your phone live. Test interruptions mid-sentence, speak colloquial Hinglish, and test background noise handling.
+                      <p className="text-[#A8A095] leading-relaxed">
+                        TalkNex dials your mobile live. Interrupt mid-sentence, mix Hinglish or Gujarati, and experience natural conversation flow.
                       </p>
                     </div>
                   </div>
 
-                  {/* Step 2 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-transparent border border-cyan-500/30 text-cyan-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-cyan-400 group-hover:text-[#141311] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-[#FAF8F5] flex items-center justify-center font-mono font-bold shrink-0">
                       02
                     </div>
                     <div>
-                      <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
+                      <div className="font-bold text-[#FAF8F5] text-sm mb-1 flex items-center gap-2">
                         <span>Custom Industry Script Run</span>
-                        <span className="text-[10px] font-semibold text-cyan-400 bg-cyan-400/10 px-2 py-0.5 rounded-full">
+                        <span className="text-[10px] font-semibold text-[#CFC7BA] bg-white/10 px-2 py-0.5 rounded-full">
                           Min 10–20
                         </span>
                       </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        We configure your specific business scenario—real estate lead qualification, clinic appointment booking, or COD confirmation.
+                      <p className="text-[#A8A095] leading-relaxed">
+                        We configure your specific use case — real estate visits, clinic reminders, admissions counseling, or COD verification.
                       </p>
                     </div>
                   </div>
 
-                  {/* Step 3 */}
                   <div className="flex items-start gap-3.5 group">
-                    <div className="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 text-purple-400 flex items-center justify-center font-mono font-bold shrink-0 group-hover:scale-105 group-hover:bg-purple-400 group-hover:text-[#141311] transition-all">
+                    <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 text-[#FAF8F5] flex items-center justify-center font-mono font-bold shrink-0">
                       03
                     </div>
                     <div>
-                      <div className="font-bold text-white text-sm mb-1 flex items-center gap-2">
-                        <span>SIP, CRM &amp; Commercial Review</span>
-                        <span className="text-[10px] font-semibold text-purple-400 bg-purple-400/10 px-2 py-0.5 rounded-full">
+                      <div className="font-bold text-[#FAF8F5] text-sm mb-1 flex items-center gap-2">
+                        <span>Phone, WhatsApp &amp; CRM Review</span>
+                        <span className="text-[10px] font-semibold text-[#CFC7BA] bg-white/10 px-2 py-0.5 rounded-full">
                           Min 20–30
                         </span>
                       </div>
-                      <p className="text-slate-400 leading-relaxed">
-                        Connect your carrier SIP trunk, review CRM webhooks (Zoho, HubSpot, Salesforce), and map minute pricing with zero guesswork.
+                      <p className="text-[#A8A095] leading-relaxed">
+                        Map your caller ID, WhatsApp follow-ups, CRM sync (Zoho, HubSpot, Sheets), and plan volume with clear pricing.
                       </p>
                     </div>
                   </div>
                 </div>
 
-                {/* Voice Architect Host Card */}
                 <div className="mt-8 pt-6 border-t border-white/10 flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 p-0.5 shrink-0">
-                    <div className="w-full h-full rounded-[14px] bg-[#141311] flex items-center justify-center text-white font-bold">
-                      <Bot className="w-6 h-6 text-[#D94E28]" />
-                    </div>
+                  <div className="w-11 h-11 rounded-2xl bg-[#D94E28] flex items-center justify-center text-white shrink-0">
+                    <Bot className="w-5 h-5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <span>TalkNex Telephony Engineering Team</span>
-                      <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <div className="text-xs font-bold text-[#FAF8F5] flex items-center gap-1.5">
+                      <span>TalkNex Onboarding Team</span>
+                      <Award className="w-3.5 h-3.5 text-[#F07A57] shrink-0" />
                     </div>
-                    <div className="text-[11px] text-slate-400">
-                      Conducted directly by Senior AI Solutions Architects
+                    <div className="text-[11px] text-[#A8A095]">
+                      Conducted directly by Emperor Smart Solutions specialists
                     </div>
                     <div className="text-[10px] text-[#F07A57] font-mono mt-0.5">
-                      ★★★★★ 4.9/5 from 2,400+ Enterprise Sessions
+                      4.9/5 average rating across live team walkthroughs
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Interactive Audio Preview Widget */}
-              <div className="p-6 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card">
+              <div className="p-6 rounded-3xl bg-white border border-[#E6E0D6] shadow-paper">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <Volume2 className="w-4 h-4 text-[#D94E28]" />
                     <span className="text-xs font-bold text-[#141311]">
-                      Sample Voice Preview (Indian Accents)
+                      Sample Call Scripts (Indian Languages)
                     </span>
                   </div>
-                  <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold">
-                    Sub-500ms
+                  <span className="text-[10px] font-mono text-[#166534] bg-[#ECFDF3] border border-[#D1FAE5] px-2 py-0.5 rounded-full font-bold">
+                    420ms
                   </span>
                 </div>
 
-                <p className="text-[11px] text-slate-500 leading-relaxed mb-4">
-                  Listen to how natural and human-like our voice agents sound before booking:
+                <p className="text-[11px] text-[#57534E] leading-relaxed mb-4">
+                  Preview how naturally TalkNex greets and qualifies callers in each language:
                 </p>
 
-                {/* Language Audio Tabs */}
                 <div className="grid grid-cols-3 gap-2 mb-4">
                   {AUDIO_SAMPLES.map((sample, idx) => (
                     <button
@@ -586,11 +423,13 @@ export default function BookDemoPage() {
                       onClick={() => handlePlayAudio(idx)}
                       className={`p-2 rounded-xl text-center border text-xs transition-all cursor-pointer ${
                         activeAudioSample === idx
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900 font-bold shadow-xs ring-1 ring-emerald-500/20'
-                          : 'border-[#E6E0D6] text-[#57534E] hover:border-slate-300 hover:bg-[#FAF8F5]'
+                          ? 'border-[#141311] bg-[#141311] text-[#FAF8F5] font-bold'
+                          : 'border-[#E6E0D6] text-[#57534E] hover:border-[#CFC7BA] hover:bg-[#FAF8F5]'
                       }`}
                     >
-                      <div className="text-[10px] text-slate-400 font-medium">{sample.native}</div>
+                      <div className={`text-[10px] font-medium ${activeAudioSample === idx ? 'text-[#CFC7BA]' : 'text-[#78716C]'}`}>
+                        {sample.native}
+                      </div>
                       <div className="text-[11px] font-bold mt-0.5 truncate flex items-center justify-center gap-1">
                         {isPlayingAudio && activeAudioSample === idx && (
                           <Radio className="w-2.5 h-2.5 text-[#D94E28] animate-pulse" />
@@ -601,67 +440,58 @@ export default function BookDemoPage() {
                   ))}
                 </div>
 
-                {/* Simulated Audio Player Box */}
-                <div className="p-4 rounded-2xl bg-[#141311] text-white border border-[#D94E28]/30 relative overflow-hidden shadow-lg">
+                <div className="p-4 rounded-2xl bg-[#FAF8F5] text-[#141311] border border-[#E6E0D6]">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[10px] font-mono text-[#D94E28] flex items-center gap-1.5">
-                      <Radio className={`w-3 h-3 ${isPlayingAudio ? 'animate-pulse text-[#D94E28]' : 'text-slate-500'}`} />
-                      <span>{isPlayingAudio ? `● Live Voice (${AUDIO_SAMPLES[activeAudioSample].lang})...` : 'Interactive AI Voice'}</span>
+                    <span className="text-[10px] font-mono text-[#D94E28] flex items-center gap-1.5 font-semibold">
+                      <Radio className={`w-3 h-3 ${isPlayingAudio ? 'animate-pulse text-[#D94E28]' : 'text-[#78716C]'}`} />
+                      <span>{isPlayingAudio ? `Playing (${AUDIO_SAMPLES[activeAudioSample].lang})…` : 'Interactive Preview'}</span>
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      Sub-500ms Turn-Taking
+                    <span className="text-[10px] font-mono text-[#78716C]">
+                      Natural Turn-Taking
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-200 italic leading-relaxed mb-3.5">
+                  <p className="text-xs text-[#3D3A35] italic leading-relaxed mb-3.5">
                     &ldquo;{AUDIO_SAMPLES[activeAudioSample].text}&rdquo;
                   </p>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                  <div className="flex items-center justify-between pt-3 border-t border-[#E6E0D6]">
                     <button
                       type="button"
                       onClick={() => handlePlayAudio(activeAudioSample)}
-                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold transition-all shadow-md cursor-pointer ${
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer ${
                         isPlayingAudio
-                          ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
-                          : 'bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] shadow-emerald-500/20'
+                          ? 'bg-[#B91C1C] hover:bg-[#991B1B] text-white'
+                          : 'bg-[#D94E28] hover:bg-[#BF3F1D] text-white'
                       }`}
                     >
                       {isPlayingAudio ? (
                         <>
                           <Square className="w-3.5 h-3.5 fill-current" />
-                          <span>Stop Voice</span>
+                          <span>Stop Preview</span>
                         </>
                       ) : (
                         <>
                           <Volume2 className="w-3.5 h-3.5" />
-                          <span>Play Audio ({AUDIO_SAMPLES[activeAudioSample].lang})</span>
+                          <span>Preview ({AUDIO_SAMPLES[activeAudioSample].lang})</span>
                         </>
                       )}
                     </button>
 
-                    {/* Animated Equalizer Bars */}
-                    <div className="flex items-end gap-1 h-5">
-                      {[14, 22, 10, 20, 12, 24, 16, 22, 11].map((h, i) => (
-                        <div
+                    <div className="flex items-center gap-1 h-5" aria-hidden="true">
+                      {[14, 20, 10, 18, 12, 20, 15, 18, 11].map((h, i) => (
+                        <span
                           key={i}
-                          className={`w-1 rounded-full bg-[#D94E28] transition-all duration-200 ${
-                            isPlayingAudio ? 'animate-pulse' : 'opacity-30'
+                          className={`w-[3px] rounded-full bg-[#D94E28] transition-all ${
+                            isPlayingAudio ? 'acoustic-bar' : 'opacity-35'
                           }`}
                           style={{
-                            height: isPlayingAudio ? `${(h * 1.5) % 20 + 4}px` : '4px'
+                            height: isPlayingAudio ? `${h}px` : '4px',
+                            animationDelay: `${(i % 5) * 0.12}s`
                           }}
                         />
                       ))}
                     </div>
-                  </div>
-
-                  {/* Device Volume Hint */}
-                  <div className="mt-2.5 pt-2 border-t border-white/5 flex items-center justify-between text-[10px] text-slate-400">
-                    <span>🔊 Turn up volume to hear AI speak</span>
-                    {isPlayingAudio && (
-                      <span className="text-[#D94E28] font-bold animate-pulse">● Audio Active</span>
-                    )}
                   </div>
                 </div>
               </div>
@@ -828,12 +658,12 @@ export default function BookDemoPage() {
                               }}
                               className={`relative p-3 rounded-2xl border text-center transition-all duration-200 group cursor-pointer ${
                                 isSelected
-                                  ? 'bg-[#141311] text-white border-emerald-500 shadow-md ring-2 ring-emerald-500/20 -translate-y-0.5'
-                                  : 'bg-white text-slate-700 border-[#E6E0D6] hover:border-emerald-300 hover:bg-[#FAF8F5]'
+                                  ? 'bg-[#141311] text-white border-[#141311] shadow-paper -translate-y-0.5'
+                                  : 'bg-white text-[#3D3A35] border-[#E6E0D6] hover:border-[#CFC7BA] hover:bg-[#FAF8F5]'
                               }`}
                             >
                               {idx === 0 && (
-                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#D94E28] text-[#141311] text-[9px] font-extrabold tracking-wider uppercase whitespace-nowrap shadow-xs">
+                                <span className="absolute -top-2 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-[#D94E28] text-white text-[9px] font-bold tracking-wider uppercase whitespace-nowrap shadow-xs">
                                   Earliest
                                 </span>
                               )}
@@ -889,16 +719,16 @@ export default function BookDemoPage() {
                                 onClick={() => setSelectedSlot(slot)}
                                 className={`py-3 px-3.5 rounded-xl border text-xs transition-all flex items-center justify-between cursor-pointer ${
                                   isSelected
-                                    ? 'bg-[#D94E28] text-[#141311] border-[#D94E28] font-extrabold shadow-sm -translate-y-0.5'
-                                    : 'bg-white text-slate-700 border-[#E6E0D6] hover:border-emerald-300 hover:bg-[#FAF8F5] font-medium'
+                                    ? 'bg-[#D94E28] text-white border-[#D94E28] font-bold shadow-sm -translate-y-0.5'
+                                    : 'bg-white text-[#3D3A35] border-[#E6E0D6] hover:border-[#CFC7BA] hover:bg-[#FAF8F5] font-medium'
                                 }`}
                               >
                                 <span className="text-xs tracking-tight">{slot}</span>
                                 <span
                                   className={`text-[10px] px-2 py-0.5 rounded-md font-semibold ${
                                     isSelected
-                                      ? 'bg-[#141311] text-[#D94E28]'
-                                      : 'bg-slate-100 text-slate-500'
+                                      ? 'bg-white/20 text-white'
+                                      : 'bg-[#F3EFE8] text-[#57534E]'
                                   }`}
                                 >
                                   {period}
@@ -911,9 +741,9 @@ export default function BookDemoPage() {
                     )}
 
                     {/* Live Selected Slot Preview Banner */}
-                    <div className="p-3.5 rounded-2xl bg-[#D94E28]/10 border border-[#D94E28]/30 flex items-center justify-between gap-3">
+                    <div className="p-3.5 rounded-2xl bg-[#FDF0EC] border border-[#F5D2C5] flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <div className="w-8 h-8 rounded-xl bg-[#D94E28] text-[#141311] flex items-center justify-center shrink-0 font-bold">
+                        <div className="w-8 h-8 rounded-xl bg-[#D94E28] text-white flex items-center justify-center shrink-0 font-bold">
                           <Check className="w-4 h-4" />
                         </div>
                         <div className="truncate">
@@ -950,7 +780,7 @@ export default function BookDemoPage() {
                               value={formData.name}
                               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                               placeholder="e.g. Rakesh Patel"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10"
                             />
                           </div>
                         </div>
@@ -967,7 +797,7 @@ export default function BookDemoPage() {
                               value={formData.email}
                               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                               placeholder="rakesh@company.com"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10"
                             />
                           </div>
                         </div>
@@ -989,7 +819,7 @@ export default function BookDemoPage() {
                               value={formData.phone}
                               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                               placeholder="98765 43210"
-                              className="w-full px-4 py-2.5 rounded-r-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full px-4 py-2.5 rounded-r-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10"
                             />
                           </div>
                           <span className="text-[10px] text-emerald-700 font-medium mt-1 block">
@@ -1009,7 +839,7 @@ export default function BookDemoPage() {
                               value={formData.company}
                               onChange={(e) => setFormData({ ...formData, company: e.target.value })}
                               placeholder="Apex Realty Pvt Ltd"
-                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10"
                             />
                           </div>
                         </div>
@@ -1023,7 +853,7 @@ export default function BookDemoPage() {
                         <select
                           value={formData.industry}
                           onChange={(e) => setFormData({ ...formData, industry: e.target.value })}
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 bg-white"
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10 bg-white"
                         >
                           <option value="Real Estate">Real Estate &amp; Property Developers (Site visits &amp; leads)</option>
                           <option value="Healthcare">Healthcare &amp; Hospitals (Patient reminders &amp; bookings)</option>
@@ -1073,7 +903,7 @@ export default function BookDemoPage() {
                               onClick={() => setSelectedVolume(vol)}
                               className={`py-2 px-2.5 rounded-xl text-center border text-[11px] font-medium transition-all ${
                                 selectedVolume === vol
-                                  ? 'bg-emerald-50 text-emerald-900 border-emerald-500 font-bold'
+                                  ? 'bg-emerald-50 text-emerald-900 border-[#141311] font-bold'
                                   : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6] hover:border-slate-300'
                               }`}
                             >
@@ -1093,7 +923,7 @@ export default function BookDemoPage() {
                           value={formData.requirements}
                           onChange={(e) => setFormData({ ...formData, requirements: e.target.value })}
                           placeholder="e.g. We want to test Zoho CRM webhook sync and handling interruptions in Hindi..."
-                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-xs text-[#141311] placeholder:text-slate-400 focus:outline-none focus:border-[#141311] focus:ring-2 focus:ring-[#141311]/10"
                         />
                       </div>
                     </div>
@@ -1102,11 +932,11 @@ export default function BookDemoPage() {
                     <button
                       type="submit"
                       disabled={loading || !selectedDate || !selectedSlot}
-                      className="w-full py-4 px-6 rounded-2xl bg-[#D94E28] hover:bg-[#BF3F1D] text-[#141311] text-sm font-extrabold shadow-paper hover:shadow-paper transition-all duration-200 transform hover:-translate-y-0.5 flex items-center justify-center gap-2 disabled:opacity-50 disabled:hover:translate-y-0 cursor-pointer"
+                      className="w-full py-4 px-6 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold shadow-paper transition-all duration-200 active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
                       {loading ? (
                         <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 border-2 border-[#141311] border-t-transparent rounded-full animate-spin" />
+                          <div className="w-4 h-4 border-2 border-[#FAF8F5] border-t-transparent rounded-full animate-spin" />
                           <span>Locking in Your Demonstration Slot...</span>
                         </div>
                       ) : (

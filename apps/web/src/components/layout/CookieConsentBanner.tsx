@@ -14,20 +14,48 @@ interface ConsentPreferences {
 
 const CONSENT_STORAGE_KEY = 'talknex_cookie_consent_v1';
 
+function broadcastBannerState(visible: boolean) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('talknex:cookie-banner-state', { detail: { visible } }));
+}
+
 export function CookieConsentBanner() {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [analytics, setAnalytics] = useState(true);
   const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+    let shouldShow = false;
     try {
       const raw = localStorage.getItem(CONSENT_STORAGE_KEY);
-      if (!raw) setVisible(true);
+      if (!raw) shouldShow = true;
     } catch {
-      setVisible(true);
+      shouldShow = true;
     }
+
+    if (shouldShow) {
+      // Slight frame tick so CSS slide-up entrance animates smoothly
+      const timer = setTimeout(() => {
+        setVisible(true);
+        broadcastBannerState(true);
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+    broadcastBannerState(false);
+    return undefined;
   }, []);
+
+  useEffect(() => {
+    if (!showPrefs) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPrefs(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showPrefs]);
 
   const persistConsent = (nextAnalytics: boolean, nextMarketing: boolean) => {
     const prefs: ConsentPreferences = {
@@ -45,16 +73,22 @@ export function CookieConsentBanner() {
     }
     setShowPrefs(false);
     setVisible(false);
+    broadcastBannerState(false);
   };
 
-  if (!visible) return null;
+  if (!mounted) return null;
 
   return (
     <>
       <div
         role="region"
         aria-label="Cookie and privacy preferences"
-        className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-4 sm:p-5 shadow-paper-lg"
+        aria-hidden={!visible}
+        className={`fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-4 sm:p-5 shadow-paper-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible
+            ? 'opacity-100 translate-y-0 pointer-events-auto'
+            : 'opacity-0 translate-y-6 pointer-events-none'
+        }`}
       >
         <div className="flex items-start gap-3">
           <div className="w-9 h-9 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-[#D94E28] flex items-center justify-center shrink-0">
@@ -65,20 +99,29 @@ export function CookieConsentBanner() {
               <h2 className="text-xs sm:text-sm font-bold text-[#141311]">Your privacy &amp; cookie choices</h2>
               <button
                 type="button"
+                tabIndex={visible ? 0 : -1}
                 onClick={() => persistConsent(false, false)}
                 aria-label="Close and keep essential cookies only"
-                className="text-[#78716C] hover:text-[#141311] p-0.5 cursor-pointer"
+                className="text-[#78716C] hover:text-[#141311] p-0.5 rounded-lg hover:bg-[#FAF8F5] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <p className="text-[11px] sm:text-xs text-[#57534E] leading-relaxed">
               We use essential cookies to keep your workspace signed in securely, and optional analytics to improve call quality and speed. Read our{' '}
-              <Link href="/privacy-policy" className="text-[#D94E28] underline hover:text-[#BF3F1D]">
+              <Link
+                href="/privacy-policy"
+                tabIndex={visible ? 0 : -1}
+                className="text-[#D94E28] underline hover:text-[#BF3F1D]"
+              >
                 Privacy Policy
               </Link>{' '}
               and{' '}
-              <Link href="/cookie-policy" className="text-[#D94E28] underline hover:text-[#BF3F1D]">
+              <Link
+                href="/cookie-policy"
+                tabIndex={visible ? 0 : -1}
+                className="text-[#D94E28] underline hover:text-[#BF3F1D]"
+              >
                 Cookie Policy
               </Link>
               .
@@ -86,20 +129,23 @@ export function CookieConsentBanner() {
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
+                tabIndex={visible ? 0 : -1}
                 onClick={() => persistConsent(true, true)}
-                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer"
               >
                 Accept All
               </button>
               <button
                 type="button"
+                tabIndex={visible ? 0 : -1}
                 onClick={() => persistConsent(false, false)}
-                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer"
               >
                 Essential Only
               </button>
               <button
                 type="button"
+                tabIndex={visible ? 0 : -1}
                 onClick={() => setShowPrefs(true)}
                 className="px-3 py-2 rounded-full text-[#57534E] hover:text-[#141311] hover:bg-[#FAF8F5] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               >
@@ -112,12 +158,17 @@ export function CookieConsentBanner() {
       </div>
 
       {showPrefs && (
-        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+          className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4 animate-editorial-in"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowPrefs(false);
+          }}
+        >
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="cookie-prefs-title"
-            className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-5 sm:p-6 shadow-paper-lg space-y-4"
+            className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-5 sm:p-6 shadow-paper-lg space-y-4 animate-modal-in"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
               <h3 id="cookie-prefs-title" className="text-base font-bold text-[#141311]">
@@ -127,7 +178,7 @@ export function CookieConsentBanner() {
                 type="button"
                 onClick={() => setShowPrefs(false)}
                 aria-label="Close preferences"
-                className="text-[#78716C] hover:text-[#141311] p-1 cursor-pointer"
+                className="text-[#78716C] hover:text-[#141311] p-1 rounded-lg hover:bg-[#FAF8F5] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -181,14 +232,14 @@ export function CookieConsentBanner() {
               <button
                 type="button"
                 onClick={() => persistConsent(false, false)}
-                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#F3EFE8] hover:bg-[#E6E0D6] text-[#141311] text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer"
               >
                 Essential Only
               </button>
               <button
                 type="button"
                 onClick={() => persistConsent(analytics, marketing)}
-                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-all active:scale-[0.98] cursor-pointer"
               >
                 Save Preferences
               </button>

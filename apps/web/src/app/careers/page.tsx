@@ -44,38 +44,34 @@ export default function CareersPage() {
   return (
     <div className="bg-[#FAF8F5] min-h-screen">
       {/* Dark Hero Header */}
-      <section className="relative pt-36 pb-24 bg-[#141311] text-white overflow-hidden ">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-full pointer-events-none">
-          <div className="absolute top-10 left-1/4 w-96 h-96 bg-[#D94E28]/10 rounded-full blur-[140px]"></div>
-          <div className="absolute top-24 right-1/4 w-96 h-96 bg-transparent rounded-full blur-[160px]"></div>
-        </div>
+      <section className="relative pt-36 pb-24 bg-[#FAF8F5] text-[#141311] border-b border-[#E6E0D6] overflow-hidden ">
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-semibold text-[#F07A57] mb-6 backdrop-blur-md">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E6E0D6] shadow-paper text-xs font-semibold text-[#D94E28] mb-6 backdrop-blur-md">
             <Briefcase className="w-3.5 h-3.5" />
             <span>Join Emperor Smart Solutions</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white mb-6">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
             Build the Future of{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-[#D94E28]">
+            <span className="italic text-[#D94E28]">
               Conversational Voice AI
             </span>
           </h1>
 
-          <p className="text-base sm:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed mb-10">
+          <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
             Join our mission to revolutionize business speech across India. Work on cutting-edge neural models, low-latency audio pipelines, and high-impact enterprise SaaS.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-slate-300">
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-[#F07A57] font-bold">Fast-Growing</span> AI Team
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#57534E]">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
+              <span className="text-[#D94E28] font-bold">Fast-Growing</span> AI Team
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
               <span>Competitive ESOPs & Perks</span>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 backdrop-blur">
-              <span className="text-purple-400 font-bold">Hybrid</span> Work Flexibility
+            <div className="px-4 py-2 rounded-xl bg-white border border-[#E6E0D6] shadow-paper backdrop-blur">
+              <span className="text-[#D94E28] font-bold">Hybrid</span> Work Flexibility
             </div>
           </div>
         </div>
@@ -87,7 +83,7 @@ export default function CareersPage() {
           {openings.map((job, i) => (
             <ScrollReveal key={i} delay={i * 80} direction="up">
               <div
-                className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-emerald-400 hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6 group"
+                className="p-8 sm:p-10 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card hover:border-[#CFC7BA] hover:shadow-xl transition-all duration-300 flex flex-col md:flex-row md:items-center justify-between gap-6 group"
               >
                 <div>
                   <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#D94E28] mb-2">

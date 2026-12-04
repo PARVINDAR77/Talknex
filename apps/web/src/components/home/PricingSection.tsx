@@ -115,7 +115,7 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
   const visiblePlans = rawPlans.filter((p) => p.monthlyPriceInr > 0).slice(0, 4);
 
   return (
-    <section id="pricing" className="py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
+    <section id="pricing" className="scroll-mt-24 py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
           <div className="max-w-2xl">
@@ -129,13 +129,19 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
           </div>
 
           {/* Monthly / Yearly Toggle */}
-          <div className="inline-flex items-center p-1 rounded-full bg-[#F3EFE8] border border-[#E6E0D6] w-fit">
+          <div
+            role="tablist"
+            aria-label="Billing cycle"
+            className="inline-flex items-center p-1 rounded-full bg-[#F3EFE8] border border-[#E6E0D6] w-fit"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={billingCycle === 'monthly'}
               onClick={() => setBillingCycle('monthly')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer ${
                 billingCycle === 'monthly'
-                  ? 'bg-[#141311] text-[#FAF8F5]'
+                  ? 'bg-[#141311] text-[#FAF8F5] shadow-sm'
                   : 'text-[#57534E] hover:text-[#141311]'
               }`}
             >
@@ -143,10 +149,12 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={billingCycle === 'yearly'}
               onClick={() => setBillingCycle('yearly')}
-              className={`px-4 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer inline-flex items-center gap-1.5 ${
                 billingCycle === 'yearly'
-                  ? 'bg-[#141311] text-[#FAF8F5]'
+                  ? 'bg-[#141311] text-[#FAF8F5] shadow-sm'
                   : 'text-[#57534E] hover:text-[#141311]'
               }`}
             >
@@ -180,10 +188,10 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
             return (
               <div
                 key={plan.id || plan.slug}
-                className={`rounded-2xl p-6 flex flex-col justify-between border transition-colors ${
+                className={`rounded-2xl p-6 flex flex-col justify-between border transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 ${
                   isFeatured
                     ? 'bg-[#141311] text-[#FAF8F5] border-[#141311] shadow-paper-lg'
-                    : 'bg-[#FAF8F5] text-[#141311] border-[#E6E0D6] hover:border-[#CFC7BA]'
+                    : 'bg-[#FAF8F5] text-[#141311] border-[#E6E0D6] hover:border-[#CFC7BA] hover:shadow-paper'
                 }`}
               >
                 <div>
@@ -205,7 +213,10 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
                   </p>
 
                   <div className="my-6 pb-6 border-b border-current/10">
-                    <div className="flex items-baseline gap-1 tabular-nums">
+                    <div
+                      key={`${plan.slug}-${billingCycle}`}
+                      className="flex items-baseline gap-1 tabular-nums animate-editorial-in"
+                    >
                       <span className="font-editorial text-4xl sm:text-[42px] leading-none">
                         ₹{formatInr(displayMonthly)}
                       </span>
@@ -242,14 +253,14 @@ export function PricingSection({ initialPlans }: PricingSectionProps = {}) {
 
                 <Link
                   href={plan.ctaHref || `/register?plan=${plan.slug}`}
-                  className={`mt-8 w-full py-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${
+                  className={`group mt-8 w-full py-3 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] ${
                     isFeatured
                       ? 'bg-[#FAF8F5] hover:bg-white text-[#141311]'
                       : 'bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5]'
                   }`}
                 >
                   <span>{plan.ctaText || 'Get Started'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </div>
             );
