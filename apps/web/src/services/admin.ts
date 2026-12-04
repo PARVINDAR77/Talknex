@@ -959,7 +959,7 @@ export const adminApi = {
         demoUsers: demoOrgs > 0 ? 5 : 0,
         hasDemoData: Boolean(raw?.demoDataLoaded ?? demoOrgs > 0)
       },
-      purgeCommand: 'docker compose exec -T api npm run db:purge-demo -- --confirm',
+      purgeCommand: 'docker compose exec -T -e CONFIRM_PURGE_DEMO=YES api npm run db:purge-demo',
       seedDemoCommand: 'docker compose exec -T api npm run db:seed:demo'
     };
   }

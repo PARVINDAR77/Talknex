@@ -83,7 +83,7 @@ export default function AdminOverviewPage() {
         {error && <AdminAlert type="error" message={error} onRetry={() => loadOverview(timeRange)} />}
 
         {/* 6 Clickable Command-Center KPI Cards — ZERO fake fallbacks! */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-4">
           <AdminKpiCard
             title="Organizations"
             value={loading && !metrics ? '…' : (metrics?.totalOrganizations ?? 0).toLocaleString('en-IN')}
