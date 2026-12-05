@@ -449,21 +449,42 @@ export class LeadsQualificationService {
 
   async listQualifiedLeads(
     organizationId: string,
-    params: { temperature?: LeadTemperature; page?: number; limit?: number; search?: string } = {}
+    params: { temperature?: string; page?: number; limit?: number; search?: string } = {}
   ) {
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
 
-    const where: Record<string, unknown> = { organizationId };
-    if (params.temperature) {
-      where.temperature = params.temperature;
+    const where: Record<string, any> = { organizationId };
+    const tempFilter = (params.temperature || '').toUpperCase();
+    if (tempFilter === 'CALLBACKS') {
+      where.OR = [
+        { callRecord: { endedReason: 'CALLBACK_SCHEDULED' } },
+        { nextAction: { contains: 'Callback', mode: 'insensitive' } }
+      ];
+    } else if (
+      tempFilter === LeadTemperature.HOT ||
+      tempFilter === LeadTemperature.WARM ||
+      tempFilter === LeadTemperature.COLD
+    ) {
+      where.temperature = tempFilter;
     }
     if (params.search?.trim()) {
       const q = params.search.trim();
-      where.OR = [
+      const searchConds = [
         { summary: { contains: q, mode: 'insensitive' } },
-        { nextAction: { contains: q, mode: 'insensitive' } }
+        { nextAction: { contains: q, mode: 'insensitive' } },
+        { need: { contains: q, mode: 'insensitive' } },
+        { budget: { contains: q, mode: 'insensitive' } },
+        { campaignLead: { name: { contains: q, mode: 'insensitive' } } },
+        { campaignLead: { phoneNumber: { contains: q, mode: 'insensitive' } } },
+        { callRecord: { callerNumber: { contains: q, mode: 'insensitive' } } }
       ];
+      if (where.OR) {
+        where.AND = [{ OR: where.OR }, { OR: searchConds }];
+        delete where.OR;
+      } else {
+        where.OR = searchConds;
+      }
     }
 
     const [total, rows] = await Promise.all([
@@ -483,18 +504,49 @@ export class LeadsQualificationService {
     const items = await Promise.all(
       rows.map(async (row) => {
         const mapped = this.mapQualification(row);
+        const extracted = (mapped.extractedData || {}) as Record<string, any>;
+        const leadFields = ((row.campaignLead?.customFields as Record<string, any>) || {});
         const signedUrl = row.callRecord?.recordingS3Key
           ? await this.generateRecordingSignedUrl(row.callRecord.recordingS3Key)
           : row.callRecord?.recordingUrl ?? null;
 
         const phoneNumber =
-          row.campaignLead?.phoneNumber ?? row.callRecord?.callerNumber ?? '';
+          (typeof extracted.phoneNumber === 'string' && extracted.phoneNumber) ||
+          row.campaignLead?.phoneNumber ||
+          row.callRecord?.callerNumber ||
+          '';
+
+        const leadName =
+          (typeof extracted.customerName === 'string' && extracted.customerName) ||
+          row.campaignLead?.name ||
+          row.callRecord?.callerLabel ||
+          row.callRecord?.callerNumber ||
+          'Inbound Caller';
+
+        const callbackLabelIst =
+          (typeof extracted.callbackLabelIst === 'string' && extracted.callbackLabelIst) ||
+          (typeof leadFields.callbackLabelIst === 'string' && leadFields.callbackLabelIst) ||
+          null;
+
+        const callbackScheduledAt =
+          (typeof extracted.callbackScheduledAt === 'string' && extracted.callbackScheduledAt) ||
+          (row.campaignLead?.nextRetryAt ? row.campaignLead.nextRetryAt.toISOString() : null);
 
         return {
           ...mapped,
-          leadName: row.campaignLead?.name ?? row.callRecord?.callerNumber ?? 'Inbound Caller',
+          leadName,
           phoneNumber,
           callerNumber: phoneNumber,
+          phoneVerified: Boolean(extracted.phoneVerified || leadFields.phoneVerified),
+          companyName: extracted.companyName || leadFields.companyName || null,
+          serviceInterest: extracted.serviceInterest || leadFields.serviceInterest || row.need || null,
+          preferredSlot: extracted.preferredSlot || leadFields.preferredSlot || null,
+          callbackLabelIst,
+          callbackScheduledAt,
+          callbackReason: extracted.callbackReason || leadFields.callbackReason || null,
+          endedReason: row.callRecord?.endedReason ?? null,
+          agentName: row.callRecord?.agentName ?? null,
+          callCreatedAt: row.callRecord?.createdAt ?? row.createdAt,
           callDurationSeconds: row.callRecord?.durationSeconds ?? 0,
           channel: row.callRecord?.channel ?? VoiceChannel.PSTN_SIP,
           recordingUrl: signedUrl,
@@ -502,6 +554,9 @@ export class LeadsQualificationService {
           callRecord: {
             id: row.callRecord?.id ?? row.callRecordId,
             callerNumber: phoneNumber,
+            agentName: row.callRecord?.agentName ?? null,
+            endedReason: row.callRecord?.endedReason ?? null,
+            durationSeconds: row.callRecord?.durationSeconds ?? 0,
             recordingUrl: signedUrl,
             turns: row.callRecord?.turns ?? []
           }

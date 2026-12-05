@@ -4,6 +4,8 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
+  BadgeCheck,
+  CalendarClock,
   CheckCircle2,
   Eye,
   Flame,
@@ -11,11 +13,26 @@ import {
   Search,
   Send,
   Snowflake,
+  Sparkles,
   Sun,
   Target,
   X
 } from 'lucide-react';
 import { portalApi, type QualifiedLeadItem } from '../../../services/portal';
+
+function formatIstDateTime(val?: string | Date | null): string {
+  if (!val) return '—';
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+}
 
 function LeadsContent() {
   const searchParams = useSearchParams();
@@ -63,6 +80,7 @@ function LeadsContent() {
       loadLeads();
     }, 200);
     return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [temperature, search, page]);
 
   const handleSyncCrm = async (lead: QualifiedLeadItem) => {
@@ -86,7 +104,7 @@ function LeadsContent() {
   const getTempBadge = (temp: string) => {
     if (temp === 'HOT') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/15 text-[#B91C1C] border border-red-200">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-50 text-[#B91C1C] border border-red-200">
           <Flame className="w-3 h-3" />
           HOT
         </span>
@@ -94,7 +112,7 @@ function LeadsContent() {
     }
     if (temp === 'WARM') {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500/15 text-[#B45309] border border-amber-500/30">
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-50 text-[#B45309] border border-amber-200">
           <Sun className="w-3 h-3" />
           WARM
         </span>
@@ -119,29 +137,44 @@ function LeadsContent() {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Qualified Leads</h2>
+          <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">AI-Captured Leads &amp; Callbacks</h2>
           <p className="text-xs text-[#57534E] mt-0.5">
-            Automatic BANT qualification scores, call recordings, transcripts, and 1-click CRM push.
+            Inspect verified phone inquiries, scheduled callbacks, qualification scores, transcripts, and CRM sync status.
           </p>
         </div>
+        <button
+          type="button"
+          onClick={loadLeads}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#E6E0D6] text-xs font-bold text-[#141311] cursor-pointer disabled:opacity-50 self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh Live</span>
+        </button>
       </div>
 
       {/* Filter & Search Toolbar */}
       <div className="bg-white p-3 rounded-2xl border border-[#E6E0D6] flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto">
-          {['ALL', 'HOT', 'WARM', 'COLD'].map((t) => (
+          {[
+            { key: 'ALL', label: 'All Leads' },
+            { key: 'HOT', label: 'HOT' },
+            { key: 'WARM', label: 'WARM' },
+            { key: 'COLD', label: 'COLD' },
+            { key: 'CALLBACKS', label: 'Scheduled Callbacks' }
+          ].map((t) => (
             <button
-              key={t}
+              key={t.key}
               type="button"
               onClick={() => {
                 setPage(1);
-                setTemperature(t);
+                setTemperature(t.key);
               }}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                temperature === t ? 'bg-[#141311] text-[#FAF8F5]' : 'text-[#57534E] hover:text-[#141311]'
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer whitespace-nowrap ${
+                temperature === t.key ? 'bg-[#141311] text-[#FAF8F5]' : 'text-[#57534E] hover:text-[#141311]'
               }`}
             >
-              {t}
+              {t.label}
             </button>
           ))}
         </div>
@@ -155,8 +188,8 @@ function LeadsContent() {
               setPage(1);
               setSearch(e.target.value);
             }}
-            placeholder="Search summary, phone, or next action..."
-            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
+            placeholder="Search name, phone, need, or summary..."
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#78716C] focus:border-[#D94E28] focus:outline-none"
           />
         </div>
       </div>
@@ -183,9 +216,9 @@ function LeadsContent() {
       ) : leads.length === 0 ? (
         <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-2">
           <Target className="w-9 h-9 text-[#78716C] mx-auto" />
-          <p className="text-sm font-bold text-[#141311]">No qualified leads found</p>
+          <p className="text-sm font-bold text-[#141311]">No leads match this filter yet</p>
           <p className="text-xs text-[#57534E]">
-            Completed AI calls automatically score BANT intent and appear here.
+            Completed AI calls, verified phone inquiries, and scheduled callbacks appear here automatically.
           </p>
         </div>
       ) : (
@@ -194,10 +227,10 @@ function LeadsContent() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="bg-[#FAF8F5] border-b border-[#E6E0D6] text-[#57534E]">
-                  <th className="py-3.5 px-4 font-semibold">Contact &amp; Summary</th>
-                  <th className="py-3.5 px-4 font-semibold">Temperature</th>
+                  <th className="py-3.5 px-4 font-semibold">Contact &amp; AI Summary</th>
+                  <th className="py-3.5 px-4 font-semibold">Captured</th>
+                  <th className="py-3.5 px-4 font-semibold">Status &amp; Callback</th>
                   <th className="py-3.5 px-4 font-semibold text-right">Score</th>
-                  <th className="py-3.5 px-4 font-semibold">CRM Sync</th>
                   <th className="py-3.5 px-4 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
@@ -205,49 +238,63 @@ function LeadsContent() {
                 {leads.map((lead) => {
                   const displayPhone =
                     lead.phoneNumber || lead.callerNumber || lead.callRecord?.callerNumber || '';
-                  const displayContact =
-                    lead.leadName && displayPhone && lead.leadName !== displayPhone
-                      ? `${lead.leadName} (${displayPhone})`
-                      : displayPhone || lead.leadName || 'Inbound Caller';
+                  const displayName = lead.leadName || 'Inbound Caller';
                   return (
-                  <tr key={lead.id} className="hover:bg-[#FAF8F5]">
-                    <td className="py-3.5 px-4 max-w-md">
-                      <div className="font-bold text-[#141311]">
-                        {displayContact}
-                      </div>
-                      <p className="text-[11px] text-[#57534E] line-clamp-1 mt-0.5">{lead.summary}</p>
-                    </td>
-                    <td className="py-3.5 px-4">{getTempBadge(lead.temperature)}</td>
-                    <td className="py-3.5 px-4 text-right font-mono font-extrabold text-[#141311] tabular-nums">
-                      {lead.score}/100
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] border border-[#E6E0D6] text-[#3D3A35]">
-                        {lead.crmSyncStatus}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLead(lead)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5 text-[#D94E28]" />
-                          <span>Inspect</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={syncingId === lead.id}
-                          onClick={() => handleSyncCrm(lead)}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
-                        >
-                          <Send className="w-3 h-3" />
-                          <span>{syncingId === lead.id ? 'Pushing...' : 'Push CRM'}</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                    <tr key={lead.id} className="hover:bg-[#FAF8F5]">
+                      <td className="py-3.5 px-4 max-w-md">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-bold text-[#141311]">{displayName}</span>
+                          {displayPhone && displayPhone !== displayName && (
+                            <span className="font-mono text-[11px] text-[#57534E]">{displayPhone}</span>
+                          )}
+                          {lead.phoneVerified && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#166534] border border-[#BBF7D0]">
+                              <BadgeCheck className="w-3 h-3" />
+                              Verified
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-[#57534E] line-clamp-1 mt-0.5">{lead.summary}</p>
+                      </td>
+                      <td className="py-3.5 px-4 text-[#57534E] whitespace-nowrap">
+                        {formatIstDateTime(lead.callCreatedAt || lead.createdAt)}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {getTempBadge(lead.temperature)}
+                          {lead.callbackLabelIst && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-[#B45309] border border-amber-200">
+                              <CalendarClock className="w-3 h-3" />
+                              {lead.callbackLabelIst}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-mono font-extrabold text-[#141311] tabular-nums">
+                        {lead.score}/100
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedLead(lead)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5 text-[#D94E28]" />
+                            <span>Inspect</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={syncingId === lead.id}
+                            onClick={() => handleSyncCrm(lead)}
+                            className="px-2.5 py-1.5 rounded-lg bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-extrabold inline-flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>{syncingId === lead.id ? 'Pushing...' : 'Push CRM'}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
                   );
                 })}
               </tbody>
@@ -280,43 +327,81 @@ function LeadsContent() {
         </div>
       )}
 
-      {/* Slide-over Transcript & Recording Drawer */}
+      {/* Slide-over Lead, AI-Extracted Data & Transcript Drawer */}
       {selectedLead && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end">
-          <div className="w-full max-w-xl bg-white border-l border-[#E6E0D6] h-full p-6 overflow-y-auto space-y-5">
+        <div
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex justify-end"
+          onClick={() => setSelectedLead(null)}
+        >
+          <div
+            className="w-full max-w-xl bg-white border-l border-[#E6E0D6] h-full p-6 overflow-y-auto space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-base font-extrabold text-[#141311]">
-                    {selectedLead.phoneNumber ||
-                      selectedLead.callerNumber ||
-                      selectedLead.callRecord?.callerNumber ||
-                      selectedLead.leadName ||
-                      'Lead Details'}
+                    {selectedLead.leadName || selectedLead.phoneNumber || 'Lead Details'}
                   </h3>
                   {getTempBadge(selectedLead.temperature)}
+                  {selectedLead.phoneVerified && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#166534] border border-[#BBF7D0]">
+                      <BadgeCheck className="w-3 h-3" />
+                      Verified Phone
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-[#57534E] mt-0.5">
-                  Score: {selectedLead.score}/100 · Next Action: {selectedLead.nextAction}
+                <p className="text-xs text-[#57534E] mt-1">
+                  {selectedLead.phoneNumber ? `${selectedLead.phoneNumber} · ` : ''}
+                  Score: {selectedLead.score}/100 · {formatIstDateTime(selectedLead.callCreatedAt || selectedLead.createdAt)}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedLead(null)}
-                className="p-1 text-[#57534E] hover:text-[#141311] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#57534E] hover:text-[#141311] hover:bg-[#FAF8F5] cursor-pointer"
                 aria-label="Close drawer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* BANT Breakdown */}
+            {/* Callback Banner if Scheduled */}
+            {selectedLead.callbackLabelIst && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-2.5 text-xs">
+                <CalendarClock className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold text-[#92400E]">
+                    Callback Scheduled: {selectedLead.callbackLabelIst}
+                  </div>
+                  {selectedLead.callbackReason && (
+                    <div className="text-[#B45309] mt-0.5">{selectedLead.callbackReason}</div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* AI Summary & Next Step */}
+            <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-2 text-xs">
+              <div className="inline-flex items-center gap-1.5 font-extrabold text-[#141311]">
+                <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
+                <span>AI Call Summary</span>
+              </div>
+              <p className="text-[#3D3A35] leading-relaxed">{selectedLead.summary}</p>
+              <div className="font-semibold text-[#D94E28] pt-1 border-t border-[#E6E0D6]">
+                Next Action: {selectedLead.nextAction}
+              </div>
+            </div>
+
+            {/* AI-Extracted Structured Fields + BANT Breakdown */}
             <div className="grid grid-cols-2 gap-3 text-xs">
               {[
+                { label: 'Service / Need', value: selectedLead.serviceInterest || selectedLead.need || 'Not specified' },
                 { label: 'Budget', value: selectedLead.budget || 'Not specified' },
-                { label: 'Authority', value: selectedLead.authority || 'Not specified' },
-                { label: 'Need', value: selectedLead.need || 'Not specified' },
-                { label: 'Timeline', value: selectedLead.timeline || 'Not specified' }
+                { label: 'Company / Authority', value: selectedLead.companyName || selectedLead.authority || 'Direct Inquiry' },
+                { label: 'Timeline / Preferred Slot', value: selectedLead.preferredSlot || selectedLead.timeline || 'Not specified' },
+                { label: 'Assistant', value: selectedLead.agentName || 'AI Voice Assistant' },
+                { label: 'CRM Sync Status', value: selectedLead.crmSyncStatus || 'PENDING' }
               ].map((b) => (
                 <div key={b.label} className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
                   <div className="text-[10px] font-bold uppercase text-[#78716C]">{b.label}</div>
@@ -337,9 +422,9 @@ function LeadsContent() {
               </div>
             )}
 
-            {/* Transcript */}
+            {/* High-Contrast Conversation Transcript */}
             <div className="space-y-2">
-              <div className="text-xs font-bold text-[#3D3A35]">Conversation Transcript</div>
+              <div className="text-xs font-bold text-[#141311]">Conversation Transcript</div>
               {(() => {
                 const turns =
                   (selectedLead.turns && selectedLead.turns.length > 0
@@ -350,16 +435,20 @@ function LeadsContent() {
                     {turns.map((turn) => (
                       <div
                         key={turn.id}
-                        className={`p-3 rounded-xl text-xs ${
+                        className={`p-3 rounded-xl text-xs leading-relaxed ${
                           turn.speaker === 'USER'
-                            ? 'bg-[#ECFDF3] border border-[#D1FAE5] text-emerald-100'
+                            ? 'bg-[#ECFDF3] border border-[#BBF7D0] text-[#14532D]'
                             : 'bg-[#FAF8F5] border border-[#E6E0D6] text-[#141311]'
                         }`}
                       >
-                        <div className="text-[10px] font-bold uppercase text-[#57534E] mb-0.5">
-                          {turn.speaker}
+                        <div
+                          className={`text-[10px] font-extrabold uppercase tracking-wider mb-0.5 ${
+                            turn.speaker === 'USER' ? 'text-[#166534]' : 'text-[#57534E]'
+                          }`}
+                        >
+                          {turn.speaker === 'USER' ? 'Caller' : 'AI Assistant'}
                         </div>
-                        <p>{turn.text}</p>
+                        <p className="font-medium">{turn.text}</p>
                       </div>
                     ))}
                   </div>

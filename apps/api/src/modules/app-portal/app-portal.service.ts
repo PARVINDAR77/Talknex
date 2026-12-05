@@ -105,7 +105,23 @@ export class AppPortalService {
       endedAt: row.endedAt ?? null,
       createdAt: row.createdAt,
       turns: row.turns ?? undefined,
-      qualification: row.qualification ?? undefined
+      qualification: row.qualification ?? undefined,
+      ...(row.callerLabel ? { callerLabel: row.callerLabel } : {}),
+      ...(row.campaignLead
+        ? {
+            campaignLead: {
+              id: row.campaignLead.id,
+              name: row.campaignLead.name,
+              phoneNumber: row.campaignLead.phoneNumber,
+              status: row.campaignLead.status,
+              nextRetryAt: row.campaignLead.nextRetryAt ?? null,
+              customFields: row.campaignLead.customFields ?? null
+            }
+          }
+        : {})
+    } as CallRecordModel & {
+      callerLabel?: string | null;
+      campaignLead?: Record<string, unknown>;
     };
   }
 
@@ -120,6 +136,9 @@ export class AppPortalService {
       runningCampaignsCount,
       totalCallsCount,
       hotLeadsCount,
+      totalQualifiedLeadsCount,
+      callbacksScheduledCount,
+      callStatsRows,
       recentCallsRaw,
       inboxTransfers,
       trendCalls,
@@ -134,8 +153,20 @@ export class AppPortalService {
       this.prisma.leadQualification.count({
         where: { organizationId, temperature: LeadTemperature.HOT }
       }),
+      this.prisma.leadQualification.count({ where: { organizationId } }),
+      this.prisma.callRecord.count({
+        where: { organizationId, endedReason: 'CALLBACK_SCHEDULED' }
+      }),
       this.prisma.callRecord.findMany({
         where: { organizationId },
+        select: { durationSeconds: true, latencyP50Ms: true }
+      }),
+      this.prisma.callRecord.findMany({
+        where: { organizationId },
+        include: {
+          turns: { orderBy: { turnIndex: 'asc' } },
+          qualification: true
+        },
         orderBy: { createdAt: 'desc' },
         take: 8
       }),
@@ -149,6 +180,15 @@ export class AppPortalService {
         select: { id: true, createdAt: true }
       })
     ]);
+
+    const totalDurationSeconds = callStatsRows.reduce((s, r) => s + (r.durationSeconds || 0), 0);
+    const latencyValues = callStatsRows
+      .map((r) => r.latencyP50Ms)
+      .filter((v): v is number => typeof v === 'number' && v > 0);
+    const avgLatencyMs =
+      latencyValues.length > 0
+        ? Math.round(latencyValues.reduce((a, b) => a + b, 0) / latencyValues.length)
+        : 0;
 
     const pendingTransfers = inboxTransfers.filter((t) => t.status === 'RINGING');
     const urgentActions: Array<{
@@ -243,6 +283,10 @@ export class AppPortalService {
         runningCampaigns: runningCampaignsCount,
         totalCalls: totalCallsCount,
         hotLeads: hotLeadsCount,
+        totalQualifiedLeads: totalQualifiedLeadsCount,
+        callbacksScheduled: callbacksScheduledCount,
+        totalTalkMinutes: Math.round((totalDurationSeconds / 60) * 10) / 10,
+        avgLatencyMs,
         pendingTransfers: pendingTransfers.length,
         walletBalancePaise: wallet.walletBalancePaise,
         walletBalanceInr: wallet.walletBalanceInr,
@@ -361,26 +405,64 @@ export class AppPortalService {
 
   async listCalls(
     organizationId: string,
-    params: { page?: number; limit?: number; channel?: VoiceChannel } = {}
+    params: {
+      page?: number;
+      limit?: number;
+      channel?: VoiceChannel;
+      search?: string;
+      endedReason?: string;
+    } = {}
   ) {
     const page = Math.max(1, Number(params.page) || 1);
     const limit = Math.min(100, Math.max(1, Number(params.limit) || 20));
 
-    const where: Record<string, unknown> = { organizationId };
-    if (params.channel) {
+    const where: Record<string, any> = { organizationId };
+    if (params.channel && (params.channel as string) !== 'ALL') {
       where.channel = params.channel;
     }
+    if (params.endedReason && params.endedReason !== 'ALL') {
+      where.endedReason = params.endedReason;
+    }
+    if (params.search?.trim()) {
+      const q = params.search.trim();
+      where.OR = [
+        { callerNumber: { contains: q, mode: 'insensitive' } },
+        { callerLabel: { contains: q, mode: 'insensitive' } },
+        { agentName: { contains: q, mode: 'insensitive' } },
+        { endedReason: { contains: q, mode: 'insensitive' } }
+      ];
+    }
 
-    const [total, rows] = await Promise.all([
+    const [total, rows, allOrgStats] = await Promise.all([
       this.prisma.callRecord.count({ where }),
       this.prisma.callRecord.findMany({
         where,
-        include: { turns: true, qualification: true },
+        include: {
+          turns: { orderBy: { turnIndex: 'asc' } },
+          qualification: true,
+          campaignLead: true
+        },
         orderBy: { createdAt: 'desc' },
         skip: (page - 1) * limit,
         take: limit
+      }),
+      this.prisma.callRecord.findMany({
+        where: { organizationId },
+        select: { status: true, endedReason: true, durationSeconds: true, latencyP50Ms: true }
       })
     ]);
+
+    const totalSessions = allOrgStats.length;
+    const completedCalls = allOrgStats.filter((r) => r.status === CallStatus.COMPLETED).length;
+    const callbacksScheduled = allOrgStats.filter(
+      (r) => r.endedReason === 'CALLBACK_SCHEDULED'
+    ).length;
+    const totalDurationSeconds = allOrgStats.reduce((s, r) => s + (r.durationSeconds || 0), 0);
+    const lats = allOrgStats
+      .map((r) => r.latencyP50Ms)
+      .filter((v): v is number => typeof v === 'number' && v > 0);
+    const avgLatencyMs =
+      lats.length > 0 ? Math.round(lats.reduce((a, b) => a + b, 0) / lats.length) : 0;
 
     const items = await Promise.all(rows.map((r) => this.mapCallRecord(r)));
     return {
@@ -388,7 +470,14 @@ export class AppPortalService {
       total,
       page,
       limit,
-      totalPages: Math.max(1, Math.ceil(total / limit))
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      summary: {
+        totalSessions,
+        completedCalls,
+        callbacksScheduled,
+        totalDurationSeconds,
+        avgLatencyMs
+      }
     };
   }
 

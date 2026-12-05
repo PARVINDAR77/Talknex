@@ -80,6 +80,9 @@ export default function PortalOverviewPage() {
     runningCampaigns: 0,
     hotLeads: 0,
     totalCalls: 0,
+    totalQualifiedLeads: 0,
+    callbacksScheduled: 0,
+    totalTalkMinutes: 0,
     walletBalanceInr: 0,
     pendingTransfers: 0
   };
@@ -125,9 +128,9 @@ export default function PortalOverviewPage() {
       accent: 'text-[#166534] bg-[#ECFDF3] border-[#D1FAE5]'
     },
     {
-      label: 'Total Calls',
+      label: 'Total Voice Sessions',
       value: kpis.totalCalls.toLocaleString('en-IN'),
-      hint: 'Inspect call logs →',
+      hint: `${kpis.totalTalkMinutes ?? 0} min · Inspect logs →`,
       href: '/app/calls',
       icon: PhoneCall,
       accent: 'text-[#D94E28] bg-[#FDF0EC] border-[#FADBD1]'
@@ -161,6 +164,14 @@ export default function PortalOverviewPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={loadOverview}
+            className="px-3 py-2 rounded-xl bg-white hover:bg-[#FAF8F5] border border-[#E6E0D6] text-xs font-bold text-[#141311] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </button>
           <Link
             href="/app/campaigns"
             className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-bold text-[#141311] transition-colors"

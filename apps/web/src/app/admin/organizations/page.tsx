@@ -87,7 +87,7 @@ function OrganizationsContent() {
     setError(null);
     try {
       const [orgRes, plansRes] = await Promise.all([
-        adminApi.listOrganizations({ search: search.trim() || undefined, status: statusFilter, page, limit: 12 }),
+        adminApi.listOrganizations({ search: search.trim() || undefined, status: statusFilter, page, limit: 25 }),
         adminApi.listPlans()
       ]);
       setOrgs(orgRes.data || []);
@@ -345,8 +345,13 @@ function OrganizationsContent() {
                             {org.name}
                           </p>
                           <p className="text-[11px] text-[#6B655D]">
-                            {org.businessEmail} · {org.industry}
+                            {org.ownerEmail || org.businessEmail} · {org.industry}
                           </p>
+                          {org.primaryAgentName && (
+                            <p className="text-[10px] text-[#78716C] mt-0.5 truncate max-w-xs">
+                              Agent: {org.primaryAgentName}
+                            </p>
+                          )}
                         </button>
                       </td>
                       <td className="py-3.5 px-4">
@@ -358,7 +363,7 @@ function OrganizationsContent() {
                         {formatInr(org.walletBalanceInr)}
                       </td>
                       <td className="py-3.5 px-4 text-right text-[#57534E] tabular-nums">
-                        {org.agentsCount ?? 0} agents · {org.callsCount ?? 0} calls
+                        {org.agentsCount ?? 0} agents · {org.callsCount ?? org.calls30d ?? 0} calls · {org.leadsCount ?? 0} leads
                       </td>
                       <td className="py-3.5 px-4">
                         <StatusBadge status={org.status} />

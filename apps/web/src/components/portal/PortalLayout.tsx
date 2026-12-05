@@ -9,6 +9,7 @@ import {
   clearAuthSession,
   fetchCurrentSession,
   getAuthUser,
+  isAdminRole,
   subscribeAuth
 } from '../../services/auth';
 import { portalApi } from '../../services/portal';
@@ -42,7 +43,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
 
       const current = getAuthUser();
-      if (!session || !current) {
+      if (!session || !current || isAdminRole(current)) {
         setUser(null);
         setChecking(false);
         const safeNext = pathname && pathname.startsWith('/app') ? `?next=${encodeURIComponent(pathname)}` : '';

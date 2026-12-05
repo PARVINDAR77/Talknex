@@ -300,4 +300,86 @@ describe('AI Provider Key Vault, Quota Auto-Failover & Voice Showcase Attributio
     expect(cbData.scheduled).toBe(true);
     expect(cbData.scheduledLabelIst).toBe('today at 6:30 PM IST');
   });
+
+  it('strictly isolates Super Admin (/admin/auth) and Customer (/auth) dual-session cookies in the same browser', async () => {
+    // 1. Customer login UI rejects Super Admin accounts with 403
+    const adminBlockedOnCustomerLogin = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'admin@talknex.com',
+        password: 'TalkNexAdmin#2026!',
+        portal: 'customer'
+      });
+    expect(adminBlockedOnCustomerLogin.status).toBe(403);
+
+    // 2. Admin login endpoint rejects Customer accounts with 403
+    const customerBlockedOnAdminLogin = await request(app.getHttpServer())
+      .post('/api/v1/admin/auth/login')
+      .send({
+        email: 'client@talknex.com',
+        password: 'TalkNexClient#2026!'
+      });
+    expect(customerBlockedOnAdminLogin.status).toBe(403);
+
+    // 3. Log into BOTH Super Admin (/admin/auth/login) AND Customer (/auth/login) simultaneously
+    const adminLoginRes = await request(app.getHttpServer())
+      .post('/api/v1/admin/auth/login')
+      .send({
+        email: 'admin@talknex.com',
+        password: 'TalkNexAdmin#2026!'
+      });
+    expect(adminLoginRes.status).toBe(200);
+    const adminCookies = adminLoginRes.headers['set-cookie'];
+    const adminAccess = extractCookie(adminCookies, 'talknex_admin_access');
+    const adminCsrf = extractCookie(adminCookies, 'talknex_admin_csrf');
+    expect(adminAccess).toBeTruthy();
+    expect(adminCsrf).toBeTruthy();
+    expect(extractCookie(adminCookies, 'talknex_access')).toBeNull();
+
+    const customerLoginRes = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({
+        email: 'client@talknex.com',
+        password: 'TalkNexClient#2026!',
+        portal: 'customer'
+      });
+    expect(customerLoginRes.status).toBe(200);
+    const custCookies = customerLoginRes.headers['set-cookie'];
+    const custAccess = extractCookie(custCookies, 'talknex_access');
+    const custCsrf = extractCookie(custCookies, 'talknex_csrf');
+    expect(custAccess).toBeTruthy();
+    expect(custCsrf).toBeTruthy();
+
+    // 4. Send BOTH cookies in the exact same browser cookie jar -> each route resolves its own isolated identity!
+    const combinedJar = `talknex_admin_access=${adminAccess}; talknex_admin_csrf=${adminCsrf}; talknex_access=${custAccess}; talknex_csrf=${custCsrf}`;
+
+    const adminMe = await request(app.getHttpServer())
+      .get('/api/v1/admin/auth/me')
+      .set('Cookie', combinedJar);
+    expect(adminMe.status).toBe(200);
+    const adminMeData = adminMe.body.data ?? adminMe.body;
+    expect(adminMeData.user.email).toBe('admin@talknex.com');
+
+    const custMe = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', combinedJar);
+    expect(custMe.status).toBe(200);
+    const custMeData = custMe.body.data ?? custMe.body;
+    expect(custMeData.user.email).toBe('client@talknex.com');
+
+    // 5. Super Admin cookie alone CANNOT access /api/v1/app/overview or show up in /api/v1/auth/me!
+    const adminOnlyJar = `talknex_admin_access=${adminAccess}; talknex_admin_csrf=${adminCsrf}`;
+    const publicCustomerMeWithAdminOnly = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', adminOnlyJar);
+    expect(publicCustomerMeWithAdminOnly.status).toBe(401);
+
+    const appCallsRes = await request(app.getHttpServer())
+      .get('/api/v1/app/calls')
+      .set('Cookie', combinedJar);
+    expect(appCallsRes.status).toBe(200);
+    const appCallsData = appCallsRes.body.data ?? appCallsRes.body;
+    expect(appCallsData.summary).toBeDefined();
+    expect(typeof appCallsData.summary.totalSessions).toBe('number');
+  });
 });

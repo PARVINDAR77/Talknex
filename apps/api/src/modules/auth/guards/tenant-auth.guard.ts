@@ -6,6 +6,7 @@ import {
   ForbiddenException
 } from '@nestjs/common';
 import { Request } from 'express';
+import { UserRole } from '@talknex/shared';
 import { PrismaService } from '../../../infrastructure/database/prisma.service';
 import { AuthenticatedUser } from '../../../common/decorators/auth.decorators';
 
@@ -25,6 +26,12 @@ export class TenantAuthGuard implements CanActivate {
 
     if (!user?.id) {
       throw new UnauthorizedException('Authentication required');
+    }
+
+    if (user.role === UserRole.SUPER_ADMIN || user.role === UserRole.ADMIN) {
+      throw new ForbiddenException(
+        'Platform administrator sessions are isolated from customer workspaces. Sign in with a customer workspace account at /login.'
+      );
     }
 
     const membership = await this.prisma.organizationMember.findFirst({

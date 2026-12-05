@@ -105,9 +105,15 @@ export interface AdminOrganizationItem {
   reservedPaise: string;
   walletBalanceInr: number;
   membersCount?: number;
+  usersCount?: number;
   callsCount?: number;
+  calls30d?: number;
+  leadsCount?: number;
   agentsCount?: number;
   campaignsCount?: number;
+  ownerEmail?: string | null;
+  ownerName?: string | null;
+  primaryAgentName?: string | null;
   createdAt: string;
 }
 

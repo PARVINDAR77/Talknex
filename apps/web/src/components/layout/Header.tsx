@@ -17,6 +17,7 @@ import {
   clearAuthSession,
   subscribeAuth,
   getUserInitials,
+  isAdminRole,
   AuthUser
 } from '../../services/auth';
 
@@ -344,9 +345,9 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
             )}
           </nav>
 
-          {/* Right Actions */}
+          {/* Right Actions — Customer Workspace sessions ONLY (Super Admin Console stays isolated) */}
           <div className="hidden lg:flex items-center gap-3">
-            {mounted && authUser ? (
+            {mounted && authUser && !isAdminRole(authUser) ? (
               <div className="relative" ref={userMenuRef}>
                 <button
                   type="button"
@@ -493,7 +494,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
           {resourceItems.length > 0 && renderMobileAccordion('resources', 'Resources', resourceItems)}
 
           <div className="pt-4 pb-2 flex flex-col gap-2.5">
-            {mounted && authUser ? (
+            {mounted && authUser && !isAdminRole(authUser) ? (
               <>
                 <Link
                   href="/app"

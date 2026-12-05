@@ -28,10 +28,15 @@ export class AdminOrganizationsService {
     agentsCount?: number;
     campaignsCount?: number;
     leadsCount?: number;
+    ownerEmail?: string | null;
+    ownerName?: string | null;
+    primaryAgentName?: string | null;
   } {
     const balancePaise = BigInt(org.walletBalancePaise ?? 0);
     const reservedPaise = BigInt(org.reservedPaise ?? 0);
     const activeSub = Array.isArray(org.subscriptions) ? org.subscriptions[0] : null;
+    const primaryMember = Array.isArray(org.members) ? org.members[0] : null;
+    const primaryAgent = Array.isArray(org.voiceAgents) ? org.voiceAgents[0] : null;
     return {
       id: org.id,
       name: org.name,
@@ -50,6 +55,9 @@ export class AdminOrganizationsService {
       agentsCount: org._count?.voiceAgents ?? org.voiceAgents?.length ?? 0,
       campaignsCount: org._count?.campaigns ?? org.campaigns?.length ?? 0,
       leadsCount: org._count?.leadQualifications ?? 0,
+      ownerEmail: primaryMember?.user?.email ?? org.businessEmail ?? null,
+      ownerName: primaryMember?.user?.name ?? null,
+      primaryAgentName: primaryAgent?.name ?? null,
       createdAt: org.createdAt,
       updatedAt: org.updatedAt
     };
@@ -104,6 +112,16 @@ export class AdminOrganizationsService {
             take: 1,
             orderBy: { updatedAt: 'desc' },
             include: { plan: { select: { id: true, name: true, slug: true } } }
+          },
+          members: {
+            take: 1,
+            orderBy: { createdAt: 'asc' },
+            include: { user: { select: { name: true, email: true } } }
+          },
+          voiceAgents: {
+            take: 1,
+            orderBy: { createdAt: 'asc' },
+            select: { name: true }
           }
         }
       })

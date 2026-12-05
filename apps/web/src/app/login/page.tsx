@@ -12,7 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { Logo } from '../../components/shared/Logo';
-import { isAdminRole, loginUser, registerUser } from '../../services/auth';
+import { loginUser, registerUser } from '../../services/auth';
 
 function sanitizeNextPath(nextParam: string | null): string | null {
   if (!nextParam) return null;
@@ -99,7 +99,7 @@ function LoginFormContent() {
     }
 
     setSuccessMsg(`Welcome back, ${result.user?.name || 'User'}. Opening your workspace...`);
-    const target = nextPath || (isAdminRole(result.user) ? '/admin/overview' : '/app');
+    const target = nextPath && nextPath.startsWith('/app') ? nextPath : '/app';
     router.push(target);
   };
 
@@ -483,10 +483,15 @@ function LoginFormContent() {
                 </form>
               )}
 
-              <div className="mt-6 pt-5 border-t border-[#E6E0D6] text-center text-xs text-[#78716C]">
-                Need an enterprise walkthrough?{' '}
-                <Link href="/book-demo" className="text-[#141311] font-semibold hover:text-[#D94E28]">
-                  Book a live call
+              <div className="mt-6 pt-5 border-t border-[#E6E0D6] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#78716C]">
+                <span>
+                  Need a live walkthrough?{' '}
+                  <Link href="/book-demo" className="text-[#141311] font-semibold hover:text-[#D94E28]">
+                    Book a demo
+                  </Link>
+                </span>
+                <Link href="/admin/login" className="text-[#78716C] hover:text-[#141311] font-medium">
+                  Super Admin Console →
                 </Link>
               </div>
             </div>

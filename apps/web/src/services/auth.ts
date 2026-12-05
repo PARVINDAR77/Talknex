@@ -20,9 +20,14 @@ export interface AuthUser {
 const AUTH_EVENT_KEY = 'talknex_user_auth_changed';
 const ADMIN_AUTH_EVENT_KEY = 'talknex_admin_auth_changed';
 
+// Strictly isolated in-memory caches for Customer Workspace vs Super Admin Console
 let cachedSession: AuthSessionResponse | null = null;
 let sessionChecked = false;
 let inflightSessionPromise: Promise<AuthSessionResponse | null> | null = null;
+
+let cachedAdminSession: AuthSessionResponse | null = null;
+let adminSessionChecked = false;
+let inflightAdminSessionPromise: Promise<AuthSessionResponse | null> | null = null;
 
 export function getUserInitials(name: string): string {
   if (!name || !name.trim()) return 'U';
@@ -49,9 +54,13 @@ function toAuthUser(session: AuthSessionResponse | null): AuthUser | null {
   };
 }
 
-function notifyAuthListeners() {
+function notifyCustomerListeners() {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new Event(AUTH_EVENT_KEY));
+}
+
+function notifyAdminListeners() {
+  if (typeof window === 'undefined') return;
   window.dispatchEvent(new Event(ADMIN_AUTH_EVENT_KEY));
 }
 
@@ -66,11 +75,12 @@ export function getCachedSession(): AuthSessionResponse | null {
 }
 
 export function getAuthUser(): AuthUser | null {
-  return toAuthUser(cachedSession);
+  const user = toAuthUser(cachedSession);
+  return user && !isAdminRole(user) ? user : null;
 }
 
 export function getAdminUser(): AuthUser | null {
-  const user = toAuthUser(cachedSession);
+  const user = toAuthUser(cachedAdminSession);
   return isAdminRole(user) ? user : null;
 }
 
@@ -86,12 +96,20 @@ export async function fetchCurrentSession(force = false): Promise<AuthSessionRes
   inflightSessionPromise = (async () => {
     try {
       const session = await apiFetch<AuthSessionResponse>('/auth/me', { method: 'GET' });
+      const mapped = toAuthUser(session);
+      // Never bleed a legacy admin cookie into the customer workspace or public website Header
+      if (!mapped || isAdminRole(mapped)) {
+        cachedSession = null;
+        sessionChecked = true;
+        notifyCustomerListeners();
+        return null;
+      }
       cachedSession = session;
       sessionChecked = true;
       if (session?.csrfToken) {
-        setInMemoryCsrfToken(session.csrfToken);
+        setInMemoryCsrfToken(session.csrfToken, 'customer');
       }
-      notifyAuthListeners();
+      notifyCustomerListeners();
       return session;
     } catch {
       cachedSession = null;
@@ -105,6 +123,44 @@ export async function fetchCurrentSession(force = false): Promise<AuthSessionRes
   return inflightSessionPromise;
 }
 
+export async function fetchCurrentAdminSession(force = false): Promise<AuthSessionResponse | null> {
+  if (typeof window === 'undefined') return null;
+  if (!force && adminSessionChecked && cachedAdminSession) {
+    return cachedAdminSession;
+  }
+  if (!force && inflightAdminSessionPromise) {
+    return inflightAdminSessionPromise;
+  }
+
+  inflightAdminSessionPromise = (async () => {
+    try {
+      const session = await apiFetch<AuthSessionResponse>('/admin/auth/me', { method: 'GET' });
+      const mapped = toAuthUser(session);
+      if (!mapped || !isAdminRole(mapped)) {
+        cachedAdminSession = null;
+        adminSessionChecked = true;
+        notifyAdminListeners();
+        return null;
+      }
+      cachedAdminSession = session;
+      adminSessionChecked = true;
+      if (session?.csrfToken) {
+        setInMemoryCsrfToken(session.csrfToken, 'admin');
+      }
+      notifyAdminListeners();
+      return session;
+    } catch {
+      cachedAdminSession = null;
+      adminSessionChecked = true;
+      return null;
+    } finally {
+      inflightAdminSessionPromise = null;
+    }
+  })();
+
+  return inflightAdminSessionPromise;
+}
+
 export async function loginUser(
   dto: LoginDto
 ): Promise<{ success: boolean; error?: string; status?: number; user?: AuthUser; session?: AuthSessionResponse }> {
@@ -113,18 +169,27 @@ export async function loginUser(
       method: 'POST',
       body: JSON.stringify({
         email: dto.email.trim().toLowerCase(),
-        password: dto.password
+        password: dto.password,
+        portal: 'customer'
       })
     });
+    const mapped = toAuthUser(session);
+    if (!mapped || isAdminRole(mapped)) {
+      return {
+        success: false,
+        status: 403,
+        error: 'This is a Platform Administrator account. Please sign in at /admin/login.'
+      };
+    }
     cachedSession = session;
     sessionChecked = true;
     if (session?.csrfToken) {
-      setInMemoryCsrfToken(session.csrfToken);
+      setInMemoryCsrfToken(session.csrfToken, 'customer');
     }
-    notifyAuthListeners();
+    notifyCustomerListeners();
     return {
       success: true,
-      user: toAuthUser(session) || undefined,
+      user: mapped,
       session
     };
   } catch (err) {
@@ -160,9 +225,9 @@ export async function registerUser(
     cachedSession = session;
     sessionChecked = true;
     if (session?.csrfToken) {
-      setInMemoryCsrfToken(session.csrfToken);
+      setInMemoryCsrfToken(session.csrfToken, 'customer');
     }
-    notifyAuthListeners();
+    notifyCustomerListeners();
     return {
       success: true,
       user: toAuthUser(session) || undefined,
@@ -186,36 +251,73 @@ export async function registerUser(
 export async function loginAdmin(
   dto: LoginDto
 ): Promise<{ success: boolean; error?: string; status?: number; user?: AuthUser }> {
-  const result = await loginUser(dto);
-  if (!result.success || !result.user) {
-    return result;
-  }
-  if (!isAdminRole(result.user)) {
-    await clearAuthSession();
+  try {
+    const session = await apiFetch<AuthSessionResponse>('/admin/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: dto.email.trim().toLowerCase(),
+        password: dto.password,
+        portal: 'admin'
+      })
+    });
+    const mapped = toAuthUser(session);
+    if (!mapped || !isAdminRole(mapped)) {
+      await clearAdminSession();
+      return {
+        success: false,
+        status: 403,
+        error: 'Access Denied: This account does not have platform administrator permissions.'
+      };
+    }
+    cachedAdminSession = session;
+    adminSessionChecked = true;
+    if (session?.csrfToken) {
+      setInMemoryCsrfToken(session.csrfToken, 'admin');
+    }
+    notifyAdminListeners();
+    return {
+      success: true,
+      user: mapped
+    };
+  } catch (err) {
+    const apiErr = err instanceof ApiRequestError ? err : null;
     return {
       success: false,
-      status: 403,
-      error: 'Access Denied: This account does not have platform administrator permissions.'
+      status: apiErr?.status,
+      error:
+        apiErr?.status === 429
+          ? 'Too many sign-in attempts. Please wait a minute and try again.'
+          : err instanceof Error
+          ? err.message
+          : 'Access denied. Check your administrator email and password.'
     };
   }
-  return result;
 }
 
 export async function clearAuthSession(): Promise<void> {
   try {
     await apiFetch('/auth/logout', { method: 'POST', skipAuthRefresh: true });
   } catch {
-    // Ignore logout network failures; clear local session state
+    // Ignore logout network failures; clear local customer session state only
   } finally {
     cachedSession = null;
     sessionChecked = true;
-    setInMemoryCsrfToken(null);
-    notifyAuthListeners();
+    setInMemoryCsrfToken(null, 'customer');
+    notifyCustomerListeners();
   }
 }
 
 export async function clearAdminSession(): Promise<void> {
-  await clearAuthSession();
+  try {
+    await apiFetch('/admin/auth/logout', { method: 'POST', skipAuthRefresh: true });
+  } catch {
+    // Ignore logout network failures; clear local admin session state only
+  } finally {
+    cachedAdminSession = null;
+    adminSessionChecked = true;
+    setInMemoryCsrfToken(null, 'admin');
+    notifyAdminListeners();
+  }
 }
 
 export function subscribeAuth(callback: () => void): () => void {

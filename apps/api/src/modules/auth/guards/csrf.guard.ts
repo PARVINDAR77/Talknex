@@ -12,7 +12,11 @@ import {
   SKIP_CSRF_KEY,
   AuthenticatedUser
 } from '../../../common/decorators/auth.decorators';
-import { CSRF_COOKIE_NAME } from '../auth.controller';
+import {
+  ADMIN_CSRF_COOKIE_NAME,
+  CSRF_COOKIE_NAME,
+  isAdminRequestPath
+} from '../auth.controller';
 import { getAllowedCorsOrigins } from '../../../common/app-config';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -54,8 +58,13 @@ export class CsrfGuard implements CanActivate {
       return true;
     }
 
+    const isAdminRoute = isAdminRequestPath(request);
+    const cookieCsrf = isAdminRoute
+      ? request.cookies?.[ADMIN_CSRF_COOKIE_NAME] || request.cookies?.[CSRF_COOKIE_NAME]
+      : request.cookies?.[CSRF_COOKIE_NAME];
+
     // Non-browser Bearer token API clients without session cookies skip CSRF double-submit
-    if (user?.authMode === 'bearer' && !request.cookies?.[CSRF_COOKIE_NAME]) {
+    if (user?.authMode === 'bearer' && !cookieCsrf) {
       return true;
     }
 
@@ -80,7 +89,6 @@ export class CsrfGuard implements CanActivate {
       }
     }
 
-    const cookieCsrf = request.cookies?.[CSRF_COOKIE_NAME];
     const headerCsrf = request.headers['x-csrf-token'];
     const headerValue = Array.isArray(headerCsrf) ? headerCsrf[0] : headerCsrf;
 

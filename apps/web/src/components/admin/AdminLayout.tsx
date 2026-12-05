@@ -6,7 +6,7 @@ import { AdminSidebar } from './AdminSidebar';
 import { AdminHeader } from './AdminHeader';
 import {
   AuthUser,
-  fetchCurrentSession,
+  fetchCurrentAdminSession,
   getAdminUser,
   isAdminRole,
   subscribeAdminAuth
@@ -49,7 +49,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
     let cancelled = false;
 
     const verifySession = async () => {
-      const session = await fetchCurrentSession();
+      const session = await fetchCurrentAdminSession();
       if (cancelled) return;
 
       const currentAdmin = getAdminUser();

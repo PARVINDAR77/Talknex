@@ -291,10 +291,10 @@ export class AppPortalController {
   // ==========================================
 
   @Get('leads')
-  @ApiOperation({ summary: 'List paginated qualified leads with BANT & recording links' })
+  @ApiOperation({ summary: 'List paginated qualified leads, AI-extracted fields, callbacks & transcripts' })
   async listLeads(
     @Req() req: Request,
-    @Query('temperature') temperature?: LeadTemperature,
+    @Query('temperature') temperature?: string,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
     @Query('search') search?: string
@@ -314,14 +314,22 @@ export class AppPortalController {
   }
 
   @Get('calls')
-  @ApiOperation({ summary: 'List paginated call logs, transcripts, and signed recording URLs' })
+  @ApiOperation({ summary: 'List paginated call logs, session summary, AI qualifications & transcripts' })
   async listCalls(
     @Req() req: Request,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
-    @Query('channel') channel?: VoiceChannel
+    @Query('channel') channel?: VoiceChannel,
+    @Query('search') search?: string,
+    @Query('endedReason') endedReason?: string
   ) {
-    return this.portalService.listCalls(this.orgId(req), { page, limit, channel });
+    return this.portalService.listCalls(this.orgId(req), {
+      page,
+      limit,
+      channel,
+      search,
+      endedReason
+    });
   }
 
   // ==========================================

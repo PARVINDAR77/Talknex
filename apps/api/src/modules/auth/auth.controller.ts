@@ -6,11 +6,13 @@ import {
   Req,
   Res,
   HttpCode,
-  HttpStatus
+  HttpStatus,
+  ForbiddenException
 } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Request, Response } from 'express';
+import { UserRole } from '@talknex/shared';
 import { AuthService } from './auth.service';
 import { LoginRequestDto, RegisterRequestDto } from './dto/auth.dto';
 import {
@@ -24,6 +26,20 @@ import { getTrustedClientIp } from '../../common/guards/throttler.guard';
 export const ACCESS_COOKIE_NAME = 'talknex_access';
 export const REFRESH_COOKIE_NAME = 'talknex_refresh';
 export const CSRF_COOKIE_NAME = 'talknex_csrf';
+
+export const ADMIN_ACCESS_COOKIE_NAME = 'talknex_admin_access';
+export const ADMIN_REFRESH_COOKIE_NAME = 'talknex_admin_refresh';
+export const ADMIN_CSRF_COOKIE_NAME = 'talknex_admin_csrf';
+
+export function isAdminRequestPath(req: Request): boolean {
+  const raw = (req.originalUrl || req.url || req.path || '').split('?')[0];
+  return (
+    raw === '/admin' ||
+    raw.startsWith('/admin/') ||
+    raw === '/api/v1/admin' ||
+    raw.startsWith('/api/v1/admin/')
+  );
+}
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -108,6 +124,19 @@ export class AuthController {
     const ip = getTrustedClientIp(req);
     const ua = req.headers['user-agent'];
     const result = await this.authService.login(dto, ip, ua);
+
+    // Strictly separate Super Admin Console (/admin/login) from Customer Workspace login (/login)
+    if (
+      dto.portal === 'customer' &&
+      (result.session.user.role === UserRole.SUPER_ADMIN ||
+        result.session.user.role === UserRole.ADMIN)
+    ) {
+      await this.authService.logout(result.refreshToken);
+      throw new ForbiddenException(
+        'This is a Platform Administrator account. Please sign in through the Super Admin Console (/admin/login).'
+      );
+    }
+
     this.setAuthCookies(res, {
       accessToken: result.accessToken,
       refreshToken: result.refreshToken,

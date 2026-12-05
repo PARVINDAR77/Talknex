@@ -12,7 +12,11 @@ import {
   IS_PUBLIC_KEY
 } from '../../../common/decorators/auth.decorators';
 import { AuthService } from '../auth.service';
-import { ACCESS_COOKIE_NAME } from '../auth.controller';
+import {
+  ACCESS_COOKIE_NAME,
+  ADMIN_ACCESS_COOKIE_NAME,
+  isAdminRequestPath
+} from '../auth.controller';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -29,7 +33,13 @@ export class JwtAuthGuard implements CanActivate {
     ]);
 
     const request = context.switchToHttp().getRequest<Request>();
-    const cookieToken = request.cookies?.[ACCESS_COOKIE_NAME];
+    const isAdminRoute = isAdminRequestPath(request);
+    // Strict Dual-Session Cookie Resolution:
+    // - Admin routes (/api/v1/admin/*) prioritize talknex_admin_access (with fallback only when absent)
+    // - Customer/public routes (/api/v1/app/*, /api/v1/auth/*) ONLY read talknex_access (never admin cookie!)
+    const cookieToken = isAdminRoute
+      ? request.cookies?.[ADMIN_ACCESS_COOKIE_NAME] || request.cookies?.[ACCESS_COOKIE_NAME]
+      : request.cookies?.[ACCESS_COOKIE_NAME];
     const authHeader = request.headers['authorization'];
     const bearerToken =
       typeof authHeader === 'string' && authHeader.startsWith('Bearer ')

@@ -4,26 +4,45 @@ export const API_BASE =
     : process.env.NEXT_PUBLIC_API_URL ?? '';
 
 let inMemoryCsrfToken: string | null = null;
+let inMemoryAdminCsrfToken: string | null = null;
 
-export function setInMemoryCsrfToken(token: string | null) {
-  inMemoryCsrfToken = token;
+export function isAdminApiPath(path: string): boolean {
+  const clean = path.split('?')[0];
+  return (
+    clean === '/admin' ||
+    clean.startsWith('/admin/') ||
+    clean === '/api/v1/admin' ||
+    clean.startsWith('/api/v1/admin/')
+  );
 }
 
-export function getCsrfToken(): string | null {
+export function setInMemoryCsrfToken(
+  token: string | null,
+  scope: 'customer' | 'admin' = 'customer'
+) {
+  if (scope === 'admin') {
+    inMemoryAdminCsrfToken = token;
+  } else {
+    inMemoryCsrfToken = token;
+  }
+}
+
+export function getCsrfToken(scope: 'customer' | 'admin' = 'customer'): string | null {
+  const cookieName = scope === 'admin' ? 'talknex_admin_csrf' : 'talknex_csrf';
   if (typeof document !== 'undefined') {
     const cookies = document.cookie ? document.cookie.split('; ') : [];
     for (const entry of cookies) {
       const idx = entry.indexOf('=');
       if (idx > 0) {
         const key = entry.slice(0, idx).trim();
-        if (key === 'talknex_csrf') {
+        if (key === cookieName) {
           const val = decodeURIComponent(entry.slice(idx + 1));
           if (val) return val;
         }
       }
     }
   }
-  return inMemoryCsrfToken;
+  return scope === 'admin' ? inMemoryAdminCsrfToken : inMemoryCsrfToken;
 }
 
 export class ApiRequestError extends Error {
@@ -50,6 +69,7 @@ export async function apiFetch<T = unknown>(
   const { skipAuthRefresh, headers: customHeaders, body, method = 'GET', ...rest } = options;
   const upperMethod = method.toUpperCase();
   const isMutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(upperMethod);
+  const scope: 'admin' | 'customer' = isAdminApiPath(path) ? 'admin' : 'customer';
 
   const headers = new Headers(customHeaders);
   if (!(body instanceof FormData) && !headers.has('Content-Type')) {
@@ -57,7 +77,7 @@ export async function apiFetch<T = unknown>(
   }
 
   if (isMutating) {
-    const csrf = getCsrfToken();
+    const csrf = getCsrfToken(scope);
     if (csrf && !headers.has('X-CSRF-Token')) {
       headers.set('X-CSRF-Token', csrf);
     }
@@ -78,19 +98,20 @@ export async function apiFetch<T = unknown>(
     !path.includes('/auth/register') &&
     !path.includes('/auth/refresh')
   ) {
+    const refreshEndpoint = scope === 'admin' ? '/admin/auth/refresh' : '/auth/refresh';
     try {
-      const refreshRes = await fetch(buildUrl('/auth/refresh'), {
+      const refreshRes = await fetch(buildUrl(refreshEndpoint), {
         method: 'POST',
         credentials: 'include'
       });
       if (refreshRes.ok) {
         const refreshJson = await refreshRes.json().catch(() => null);
         const refreshedCsrf = refreshJson?.data?.csrfToken || refreshJson?.csrfToken;
-        if (refreshedCsrf) setInMemoryCsrfToken(refreshedCsrf);
+        if (refreshedCsrf) setInMemoryCsrfToken(refreshedCsrf, scope);
 
         const retryHeaders = new Headers(headers);
         if (isMutating) {
-          const latestCsrf = getCsrfToken();
+          const latestCsrf = getCsrfToken(scope);
           if (latestCsrf) retryHeaders.set('X-CSRF-Token', latestCsrf);
         }
 

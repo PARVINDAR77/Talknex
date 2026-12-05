@@ -35,12 +35,36 @@ export interface PortalUrgentAction {
   actionLabel?: string;
 }
 
+export interface PortalCallSummary {
+  totalSessions: number;
+  completedCalls: number;
+  callbacksScheduled: number;
+  totalDurationSeconds: number;
+  avgLatencyMs: number;
+}
+
+export interface PortalCallRecord extends CallRecordModel {
+  callerLabel?: string | null;
+  campaignLead?: {
+    id: string;
+    name: string;
+    phoneNumber: string;
+    status: string;
+    nextRetryAt?: string | null;
+    customFields?: Record<string, unknown> | null;
+  } | null;
+}
+
 export interface PortalOverviewData {
   kpis: {
     activeAgents: number;
     runningCampaigns: number;
     hotLeads: number;
     totalCalls: number;
+    totalQualifiedLeads?: number;
+    callbacksScheduled?: number;
+    totalTalkMinutes?: number;
+    avgLatencyMs?: number;
     walletBalanceInr: number;
     availableInr?: number;
     walletBalancePaise?: string;
@@ -53,7 +77,7 @@ export interface PortalOverviewData {
   }>;
   urgentQueue?: PortalUrgentAction[];
   urgentActions?: PortalUrgentAction[];
-  recentCalls: CallRecordModel[];
+  recentCalls: PortalCallRecord[];
 }
 
 export interface InboxTransferItem {
@@ -73,9 +97,18 @@ export interface InboxTransferItem {
 }
 
 export interface QualifiedLeadItem extends LeadQualificationModel {
-  callRecord?: CallRecordModel | null;
+  callRecord?: PortalCallRecord | null;
   leadName?: string | null;
   phoneNumber?: string | null;
+  phoneVerified?: boolean;
+  companyName?: string | null;
+  serviceInterest?: string | null;
+  preferredSlot?: string | null;
+  callbackLabelIst?: string | null;
+  callbackScheduledAt?: string | null;
+  callbackReason?: string | null;
+  endedReason?: string | null;
+  callCreatedAt?: string | Date | null;
   callDurationSeconds?: number | null;
   channel?: string | null;
   recordingUrl?: string | null;
@@ -83,7 +116,9 @@ export interface QualifiedLeadItem extends LeadQualificationModel {
     id: string;
     speaker: string;
     text: string;
+    language?: string | null;
     turnIndex?: number;
+    llmTtftMs?: number | null;
     createdAt?: string;
   }> | null;
   callerName?: string | null;
@@ -406,15 +441,24 @@ export const portalApi = {
   },
 
   // Call Logs
-  listCalls(params?: { channel?: string; status?: string; search?: string; page?: number; limit?: number }): Promise<{
-    items: CallRecordModel[];
+  listCalls(params?: {
+    channel?: string;
+    status?: string;
+    endedReason?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    items: PortalCallRecord[];
     total: number;
     page: number;
     limit: number;
+    summary?: PortalCallSummary;
   }> {
     const qs = new URLSearchParams();
     if (params?.channel && params.channel !== 'ALL') qs.set('channel', params.channel);
     if (params?.status && params.status !== 'ALL') qs.set('status', params.status);
+    if (params?.endedReason && params.endedReason !== 'ALL') qs.set('endedReason', params.endedReason);
     if (params?.search) qs.set('search', params.search);
     if (params?.page) qs.set('page', String(params.page));
     if (params?.limit) qs.set('limit', String(params.limit));

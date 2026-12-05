@@ -1,5 +1,6 @@
 import {
   IsEmail,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -23,6 +24,11 @@ export class LoginRequestDto {
   @MinLength(8)
   @MaxLength(128)
   password: string;
+
+  @ApiPropertyOptional({ enum: ['customer', 'admin'] })
+  @IsOptional()
+  @IsIn(['customer', 'admin'])
+  portal?: 'customer' | 'admin';
 }
 
 export class RegisterRequestDto {
