@@ -6,6 +6,7 @@ import asyncio
 import pytest
 
 from app.agent_worker import (
+    END_CALL_SENTINEL,
     LiveCallState,
     LiveTurnController,
     TurnOutput,
@@ -344,13 +345,13 @@ def test_verbalize_for_speech_removes_brackets_and_speaks_indian_currency_and_ti
     hi = verbalize_for_speech(raw, language="hi-IN")
     assert "(" not in hi and ")" not in hi and "*" not in hi
     assert "1680 square feet" in hi
-    assert "1 करोड़ 8 लाख रुपये" in hi
+    assert "एक पॉइंट ज़ीरो आठ करोड़ रुपये" in hi
     assert "सुबह 10 बजे से शाम 7 बजे" in hi
-    assert "8 point 5 5 percent per annum" in hi
+    assert "आठ पॉइंट पचपन परसेंट per annum" in hi
 
     en = verbalize_for_speech("2 BHK (745 sq ft) is ₹72 Lakhs.", language="en-IN")
     assert "(" not in en and ")" not in en
-    assert "72 lakh rupees" in en
+    assert "seventy two lakh rupees" in en
 
 
 async def test_sarvam_ws_switch_language_updates_target_language_cleanly() -> None:
@@ -379,9 +380,9 @@ def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -
         language="en-IN",
     )
     assert "Class one to five" in s
-    assert "84 thousand rupees per year" in s
+    assert "eighty four thousand rupees per year" in s
     assert "twenty two to one" in s
-    assert "92 percent plus" in s
+    assert "ninety two percent plus" in s
     assert "Monday to Saturday" in s
     assert "2026 to 27" in s
 
@@ -390,15 +391,15 @@ def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -
         "Home Loan 8.60% p.a., ₹5L to ₹75L, 12–60 months, ≈ ₹21,854/mo. Empowered+ LR (55 kWh, 490 km, ADAS Level 2) ₹18.45L.",
         language="en-IN",
     )
-    assert "8 point 6 percent per annum" in b
-    assert "5 lakh rupees to 75 lakh rupees" in b
+    assert "eight point six percent per annum" in b
+    assert "five lakh rupees to seventy five lakh rupees" in b
     assert "12 to 60 months" in b
-    assert "about 21,854 rupees per month" in b
+    assert "twenty one thousand eight hundred fifty four rupees per month" in b
     assert "Empowered Plus Long Range" in b
     assert "fifty five kilowatt hour" in b
     assert "490 kilometer" in b
     assert "ADAS Level two" in b
-    assert "18 point 4 5 lakh rupees" in b
+    assert "eighteen point forty five lakh rupees" in b
 
     t = verbalize_for_speech(
         "Dubai 5N/6D ₹54,999, 4-star hotel, T+2 working days, GSTR-3B, ITR-1/ITR-4, HDPE/PP ₹104/kg, B2B 500g slab, 9 AM–9 PM IST.",
@@ -410,7 +411,7 @@ def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -
     assert "GSTR three B" in t
     assert "ITR one या ITR four" in t
     assert "HDPE या PP" in t
-    assert "104 रुपये प्रति किलो" in t
+    assert "एक सौ चार रुपये प्रति किलो" in t
     assert "B two B" in t
     assert "500 gram" in t
     assert "सुबह 9 बजे से रात 9 बजे" in t
@@ -421,3 +422,117 @@ def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -
     assert "Reservations, how may I assist?" in em
     em_hi = verbalize_for_speech("मैं अंजलि बोल रही हूँ — क्या आपको डॉक्टर अपॉइंटमेंट चाहिए?", language="hi-IN")
     assert "बोल रही हूँ, क्या आपको" in em_hi
+
+
+def test_verbalize_eliminates_all_10_remaining_robotic_patterns_across_languages() -> None:
+    # 1. Exact user-reported trap: "Rupees 1.45 Cr" / "INR 1.45 Cr" / bare "1.45 cr"
+    assert verbalize_for_speech("Rupees 1.45 Cr", language="en-IN") == "one point forty five crore rupees"
+    assert verbalize_for_speech("Rupees 1.45 Cr", language="hi-IN") == "एक पॉइंट पैंतालीस करोड़ रुपये"
+    assert verbalize_for_speech("Rupees 1.45 Cr", language="gu-IN") == "એક પોઇન્ટ પિસ્તાળીસ કરોડ રૂપિયા"
+    assert verbalize_for_speech("INR 1.08 Cr", language="en-IN") == "one point zero eight crore rupees"
+    assert verbalize_for_speech("1.45 cr", language="en-IN") == "one point forty five crore"
+    assert verbalize_for_speech("14.99L", language="hi-IN") == "चौदह पॉइंट निन्यानवे लाख"
+
+    # 2. Indian lakh/thousand comma numbers & trailing '+' (never "रुपये+"!)
+    ess_hi = verbalize_for_speech(
+        "वेबसाइट ₹25,000 से और कस्टम ERP ₹5,00,000+ तक। हमारे 100+ प्रोजेक्ट्स हैं।",
+        language="hi-IN",
+    )
+    assert "पच्चीस हज़ार रुपये" in ess_hi
+    assert "पांच लाख रुपये से ज़्यादा" in ess_hi
+    assert "सौ से ज़्यादा" in ess_hi
+    assert "+" not in ess_hi
+
+    ess_en = verbalize_for_speech("Projects start at ₹25,000 and custom ERP is ₹5,00,000+.", language="en-IN")
+    assert "twenty five thousand rupees" in ess_en
+    assert "five lakh rupees plus" in ess_en
+    assert "+" not in ess_en
+
+    # 3. Phone numbers spoken digit-by-digit (never "sixty three thousand")
+    ph = verbalize_for_speech("Call us on +91 63591 20081 anytime.", language="en-IN")
+    assert "six three five nine one, two zero zero eight one" in ph
+    assert "63591" not in ph
+
+    # 4. Emails & brand domains
+    em = verbalize_for_speech("Email sales@emperorsmartsolutions.com or visit emperorsmartsolutions.com.", language="en-IN")
+    assert "sales at emperor smart solutions dot com" in em
+    assert "emperor smart solutions dot com" in em
+
+    # 5. Dates, ordinals, month/day abbreviations, tech acronyms (UI/UX, ERP/CRM, iOS, vs, hrs/mins)
+    tech = verbalize_for_speech(
+        "UI/UX, ERP/CRM, iOS vs Android, Dec 2027, 1st floor, 15/08/2026, call after 2 hrs or 30 mins.",
+        language="en-IN",
+    )
+    assert "U I U X" in tech
+    assert "ERP and CRM" in tech
+    assert "eye O S versus Android" in tech
+    assert "December 2027" in tech
+    assert "first floor" in tech
+    assert "fifteen August 2026" in tech
+    assert "2 hours" in tech
+    assert "30 minutes" in tech
+    assert "UI or UX" not in tech
+
+    # 6. Dotted Devanagari tech acronyms
+    dot = verbalize_for_speech("हम सी. आर. एम., ई. आर. पी. और ए. आई. सॉफ्टवेयर बनाते हैं।", language="hi-IN")
+    assert "CRM" in dot and "ERP" in dot and "AI" in dot
+
+
+def test_tool_intent_gating_detects_busy_callback_and_hangup_cues() -> None:
+    assert needs_tool_schemas("I am busy right now, call me after 2 hours") is True
+    assert needs_tool_schemas("Abhi driving kar raha hoon, baad mein call karo") is True
+    assert needs_tool_schemas("अभी व्यस्त हूँ, दो घंटे बाद कॉल कीजिए") is True
+    assert needs_tool_schemas("Okay thanks, please hang up now") is True
+    assert needs_tool_schemas("Not interested, call cut karo") is True
+    assert needs_tool_schemas("હવે મૂકો, પછી કોલ કરજો") is True
+
+
+async def test_live_turn_controller_queues_end_call_sentinel_and_silence_watchdog() -> None:
+    cfg = Settings(vad_coalesce_ms=15, vad_incomplete_hold_ms=30, vad_post_playback_echo_guard_ms=5)
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+    events: list[dict] = []
+    silence_flagged = False
+
+    def _on_silence_hangup() -> None:
+        nonlocal silence_flagged
+        silence_flagged = True
+
+    async def _pub(payload: dict) -> None:
+        events.append(payload)
+
+    async def _noop(*_args, **_kwargs):
+        return None
+
+    ctrl = LiveTurnController(
+        room_name="test-silence",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_noop,
+        publish_data=_pub,
+        on_clear_audio=lambda: None,
+        on_trigger_barge_in=lambda: None,
+        get_language=lambda: "en-IN",
+        on_silence_hangup=_on_silence_hangup,
+        silence_reprompt_sec=0.05,
+        silence_hangup_sec=0.05,
+    )
+    # 1. First silence -> gentle check-in
+    ctrl.notify_ai_playback_finished()
+    await asyncio.sleep(0.08)
+    assert ctrl.state.silence_reprompt_sent is True
+    assert silence_flagged is False
+    items1 = []
+    while not queue.empty():
+        items1.append(queue.get_nowait()[2])
+    assert any("still there" in (x or "").lower() for x in items1)
+
+    # 2. Second silence after check-in finishes -> polite goodbye + END_CALL_SENTINEL
+    ctrl.notify_ai_playback_finished()
+    await asyncio.sleep(0.08)
+    assert silence_flagged is True
+    assert ctrl.state.call_ending is True
+    items2 = []
+    while not queue.empty():
+        items2.append(queue.get_nowait()[2])
+    assert END_CALL_SENTINEL in items2
+    ctrl.close()

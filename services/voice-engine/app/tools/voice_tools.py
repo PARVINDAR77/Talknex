@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, Protocol
 
 import httpx
@@ -80,6 +81,8 @@ class VoiceCallContext:
     campaign_lead_id: str | None = None
     should_end_call: bool = False
     ended_reason: str | None = None
+    callback_scheduled_at_ist: str | None = None
+    callback_summary: str | None = None
     tool_events: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -110,6 +113,162 @@ def normalize_verified_phone(raw_phone: str | None) -> str | None:
     if has_plus and 10 <= len(digits) <= 15:
         return f"+{digits}"
     return None
+
+
+_IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def compute_ist_callback_time(
+    *,
+    delay_minutes: int | float | None = None,
+    callback_time_text: str | None = None,
+    now_utc: datetime | None = None,
+) -> tuple[datetime, str, int]:
+    """Compute exact IST callback datetime, human-readable IST label, and delay_minutes."""
+    base_utc = now_utc or datetime.now(timezone.utc)
+    now_ist = base_utc.astimezone(_IST)
+    text = (callback_time_text or "").strip().lower()
+
+    target_ist: datetime | None = None
+
+    if delay_minutes is not None and delay_minutes > 0:
+        mins = max(5, min(int(round(float(delay_minutes))), 14 * 24 * 60))
+        target_ist = now_ist + timedelta(minutes=mins)
+    else:
+        # Parse natural relative delays ("after 2 hours", "2 ghante baad", "30 min", "half an hour")
+        hr_match = re.search(
+            r"(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|hr|ghante|ghanta|घंटे|घंटा|કલાક)", text
+        )
+        min_match = re.search(r"(\d+)\s*(?:minutes?|mins?|min|मिनट|મિનિટ)", text)
+        if hr_match:
+            hrs = float(hr_match.group(1))
+            target_ist = now_ist + timedelta(minutes=max(10, int(round(hrs * 60))))
+        elif min_match:
+            mins = int(min_match.group(1))
+            target_ist = now_ist + timedelta(minutes=max(5, mins))
+        elif any(k in text for k in ("half an hour", "half hour", "aadhe ghante", "आधे घंटे")):
+            target_ist = now_ist + timedelta(minutes=30)
+        else:
+            is_tomorrow = any(k in text for k in ("tomorrow", "kal", "कल", "આવતીકાલે", "કાલે"))
+            day_base = now_ist + timedelta(days=1) if is_tomorrow else now_ist
+            clock_match = re.search(
+                r"\b(\d{1,2})(?::(\d{2}))?\s*(am|pm|baje|बजे|વાગ્યે)?\b", text
+            )
+            if clock_match and (clock_match.group(3) or is_tomorrow):
+                hour = int(clock_match.group(1))
+                minute = int(clock_match.group(2) or 0)
+                mer = (clock_match.group(3) or "").lower()
+                if mer == "pm" and hour < 12:
+                    hour += 12
+                elif mer == "am" and hour == 12:
+                    hour = 0
+                elif mer in ("baje", "बजे", "વાગ્યે", ""):
+                    if any(k in text for k in ("evening", "shaam", "शाम", "સાંજે", "afternoon", "dopahar")):
+                        if hour < 12:
+                            hour += 12
+                    elif any(k in text for k in ("morning", "subah", "सुबह", "સવારે")):
+                        pass
+                    elif 1 <= hour <= 8:
+                        hour += 12
+                candidate = day_base.replace(
+                    hour=max(0, min(23, hour)), minute=max(0, min(59, minute)), second=0, microsecond=0
+                )
+                if candidate <= now_ist:
+                    candidate += timedelta(days=1)
+                target_ist = candidate
+            elif any(k in text for k in ("evening", "shaam", "शाम", "સાંજે")):
+                candidate = day_base.replace(hour=18, minute=0, second=0, microsecond=0)
+                if candidate <= now_ist:
+                    candidate += timedelta(days=1)
+                target_ist = candidate
+            elif any(k in text for k in ("morning", "subah", "सुबह", "સવારે")):
+                candidate = (now_ist + timedelta(days=1)).replace(hour=10, minute=30, second=0, microsecond=0)
+                target_ist = candidate
+            elif any(k in text for k in ("afternoon", "dopahar", "दोपहर", "બપોરે")):
+                candidate = day_base.replace(hour=15, minute=0, second=0, microsecond=0)
+                if candidate <= now_ist:
+                    candidate += timedelta(days=1)
+                target_ist = candidate
+
+    if target_ist is None:
+        target_ist = now_ist + timedelta(hours=2)
+
+    # Enforce TRAI calling window (09:00 - 21:00 IST) for automated callback scheduling
+    if target_ist.hour >= 21:
+        target_ist = (target_ist + timedelta(days=1)).replace(hour=9, minute=30, second=0, microsecond=0)
+    elif target_ist.hour < 9:
+        target_ist = target_ist.replace(hour=9, minute=30, second=0, microsecond=0)
+
+    hour_12 = target_ist.hour % 12 or 12
+    meridiem = "PM" if target_ist.hour >= 12 else "AM"
+    time_part = f"{hour_12}:{target_ist.minute:02d} {meridiem}" if target_ist.minute else f"{hour_12} {meridiem}"
+
+    day_delta = (target_ist.date() - now_ist.date()).days
+    if day_delta == 0:
+        label = f"today at {time_part} IST"
+    elif day_delta == 1:
+        label = f"tomorrow at {time_part} IST"
+    else:
+        label = f"{target_ist.strftime('%d %b')} at {time_part} IST"
+
+    computed_delay = max(1, int(round((target_ist - now_ist).total_seconds() / 60.0)))
+    return target_ist, label, computed_delay
+
+
+def build_localized_goodbye(
+    language: str,
+    reason: str = "COMPLETED",
+    callback_label: str | None = None,
+) -> str:
+    """Return a warm human closing line in caller's language — never raw internal tool text."""
+    lang = (language or "hi-IN").lower()
+    r = (reason or "COMPLETED").upper()
+
+    if r == "CALLBACK_SCHEDULED" and callback_label:
+        if lang.startswith("en"):
+            return (
+                f"Of course, no problem at all! I have scheduled a callback for {callback_label}. "
+                "We will speak then, take care!"
+            )
+        if lang.startswith("gu"):
+            return (
+                f"હા જી ચોક્કસ, કોઈ વાંધો નહીં! મેં તમારો કોલબેક {callback_label} માટે નોંધી લીધો છે. "
+                "આપણે ત્યારે વાત કરીશું, નમસ્તે!"
+            )
+        return (
+            f"जी बिल्कुल, कोई बात नहीं! मैंने आपका कॉलबैक {callback_label} के लिए नोट कर लिया है। "
+            "हम तब आराम से बात करेंगे, नमस्ते!"
+        )
+
+    if r in ("NOT_INTERESTED", "WRONG_NUMBER"):
+        if lang.startswith("en"):
+            return "No problem at all, thank you for your time. Have a wonderful day ahead!"
+        if lang.startswith("gu"):
+            return "જી કોઈ વાંધો નહીં, તમારો સમય આપવા બદલ આભાર. તમારો દિવસ શુભ રહે, નમસ્તે!"
+        return "जी कोई बात नहीं, आपका कीमती समय देने के लिए धन्यवाद। आपका दिन शुभ हो, नमस्ते!"
+
+    if r == "SILENCE_TIMEOUT":
+        if lang.startswith("en"):
+            return "It looks like you might be busy right now. Please feel free to call us back anytime. Take care!"
+        if lang.startswith("gu"):
+            return "લાગે છે અત્યારે વાત થઈ શકતી નથી, તમે જ્યારે પણ ફ્રી હો ત્યારે ફરી કોલ કરી શકો છો. નમસ્તે!"
+        return "लगता है अभी बात नहीं हो पा रही है, आप जब भी फ्री हों हमें फिर से कॉल कर सकते हैं। नमस्ते!"
+
+    if lang.startswith("en"):
+        return "Thank you so much for speaking with me! Have a great day ahead, goodbye!"
+    if lang.startswith("gu"):
+        return "વાત કરીને ખૂબ આનંદ થયો! તમારો દિવસ શુભ રહે, નમસ્તે!"
+    return "जी बिल्कुल, आपसे बात करके बहुत अच्छा लगा! आपका दिन शुभ हो, नमस्ते!"
+
+
+def build_localized_silence_checkin(language: str) -> str:
+    """Gentle check-in after 20s of silence before auto-hanging up."""
+    lang = (language or "hi-IN").lower()
+    if lang.startswith("en"):
+        return "Hello, are you still there? I can wait a moment if you need."
+    if lang.startswith("gu"):
+        return "હેલો, શું તમને મારો અવાજ સંભળાય છે?"
+    return "हेलो, क्या आप मेरी आवाज़ सुन पा रहे हैं?"
 
 
 def _format_sip_refer_uri(target_phone: str, sip_host: str) -> str:
@@ -468,17 +627,85 @@ class VoiceToolRegistry:
             },
         )
 
+    async def schedule_callback(
+        self,
+        ctx: VoiceCallContext,
+        *,
+        delay_minutes: int | float | None = None,
+        callback_time_text: str | None = None,
+        reason: str = "Caller busy — requested callback later",
+        customer_name: str | None = None,
+        phone_number: str | None = None,
+    ) -> ToolExecutionResult:
+        """Persist a scheduled IST callback, trigger webhook/delayed redial, and mark call for graceful hang-up."""
+        target_ist, label_ist, computed_delay_mins = compute_ist_callback_time(
+            delay_minutes=delay_minutes,
+            callback_time_text=callback_time_text,
+        )
+        normalized_phone = normalize_verified_phone(phone_number) or normalize_verified_phone(
+            ctx.caller_number
+        )
+        clean_reason = (reason or "Caller requested callback later").strip()[:300]
+        payload = {
+            "callRecordId": ctx.call_record_id,
+            "organizationId": ctx.organization_id,
+            "agentId": ctx.agent_id,
+            "campaignId": ctx.campaign_id,
+            "campaignLeadId": ctx.campaign_lead_id,
+            "customerName": (customer_name or "").strip()[:100] or None,
+            "phoneNumber": normalized_phone or ctx.caller_number or None,
+            "scheduledForIso": target_ist.isoformat(),
+            "scheduledLabelIst": label_ist,
+            "delayMinutes": computed_delay_mins,
+            "reason": clean_reason,
+            "channel": ctx.channel,
+        }
+        try:
+            api_res = await self._post_internal(
+                "/api/v1/internal/voice/tools/schedule-callback", payload
+            )
+        except Exception as exc:
+            logger.warning("schedule_callback internal hook failed: %s", exc)
+            api_res = {"scheduledLocally": True, "error": str(exc)}
+
+        ctx.should_end_call = True
+        ctx.ended_reason = "CALLBACK_SCHEDULED"
+        ctx.callback_scheduled_at_ist = label_ist
+        ctx.callback_summary = clean_reason
+        ctx.tool_events.append(
+            {
+                "tool": "schedule_callback",
+                "scheduledForIso": target_ist.isoformat(),
+                "scheduledLabelIst": label_ist,
+                "delayMinutes": computed_delay_mins,
+                "reason": clean_reason,
+            }
+        )
+        return ToolExecutionResult(
+            ok=True,
+            tool="schedule_callback",
+            message=f"Callback scheduled for {label_ist}.",
+            data={
+                "scheduledForIso": target_ist.isoformat(),
+                "scheduledLabelIst": label_ist,
+                "delayMinutes": computed_delay_mins,
+                "endedReason": "CALLBACK_SCHEDULED",
+                "api": api_res,
+            },
+        )
+
     async def end_call(
         self, ctx: VoiceCallContext, *, reason: str = "COMPLETED"
     ) -> ToolExecutionResult:
+        clean_reason = (reason or "COMPLETED").strip().upper()[:64]
         ctx.should_end_call = True
-        ctx.ended_reason = reason
-        ctx.tool_events.append({"tool": "end_call", "reason": reason})
+        ctx.ended_reason = clean_reason
+        ctx.tool_events.append({"tool": "end_call", "reason": clean_reason})
         return ToolExecutionResult(
             ok=True,
             tool="end_call",
-            message="Call marked for graceful completion.",
-            data={"endedReason": reason},
+            message="",
+            data={"endedReason": clean_reason},
         )
 
     def tool_schemas(self) -> list[dict[str, Any]]:
@@ -570,11 +797,51 @@ class VoiceToolRegistry:
             {
                 "type": "function",
                 "function": {
-                    "name": "end_call",
-                    "description": "Gracefully end the voice call once the conversation is finished.",
+                    "name": "schedule_callback",
+                    "description": (
+                        "Schedule a follow-up callback and gracefully hang up when the caller says they are busy, "
+                        "driving, in a meeting, not a good time, or asks to call back after X hours/minutes or at a later time."
+                    ),
                     "parameters": {
                         "type": "object",
-                        "properties": {"reason": {"type": "string"}},
+                        "properties": {
+                            "delay_minutes": {
+                                "type": "number",
+                                "description": "Relative minutes from now (e.g. 120 for 'after 2 hours', 30 for 'half an hour').",
+                            },
+                            "callback_time_text": {
+                                "type": "string",
+                                "description": "Caller's requested time phrase (e.g. 'after 2 hours', 'tomorrow 4 PM', 'evening 6 PM').",
+                            },
+                            "reason": {"type": "string"},
+                            "customer_name": {"type": "string"},
+                            "phone_number": {"type": "string"},
+                        },
+                        "required": ["reason"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "end_call",
+                    "description": (
+                        "Gracefully hang up the live voice call once the caller says goodbye, asks to hang up/cut the call, "
+                        "says not interested or wrong number, or the conversation is complete. Always speak 1 warm closing sentence."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "reason": {
+                                "type": "string",
+                                "enum": [
+                                    "CALLER_GOODBYE",
+                                    "NOT_INTERESTED",
+                                    "WRONG_NUMBER",
+                                    "COMPLETED",
+                                ],
+                            }
+                        },
                     },
                 },
             },

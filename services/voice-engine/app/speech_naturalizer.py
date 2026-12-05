@@ -153,30 +153,69 @@ _PURE_ENGLISH_STOPWORDS = {
     "available",
 }
 
+_EN_ONES: tuple[str, ...] = (
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen",
+    "eighteen", "nineteen",
+)
+_EN_TENS: tuple[str, ...] = (
+    "", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety",
+)
+
+_HI_NUM_WORDS: dict[int, str] = {
+    0: "ज़ीरो", 1: "एक", 2: "दो", 3: "तीन", 4: "चार", 5: "पांच", 6: "छह", 7: "सात",
+    8: "आठ", 9: "नौ", 10: "दस", 11: "ग्यारह", 12: "बारह", 13: "तेरह", 14: "चौदह",
+    15: "पंद्रह", 16: "सोलह", 17: "सत्रह", 18: "अठारह", 19: "उन्नीस", 20: "बीस",
+    22: "बाईस", 24: "चौबीस", 25: "पच्चीस", 30: "तीस", 35: "पैंतीस", 40: "चालीस",
+    45: "पैंतालीस", 50: "पचास", 55: "पचपन", 60: "साठ", 65: "पैंसठ", 68: "अड़सठ",
+    70: "सत्तर", 72: "बहत्तर", 75: "पचहत्तर", 80: "अस्सी", 84: "चौरासी", 85: "पचासी",
+    90: "नब्बे", 92: "बानवे", 95: "पचानवे", 99: "निन्यानवे", 100: "सौ",
+}
+
+_GU_NUM_WORDS: dict[int, str] = {
+    0: "ઝીરો", 1: "એક", 2: "બે", 3: "ત્રણ", 4: "ચાર", 5: "પાંચ", 6: "છ", 7: "સાત",
+    8: "આઠ", 9: "નવ", 10: "દસ", 11: "અગિયાર", 12: "બાર", 13: "તેર", 14: "ચૌદ",
+    15: "પંદર", 16: "સોળ", 17: "સત્તર", 18: "અઢાર", 19: "ઓગણીસ", 20: "વીસ",
+    25: "પચ્ચીસ", 30: "ત્રીસ", 35: "પાંત્રીસ", 40: "ચાળીસ", 45: "પિસ્તાળીસ",
+    50: "પચાસ", 55: "પંચાવન", 60: "સાઠ", 65: "પાંસઠ", 70: "સિત્તેર", 72: "બોતેર",
+    75: "પંચોતેર", 80: "એંસી", 85: "પંચાસી", 90: "નેવું", 95: "પંચાણું", 99: "નવ્વાણું",
+    100: "સો",
+}
+
+_MONTH_NAMES_EN: dict[str, str] = {
+    "jan": "January", "feb": "February", "mar": "March", "apr": "April",
+    "may": "May", "jun": "June", "jul": "July", "aug": "August",
+    "sep": "September", "sept": "September", "oct": "October", "nov": "November",
+    "dec": "December",
+}
+
+_DAY_NAMES_EN: dict[str, str] = {
+    "mon": "Monday", "tue": "Tuesday", "tues": "Tuesday", "wed": "Wednesday",
+    "thu": "Thursday", "thur": "Thursday", "thurs": "Thursday", "fri": "Friday",
+    "sat": "Saturday", "sun": "Sunday",
+}
+
+_ORDINALS_EN: dict[int, str] = {
+    1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth",
+    6: "sixth", 7: "seventh", 8: "eighth", 9: "ninth", 10: "tenth",
+    11: "eleventh", 12: "twelfth", 13: "thirteenth", 14: "fourteenth", 15: "fifteenth",
+    16: "sixteenth", 17: "seventeenth", 18: "eighteenth", 19: "nineteenth", 20: "twentieth",
+    21: "twenty first", 22: "twenty second", 23: "twenty third", 24: "twenty fourth",
+    25: "twenty fifth", 26: "twenty sixth", 27: "twenty seventh", 28: "twenty eighth",
+    29: "twenty ninth", 30: "thirtieth", 31: "thirty first",
+}
+
+_BRAND_DOMAIN_LABELS: dict[str, str] = {
+    "emperorsmartsolutions": "emperor smart solutions",
+    "talknex": "talknex",
+    "gmail": "gmail",
+    "outlook": "outlook",
+    "yahoo": "yahoo",
+}
+
 _SMALL_NUM_WORDS: dict[str, str] = {
-    "0": "zero",
-    "1": "one",
-    "2": "two",
-    "3": "three",
-    "4": "four",
-    "5": "five",
-    "6": "six",
-    "7": "seven",
-    "8": "eight",
-    "9": "nine",
-    "10": "ten",
-    "11": "eleven",
-    "12": "twelve",
-    "15": "fifteen",
-    "20": "twenty",
-    "22": "twenty two",
-    "24": "twenty four",
-    "25": "twenty five",
-    "30": "thirty",
-    "45": "forty five",
-    "55": "fifty five",
-    "60": "sixty",
-    "80": "eighty",
+    str(i): (_EN_ONES[i] if i < 20 else (f"{_EN_TENS[i // 10]} {_EN_ONES[i % 10]}".strip() if i % 10 else _EN_TENS[i // 10]))
+    for i in range(100)
 }
 
 _HINDI_GUJ_NUM_TO_EN: dict[str, str] = {
@@ -226,7 +265,126 @@ _DOTTED_DEVANAGARI_ACRONYMS: tuple[tuple[str, str], ...] = (
     (r"पी\.?\s*टी\.?\s*एल\.?", "PTL"),
     (r"बी\.?\s*टू\.?\s*बी\.?", "B two B"),
     (r"डी\.?\s*टू\.?\s*सी\.?", "D two C"),
+    (r"सी\.?\s*आर\.?\s*एम\.?", "CRM"),
+    (r"ई\.?\s*आर\.?\s*पी\.?", "ERP"),
+    (r"ए\.?\s*आई\.?", "AI"),
+    (r"यू\.?\s*आई\.?", "UI"),
+    (r"यू\.?\s*एक्स\.?", "UX"),
+    (r"ए\.?\s*पी\.?\s*आई\.?", "API"),
+    (r"एस\.?\s*ई\.?\s*ओ\.?", "SEO"),
+    (r"एन\.?\s*डी\.?\s*ए\.?", "NDA"),
 )
+
+
+def _int_to_en_words(n: int) -> str:
+    if n < 0:
+        return str(n)
+    if n < 20:
+        return _EN_ONES[n]
+    if n < 100:
+        tens, rem = divmod(n, 10)
+        return f"{_EN_TENS[tens]} {_EN_ONES[rem]}" if rem else _EN_TENS[tens]
+    if n < 1000:
+        hundreds, rem = divmod(n, 100)
+        return f"{_EN_ONES[hundreds]} hundred {_int_to_en_words(rem)}" if rem else f"{_EN_ONES[hundreds]} hundred"
+    return str(n)
+
+
+def _int_to_lang_words(n: int, language: str) -> str:
+    if language.startswith("en"):
+        return _int_to_en_words(n)
+    if language.startswith("gu"):
+        if n in _GU_NUM_WORDS:
+            return _GU_NUM_WORDS[n]
+        if 100 < n < 1000:
+            h, rem = divmod(n, 100)
+            h_w = _GU_NUM_WORDS.get(h, str(h))
+            return f"{h_w} સો {_int_to_lang_words(rem, language)}" if rem else f"{h_w} સો"
+        return str(n)
+    if n in _HI_NUM_WORDS:
+        return _HI_NUM_WORDS[n]
+    if 100 < n < 1000:
+        h, rem = divmod(n, 100)
+        h_w = _HI_NUM_WORDS.get(h, str(h))
+        return f"{h_w} सौ {_int_to_lang_words(rem, language)}" if rem else f"{h_w} सौ"
+    return str(n)
+
+
+def _format_decimal_spoken(whole_s: str, frac_s: str | None, language: str) -> str:
+    clean_whole = whole_s.replace(",", "").strip()
+    whole_word = _int_to_lang_words(int(clean_whole), language) if clean_whole.isdigit() else clean_whole
+    if not frac_s:
+        return whole_word
+    clean_frac = frac_s.rstrip("0")
+    if not clean_frac:
+        return whole_word
+    point_w = "point" if language.startswith("en") else ("પોઇન્ટ" if language.startswith("gu") else "पॉइंट")
+    if clean_frac.startswith("0") or len(clean_frac) > 2:
+        frac_word = " ".join(
+            _int_to_lang_words(int(ch), language) if ch.isdigit() else ch for ch in clean_frac
+        )
+    else:
+        frac_word = _int_to_lang_words(int(clean_frac), language)
+    return f"{whole_word} {point_w} {frac_word}"
+
+
+def _indian_integer_to_words(n: int, language: str) -> str:
+    is_en = language.startswith("en")
+    is_gu = language.startswith("gu")
+    crore_w = "crore" if is_en else ("કરોડ" if is_gu else "करोड़")
+    lakh_w = "lakh" if is_en else ("લાખ" if is_gu else "लाख")
+    thousand_w = "thousand" if is_en else ("હજાર" if is_gu else "हज़ार")
+
+    if n >= 10_000_000:
+        crores, rem = divmod(n, 10_000_000)
+        if rem == 0:
+            return f"{_int_to_lang_words(crores, language)} {crore_w}"
+        if rem % 100_000 == 0:
+            lakhs = rem // 100_000
+            return f"{_format_decimal_spoken(str(crores), f'{lakhs:02d}', language)} {crore_w}"
+        return f"{_int_to_lang_words(crores, language)} {crore_w} {_indian_integer_to_words(rem, language)}"
+
+    if n >= 100_000:
+        lakhs, rem = divmod(n, 100_000)
+        if rem == 0:
+            return f"{_int_to_lang_words(lakhs, language)} {lakh_w}"
+        if rem % 10_000 == 0:
+            tenth = rem // 10_000
+            return f"{_format_decimal_spoken(str(lakhs), str(tenth), language)} {lakh_w}"
+        return f"{_int_to_lang_words(lakhs, language)} {lakh_w} {_indian_integer_to_words(rem, language)}"
+
+    if n >= 1_000:
+        thousands, rem = divmod(n, 1_000)
+        if rem == 0:
+            return f"{_int_to_lang_words(thousands, language)} {thousand_w}"
+        return f"{_int_to_lang_words(thousands, language)} {thousand_w} {_indian_integer_to_words(rem, language)}"
+
+    return _int_to_lang_words(n, language)
+
+
+def _spoken_phone_digits(digits_only: str) -> str:
+    """Speak Indian 10-digit numbers cleanly in 5+5 digit rhythm so TTS never reads 'sixty three thousand'."""
+    d = re.sub(r"\D", "", digits_only)
+    if len(d) == 12 and d.startswith("91"):
+        d = d[2:]
+    if len(d) == 10:
+        left = " ".join(_EN_ONES[int(ch)] for ch in d[:5])
+        right = " ".join(_EN_ONES[int(ch)] for ch in d[5:])
+        return f"{left}, {right}"
+    return " ".join(_EN_ONES[int(ch)] for ch in d)
+
+
+def _format_domain_spoken(domain: str) -> str:
+    clean = re.sub(r"^https?://", "", domain.strip(), flags=re.IGNORECASE).rstrip("/")
+    parts = clean.split(".")
+    spoken_parts = [_BRAND_DOMAIN_LABELS.get(p.lower(), p.replace("-", " ")) for p in parts if p]
+    return " dot ".join(spoken_parts)
+
+
+def _format_email_spoken(match: re.Match[str]) -> str:
+    user = match.group(1).replace(".", " dot ").replace("_", " ").replace("-", " ")
+    domain = _format_domain_spoken(match.group(2))
+    return f"{user} at {domain}"
 
 
 def _num_to_en_word(num_s: str) -> str:
@@ -235,9 +393,7 @@ def _num_to_en_word(num_s: str) -> str:
         return _SMALL_NUM_WORDS[clean]
     if "." in clean:
         left, right = clean.split(".", 1)
-        left_w = _SMALL_NUM_WORDS.get(left, left)
-        right_digits = " ".join(_SMALL_NUM_WORDS.get(ch, ch) for ch in right.rstrip("0") or right)
-        return f"{left_w} point {right_digits}"
+        return _format_decimal_spoken(left, right, "en-IN")
     return clean
 
 
@@ -379,53 +535,96 @@ def detect_caller_language_style(
     )
 
 
-def _format_crore_match(match: re.Match[str], language: str) -> str:
+def _plus_suffix(has_plus: bool, language: str) -> str:
+    if not has_plus:
+        return ""
+    if language.startswith("en"):
+        return " plus"
+    if language.startswith("gu"):
+        return "થી વધુ"
+    return " से ज़्यादा"
+
+
+def _currency_word(language: str) -> str:
+    if language.startswith("en"):
+        return "rupees"
+    if language.startswith("gu"):
+        return "રૂપિયા"
+    return "रुपये"
+
+
+def _format_crore_match(
+    match: re.Match[str],
+    language: str,
+    *,
+    with_currency: bool = True,
+    suffix: str = "",
+) -> str:
     whole = match.group(1)
     dec = match.group(2)
-    if dec:
-        lakhs = int(dec.ljust(2, "0")[:2])
-        if language.startswith("en"):
-            if lakhs > 0:
-                return f"{whole} crore {lakhs} lakh rupees"
-            return f"{whole} crore rupees"
-        if language.startswith("gu"):
-            if lakhs > 0:
-                return f"{whole} કરોડ {lakhs} લાખ રૂપિયા"
-            return f"{whole} કરોડ રૂપિયા"
-        if lakhs > 0:
-            return f"{whole} करोड़ {lakhs} लाख रुपये"
-        return f"{whole} करोड़ रुपये"
-    if language.startswith("en"):
-        return f"{whole} crore rupees"
-    if language.startswith("gu"):
-        return f"{whole} કરોડ રૂપિયા"
-    return f"{whole} करोड़ रुपये"
+    plus_flag = bool(match.group(3)) if match.lastindex and match.lastindex >= 3 else False
+    spoken_num = _format_decimal_spoken(whole, dec, language)
+    unit = "crore" if language.startswith("en") else ("કરોડ" if language.startswith("gu") else "करोड़")
+    curr = f" {_currency_word(language)}" if with_currency else ""
+    return f"{spoken_num} {unit}{curr}{_plus_suffix(plus_flag, language)}{suffix}"
 
 
-def _format_lakh_match(match: re.Match[str], language: str, suffix: str = "") -> str:
+def _format_lakh_match(
+    match: re.Match[str],
+    language: str,
+    suffix: str = "",
+    *,
+    with_currency: bool = True,
+) -> str:
     raw_num = match.group(1)
+    plus_flag = bool(match.group(2)) if match.lastindex and match.lastindex >= 2 else False
     if "." in raw_num:
         left, right = raw_num.split(".", 1)
-        clean_right = right.rstrip("0")
-        spoken_num = f"{left} point {' '.join(clean_right)}" if clean_right else left
+        spoken_num = _format_decimal_spoken(left, right, language)
+    else:
+        spoken_num = _int_to_lang_words(int(raw_num), language) if raw_num.isdigit() else raw_num
+    unit = "lakh" if language.startswith("en") else ("લાખ" if language.startswith("gu") else "लाख")
+    curr = f" {_currency_word(language)}" if with_currency else ""
+    return f"{spoken_num} {unit}{curr}{_plus_suffix(plus_flag, language)}{suffix}"
+
+
+def _format_thousand_k_match(
+    match: re.Match[str],
+    language: str,
+    suffix: str = "",
+    *,
+    with_currency: bool = True,
+) -> str:
+    raw_num = match.group(1)
+    plus_flag = bool(match.group(2)) if match.lastindex and match.lastindex >= 2 else False
+    if "." in raw_num:
+        left, right = raw_num.split(".", 1)
+        spoken_num = _format_decimal_spoken(left, right, language)
+    else:
+        spoken_num = _int_to_lang_words(int(raw_num), language) if raw_num.isdigit() else raw_num
+    unit = "thousand" if language.startswith("en") else ("હજાર" if language.startswith("gu") else "हज़ार")
+    curr = f" {_currency_word(language)}" if with_currency else ""
+    return f"{spoken_num} {unit}{curr}{_plus_suffix(plus_flag, language)}{suffix}"
+
+
+def _format_plain_currency_match(
+    match: re.Match[str],
+    language: str,
+    suffix: str = "",
+) -> str:
+    raw_num = match.group(1)
+    plus_flag = bool(match.group(2)) if match.lastindex and match.lastindex >= 2 else False
+    clean_digits = raw_num.replace(",", "")
+    if "." in clean_digits:
+        left, right = clean_digits.split(".", 1)
+        spoken_num = _format_decimal_spoken(left, right, language)
+    elif clean_digits.isdigit() and ("," in raw_num or int(clean_digits) >= 1000):
+        spoken_num = _indian_integer_to_words(int(clean_digits), language)
+    elif clean_digits.isdigit():
+        spoken_num = _int_to_lang_words(int(clean_digits), language)
     else:
         spoken_num = raw_num
-    if language.startswith("en"):
-        unit = "lakh rupees"
-    elif language.startswith("gu"):
-        unit = "લાખ રૂપિયા"
-    else:
-        unit = "लाख रुपये"
-    return f"{spoken_num} {unit}{suffix}"
-
-
-def _format_thousand_k_match(match: re.Match[str], language: str, suffix: str = "") -> str:
-    num = match.group(1)
-    if language.startswith("en"):
-        return f"{num} thousand rupees{suffix}"
-    if language.startswith("gu"):
-        return f"{num} હજાર રૂપિયા{suffix}"
-    return f"{num} हज़ार रुपये{suffix}"
+    return f"{spoken_num} {_currency_word(language)}{_plus_suffix(plus_flag, language)}{suffix}"
 
 
 def _format_time_token(hour_s: str, min_s: str | None, ampm: str, language: str) -> str:
@@ -461,16 +660,16 @@ def _format_time_token(hour_s: str, min_s: str | None, ampm: str, language: str)
     return f"{prefix} {hour} बजकर {minute} मिनट"
 
 
-def _format_percent(match: re.Match[str]) -> str:
+def _format_percent(match: re.Match[str], language: str) -> str:
     whole = match.group(1)
-    dec = (match.group(2) or "").rstrip("0")
-    if not dec:
-        return f"{whole} percent"
-    return f"{whole} point {' '.join(dec)} percent"
+    dec = match.group(2)
+    spoken = _format_decimal_spoken(whole, dec, language)
+    unit = "percent" if language.startswith("en") else ("ટકા" if language.startswith("gu") else "परसेंट")
+    return f"{spoken} {unit}"
 
 
 def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
-    """Convert all 12 Indian TTS pronunciation traps (paired digits, acronyms, currency, ranges, times, slashes, brackets) into natural speech."""
+    """Convert Indian TTS pronunciation traps (currency, bare Cr/L/K, decimals, Indian commas, phones, emails, dates, acronyms, brackets) into smooth script-matched speech."""
     out = (text or "").strip()
     if not out:
         return ""
@@ -486,7 +685,7 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"[`*_#]+", "", out)
     out = re.sub(r"^\s*[-•]\s+", "", out, flags=re.MULTILINE)
 
-    # 2. Collapse dotted Devanagari acronyms ("बी. एच. के." -> "BHK", "एस. जी." -> "SG")
+    # 2. Collapse dotted Devanagari acronyms ("बी. एच. के." -> "BHK", "सी. आर. एम." -> "CRM")
     for pattern, repl in _DOTTED_DEVANAGARI_ACRONYMS:
         out = re.sub(pattern, repl, out)
 
@@ -509,7 +708,73 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"\s*\(\s*([^()]+?)\s*\)", r", \1,", out)
     out = re.sub(r"\s*\[\s*([^\[\]]+?)\s*\]", r", \1,", out)
 
-    # 5. Travel / Logistics / Tax / EV / Ratio / Acronym shorthand (BEFORE generic slash/hyphen rules!)
+    # 4b. Emails & website domains BEFORE slash/dot rules
+    out = re.sub(
+        r"\b([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b",
+        _format_email_spoken,
+        out,
+    )
+    out = re.sub(
+        r"\b(?:https?://)?(?:www\.)?([a-z0-9-]+\.(?:com|in|org|io|ai|co\.in))\b",
+        lambda m: _format_domain_spoken(m.group(1)),
+        out,
+        flags=re.IGNORECASE,
+    )
+
+    # 4c. Indian phone numbers -> spoken digit-by-digit 5+5 rhythm (NEVER 'sixty three thousand')
+    out = re.sub(
+        r"\+91[\s-]?(\d{5})[\s-]?(\d{5})\b",
+        lambda m: _spoken_phone_digits(m.group(1) + m.group(2)),
+        out,
+    )
+    out = re.sub(
+        r"(?<!\d)([6-9]\d{4})[\s-](\d{5})(?!\d)",
+        lambda m: _spoken_phone_digits(m.group(1) + m.group(2)),
+        out,
+    )
+    out = re.sub(
+        r"(?<!\d)([6-9]\d{9})(?!\d)",
+        lambda m: _spoken_phone_digits(m.group(1)),
+        out,
+    )
+
+    # 4d. Dates (DD/MM/YYYY), month/day abbreviations, and ordinals BEFORE generic slash rules
+    def _format_ddmmyyyy(m: re.Match[str]) -> str:
+        day, month, year = int(m.group(1)), int(m.group(2)), m.group(3)
+        months = [
+            "", "January", "February", "March", "April", "May", "June",
+            "July", "August", "September", "October", "November", "December",
+        ]
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            return f"{_int_to_en_words(day)} {months[month]} {year}"
+        return m.group(0)
+
+    out = re.sub(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b", _format_ddmmyyyy, out)
+    out = re.sub(
+        r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?(?=\s+\d{1,4}\b|\s*,|\s*$)",
+        lambda m: _MONTH_NAMES_EN.get(m.group(1).lower(), m.group(1)),
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\b(\d{1,2})(?:st|nd|rd|th)\b",
+        lambda m: _ORDINALS_EN.get(int(m.group(1)), m.group(0)),
+        out,
+        flags=re.IGNORECASE,
+    )
+
+    # 5. Travel / Tech / Logistics / Tax / EV / Ratio / Acronym shorthand (BEFORE generic slash/hyphen rules!)
+    out = re.sub(r"\bUI\s*/\s*UX\b", "U I U X", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bCI\s*/\s*CD\b", "C I C D", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bERP\s*/\s*CRM\b", f"ERP {and_word} CRM", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bCRM\s*/\s*ERP\b", f"CRM {and_word} ERP", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bCloud\s*/\s*DevOps\b", f"Cloud {and_word} DevOps", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bin\s*/\s*out\b", f"in {and_word} out", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bboys\s*/\s*girls\b", f"boys {and_word} girls", out, flags=re.IGNORECASE)
+    out = re.sub(r"\biOS\b", "eye O S", out)
+    out = re.sub(r"\bSaaS\b", "Sass", out)
+    # Multi-segment RERA / registration codes like PR/GJ/AHMEDABAD/123 -> space-separated cleanly
+    out = re.sub(r"\b([A-Z]{2,})/([A-Z]{2,})/([A-Z0-9/-]+)\b", lambda m: m.group(0).replace("/", " "), out)
     out = re.sub(
         r"\b(\d{1,2})N\s*/\s*(\d{1,2})D\b",
         lambda m: f"{_num_to_en_word(m.group(1))} nights {_num_to_en_word(m.group(2))} days",
@@ -567,7 +832,6 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     )
 
     # 6. Paired English number-word conversion (stops Sarvam hi-IN from turning "2, 3, 4 BHK" into "दो, तीन, चार")
-    # 6a. Multi-number BHK list: "2, 3 या 4 BHK" / "2, 3 or 4 BHK" / "2/3/4 BHK"
     def _replace_bhk_list(m: re.Match[str]) -> str:
         prefix = m.group(1)
         converted = re.sub(r"\b(\d{1,2})\b", lambda nm: _num_to_en_word(nm.group(1)), prefix)
@@ -586,7 +850,6 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
         out,
         flags=re.IGNORECASE,
     )
-    # 6b. Class/Grade/Standard/Level/Tier ranges & single numbers
     out = re.sub(
         r"\b(Class|Grade|Standard)\s+(\d{1,2})\s*(?:[–—-]|\+)\s*(\d{1,2})\b",
         lambda m: f"{m.group(1)} {_num_to_en_word(m.group(2))} {to_word if '+' not in m.group(0) else and_word} {_num_to_en_word(m.group(3))}",
@@ -599,12 +862,10 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
         out,
         flags=re.IGNORECASE,
     )
-    # 6c. Numeric ranges BEFORE single-unit rules so "12–60 months" becomes "12 to 60 months" cleanly!
     out = re.sub(r"\b(20\d{2})\s*[–—-]\s*(\d{2})\b", rf"\1 {to_word} \2", out)
     out = re.sub(r"(\d[\d,]*)\s*[–—]\s*(\d[\d,]*)", rf"\1 {to_word} \2", out)
     out = re.sub(r"\b(\d{1,3})\s*-\s*(\d{1,3})\b", rf"\1 {to_word} \2", out)
 
-    # 6d. Solar/EV kW & kWh & hyphenated English adjectives ("3 kW", "45 kWh", "1-day", "2-Night", "4-star")
     out = re.sub(
         r"\b(\d+(?:\.\d+)?)\s*kWh\b",
         lambda m: f"{_num_to_en_word(m.group(1))} kilowatt hour",
@@ -630,75 +891,104 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
         flags=re.IGNORECASE,
     )
 
-    # 7. Compact & standard Indian currency (₹14.99L, ₹1.15L/yr, ₹22K, ₹84K/yr, ₹104/kg, ₹8,500/night, ₹1.08 Cr)
+    # 7. Universal Indian currency & bare magnitudes (₹, Rs., INR, Rupees + bare 1.45 Cr / 14.99L / 25K + trailing '+')
     per_yr = " per year" if is_en else (" વાર્ષિક" if is_gu else " सालाना")
     per_mo = " per month" if is_en else (" દર મહિને" if is_gu else " हर महीने")
     per_night = " per night" if is_en else (" પ્રતિ રાત" if is_gu else " प्रति रात")
     per_kg = " per kilo" if is_en else (" પ્રતિ કિલો" if is_gu else " प्रति किलो")
+    curr_prefix = r"(?:₹\s*|\bRs\.?\s*|\bINR\s+|\bRupees?\s+)"
 
+    # 7a. Currency-prefixed Crore / Lakh / K (with optional trailing '+' and per-period)
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+)(?:\.(\d+))?\s*(?:Crores?|Cr\.?)\b",
-        lambda m: _format_crore_match(m, language),
+        rf"{curr_prefix}(\d+)(?:\.(\d+))?\s*(?:Crores?|Cr\.?|करोड़|કરોડ)(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: _format_crore_match(m, language, with_currency=True),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L)\s*/\s*(?:yr|year|annum)\b",
-        lambda m: _format_lakh_match(m, language, per_yr),
+        rf"{curr_prefix}(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L|लाख|લાખ)(\+)?\s*/\s*(?:yr|year|annum)\b",
+        lambda m: _format_lakh_match(m, language, per_yr, with_currency=True),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L)\s*/\s*(?:mo|month)\b",
-        lambda m: _format_lakh_match(m, language, per_mo),
+        rf"{curr_prefix}(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L|लाख|લાખ)(\+)?\s*/\s*(?:mo|month)\b",
+        lambda m: _format_lakh_match(m, language, per_mo, with_currency=True),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L)\b",
-        lambda m: _format_lakh_match(m, language),
+        rf"{curr_prefix}(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L|लाख|લાખ)(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: _format_lakh_match(m, language, with_currency=True),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+(?:\.\d+)?)\s*K\s*/\s*(?:yr|year|annum)\b",
-        lambda m: _format_thousand_k_match(m, language, per_yr),
+        rf"{curr_prefix}(\d+(?:\.\d+)?)\s*K(\+)?\s*/\s*(?:yr|year|annum)\b",
+        lambda m: _format_thousand_k_match(m, language, per_yr, with_currency=True),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)(\d+(?:\.\d+)?)\s*K\b",
-        lambda m: _format_thousand_k_match(m, language),
+        rf"{curr_prefix}(\d+(?:\.\d+)?)\s*K(\+)?\b",
+        lambda m: _format_thousand_k_match(m, language, with_currency=True),
+        out,
+        flags=re.IGNORECASE,
+    )
+    # 7b. Currency-prefixed plain & Indian comma numbers (₹5,00,000+, ₹25,000, ₹21,854/mo, Rupees 15,000)
+    out = re.sub(
+        rf"{curr_prefix}([\d,]+(?:\.\d+)?)(\+)?\s*/\s*(?:yr|year|annum)\b",
+        lambda m: _format_plain_currency_match(m, language, per_yr),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)([\d,]+(?:\.\d+)?)\s*/\s*(?:yr|year|annum)\b",
-        lambda m: f"{m.group(1)} {'rupees' if is_en else ('રૂપિયા' if is_gu else 'रुपये')}{per_yr}",
+        rf"{curr_prefix}([\d,]+(?:\.\d+)?)(\+)?\s*/\s*(?:mo|month)\b",
+        lambda m: _format_plain_currency_match(m, language, per_mo),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)([\d,]+(?:\.\d+)?)\s*/\s*(?:mo|month)\b",
-        lambda m: f"{m.group(1)} {'rupees' if is_en else ('રૂપિયા' if is_gu else 'रुपये')}{per_mo}",
+        rf"{curr_prefix}([\d,]+(?:\.\d+)?)(\+)?\s*/\s*night\b",
+        lambda m: _format_plain_currency_match(m, language, per_night),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)([\d,]+(?:\.\d+)?)\s*/\s*night\b",
-        lambda m: f"{m.group(1)} {'rupees' if is_en else ('રૂપિયા' if is_gu else 'रुपये')}{per_night}",
+        rf"{curr_prefix}([\d,]+(?:\.\d+)?)(\+)?\s*/\s*kg\b",
+        lambda m: _format_plain_currency_match(m, language, per_kg),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)([\d,]+(?:\.\d+)?)\s*/\s*kg\b",
-        lambda m: f"{m.group(1)} {'rupees' if is_en else ('રૂપિયા' if is_gu else 'रुपये')}{per_kg}",
+        rf"{curr_prefix}([\d,]+(?:\.\d+)?)(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: _format_plain_currency_match(m, language),
+        out,
+        flags=re.IGNORECASE,
+    )
+    # 7c. Bare Indian magnitudes WITHOUT currency prefix ("1.45 Cr", "1.08 crore", "14.99L", "2.5 lakh", "25K")
+    out = re.sub(
+        r"\b(\d+)(?:\.(\d+))?\s*(?:Crores?|Cr\.?|करोड़|કરોડ)(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: _format_crore_match(m, language, with_currency=False),
         out,
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"(?:₹|Rs\.?\s*)([\d,]+(?:\.\d+)?)",
-        lambda m: f"{m.group(1)} {'rupees' if is_en else ('રૂપિયા' if is_gu else 'रुपये')}",
+        r"\b(\d+(?:\.\d+)?)\s*(?:Lakhs?|Lacs?|L|लाख|લાખ)(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: _format_lakh_match(m, language, with_currency=False),
+        out,
+        flags=re.IGNORECASE,
+    )
+    out = re.sub(
+        r"\b(\d+(?:\.\d+)?)\s*K(\+)?\b",
+        lambda m: _format_thousand_k_match(m, language, with_currency=False),
+        out,
+        flags=re.IGNORECASE,
+    )
+    # 7d. Clean trailing '+' after spoken currency words ("रुपये+", "રૂપિયા+", "rupees+")
+    out = re.sub(
+        r"(रुपये|રૂપિયા|rupees|लाख|करोड़|lakh|crore)\+",
+        lambda m: f"{m.group(1)}{_plus_suffix(True, language)}",
         out,
         flags=re.IGNORECASE,
     )
@@ -722,26 +1012,41 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     )
     out = re.sub(r"\bIST\b", "", out)
 
-    # 9. Clean percentages ("92%+", "8.60%" -> "8 point 6 percent")
-    out = re.sub(r"\b(\d+(?:\.\d+)?)\s*%\+", r"\1 percent plus", out)
-    out = re.sub(r"\b(\d+)(?:\.(\d+))?\s*%", _format_percent, out)
+    # 9. Clean percentages ("92%+", "8.60%" -> script-matched point + percent)
+    out = re.sub(
+        r"\b(\d+)(?:\.(\d+))?\s*%\+",
+        lambda m: f"{_format_percent(m, language)}{_plus_suffix(True, language)}",
+        out,
+    )
+    out = re.sub(r"\b(\d+)(?:\.(\d+))?\s*%", lambda m: _format_percent(m, language), out)
 
     # 10. Remaining currency/number en-dash ranges ONLY (keep prose em-dashes '—' as natural comma pauses!)
     out = re.sub(r"(?<=\d)\s*[–-]\s*(?=\d|₹|Rs)", f" {to_word} ", out)
     out = re.sub(r"(?:rupees|रुपये|રૂપિયા)\s*[–—]\s*(?=\d)", lambda m: f"{m.group(0).split()[0]} {to_word} ", out)
     out = re.sub(r"\s*—\s*", ", ", out)
 
-    # 11. Day ranges, titles, units & corporate abbreviations
+    # 11. Day ranges, standalone day abbreviations, titles, units & corporate abbreviations
     mon_sat = "Monday to Saturday" if is_en else ("સોમવારથી શનિવાર" if is_gu else "सोमवार से शनिवार")
     out = re.sub(r"\bMon\s*(?:to|से|થી|[–—-])\s*Sat\b", mon_sat, out, flags=re.IGNORECASE)
     out = re.sub(r"\bMonday\s*(?:to|से|થી|[–—-])\s*Saturday\b", mon_sat, out, flags=re.IGNORECASE)
+    out = re.sub(
+        r"\b(Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|Sat|Sun)\.?(?=\s|,|;|$)",
+        lambda m: _DAY_NAMES_EN.get(m.group(1).lower(), m.group(1)),
+        out,
+        flags=re.IGNORECASE,
+    )
     out = re.sub(r"\bsq\.?\s*ft\.?(?=\s|,|;|$)", "square feet", out, flags=re.IGNORECASE)
     out = re.sub(r"\bp\.a\.?(?=\s|,|;|$)", "per annum", out, flags=re.IGNORECASE)
     out = re.sub(r"\bPvt\.?\s*Ltd\.?(?=\s|,|;|$)", "Private Limited", out, flags=re.IGNORECASE)
     out = re.sub(r"\bgovt\.?(?=\s|,|;|$)", "government", out, flags=re.IGNORECASE)
     out = re.sub(r"\bapprox\.?(?=\s|,|;|$)", approx_word, out, flags=re.IGNORECASE)
+    out = re.sub(r"\best\.?(?=\s|,|;|$)", "estimated", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bvs\.?(?=\s|,|;|$)", "versus", out, flags=re.IGNORECASE)
     out = re.sub(r"\bmin\.?\s+(?=[A-Za-z0-9₹])", "minimum ", out, flags=re.IGNORECASE)
     out = re.sub(r"\bmax\.?\s+(?=[A-Za-z0-9₹])", "maximum ", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(\d+(?:\.\d+)?)\s*hrs?\.?\b", r"\1 hours", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(\d+(?:\.\d+)?)\s*mins?\.?\b", r"\1 minutes", out, flags=re.IGNORECASE)
+    out = re.sub(r"\b(\d+(?:\.\d+)?)\s*secs?\.?\b", r"\1 seconds", out, flags=re.IGNORECASE)
     out = re.sub(r"\byrs\.?(?=\s|,|;|$)", "years", out, flags=re.IGNORECASE)
     out = re.sub(r"\bDr\.\s*", "Doctor ", out)
     out = re.sub(r"\bProf\.\s*", "Professor ", out)
@@ -755,14 +1060,27 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"/\s*mo\b", per_mo, out, flags=re.IGNORECASE)
     out = re.sub(r"/\s*yr\b", per_yr, out, flags=re.IGNORECASE)
 
-    # 12. Phone numbers, approx/math symbols, plus suffixes, arrows & word/word slashes
-    out = re.sub(r"\+91[\s-]?(\d{5})[\s-]?(\d{5})\b", r"\1, \2", out)
+    # 12. Non-currency Indian comma numbers ("5,00,000+", "14,000+", "25,000") & standalone decimals ("8.55", "4.5")
+    out = re.sub(
+        r"\b(\d{1,2}(?:,\d{2})*,\d{3})(\+)?(?=\s|,|;|\.|\?|!|।|$)",
+        lambda m: f"{_indian_integer_to_words(int(m.group(1).replace(',', '')), language)}{_plus_suffix(bool(m.group(2)), language)}",
+        out,
+    )
+    out = re.sub(
+        r"\b(\d+)\.(\d+)\b",
+        lambda m: _format_decimal_spoken(m.group(1), m.group(2), language),
+        out,
+    )
     out = re.sub(r"(?:~|≈)\s*", f"{approx_word} ", out)
-    out = re.sub(r"(\d[\d,]*)\+", r"\1 plus", out)
+    out = re.sub(
+        r"\b(\d+)\+",
+        lambda m: f"{_int_to_lang_words(int(m.group(1)), language)}{_plus_suffix(True, language)}",
+        out,
+    )
     out = re.sub(r"\s*×\s*", " into ", out)
     out = re.sub(r"\s*(?:->|→)\s*", f" {to_word} ", out)
     out = re.sub(r"\s*&\s*", f" {and_word} ", out)
-    # Word/word slashes ("HDPE/PP", "UPI/bank", "boys/girls", "MOA/AOA")
+    # Word/word slashes ("HDPE/PP", "UPI/bank", "MOA/AOA")
     out = re.sub(r"\b([A-Za-z0-9-]+)\s*/\s*([A-Za-z0-9-]+)\b", rf"\1 {or_word} \2", out)
     # Spaced prose hyphens / en-dashes -> natural comma pause
     out = re.sub(r"\s+[–—-]\s+", ", ", out)

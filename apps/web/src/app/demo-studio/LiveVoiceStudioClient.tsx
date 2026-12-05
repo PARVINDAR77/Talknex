@@ -124,6 +124,7 @@ export function LiveVoiceStudioClient() {
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
   const allowBargeInRef = useRef<boolean>(true);
+  const callEndedMessageRef = useRef<string | null>(null);
 
   const loadAgents = useCallback(async () => {
     setLoading(true);
@@ -286,6 +287,7 @@ export function LiveVoiceStudioClient() {
     if (!activeAgent) return;
     await cleanupCall();
     setCallState('connecting');
+    callEndedMessageRef.current = null;
     setStatusMessage(`Connecting you with ${activeAgent.name}...`);
     setTranscript([]);
     setSeconds(0);
@@ -371,6 +373,26 @@ export function LiveVoiceStudioClient() {
               setVoiceActivity('listening');
               setStatusMessage('Live microphone active · Speak naturally');
             }
+          } else if (msg?.type === 'call_ended') {
+            const endedMsg =
+              typeof msg.message === 'string' && msg.message.trim()
+                ? msg.message.trim()
+                : msg.callbackAtIst
+                  ? `Call ended · Callback scheduled for ${String(msg.callbackAtIst)}`
+                  : 'Call ended · Thank you for calling!';
+            callEndedMessageRef.current = endedMsg;
+            setStatusMessage(endedMsg);
+            setCallState('idle');
+            setIsLiveAudio(false);
+            setVoiceActivity('listening');
+            if (timerRef.current) {
+              clearInterval(timerRef.current);
+              timerRef.current = null;
+            }
+            if (roomRef.current) {
+              roomRef.current.disconnect().catch(() => {});
+              roomRef.current = null;
+            }
           }
         } catch {
           // Ignore non-JSON data packets
@@ -380,12 +402,15 @@ export function LiveVoiceStudioClient() {
       room.on(RoomEvent.Disconnected, () => {
         setCallState('idle');
         if (previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current = null;
-      setPreviewPlaying(false);
-    }
-    setIsLiveAudio(false);
-        setStatusMessage('Call ended. Pick another assistant or call again anytime.');
+          previewAudioRef.current.pause();
+          previewAudioRef.current = null;
+          setPreviewPlaying(false);
+        }
+        setIsLiveAudio(false);
+        setStatusMessage(
+          callEndedMessageRef.current ||
+            'Call ended. Pick another assistant or call again anytime.'
+        );
         if (timerRef.current) {
           clearInterval(timerRef.current);
           timerRef.current = null;

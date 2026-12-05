@@ -506,6 +506,69 @@ export class SendWhatsAppBrochureToolDto {
   templateName?: string;
 }
 
+export class ScheduleCallbackToolDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  callRecordId: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  organizationId: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  agentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  campaignId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  campaignLeadId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  customerName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  phoneNumber?: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  scheduledForIso: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  scheduledLabelIst: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  delayMinutes?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  reason?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  channel?: string;
+}
+
 export class TransferHumanToolDto {
   @ApiProperty()
   @IsString()

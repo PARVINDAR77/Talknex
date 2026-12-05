@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
@@ -10,7 +11,12 @@ from app.agent_worker import AgentRuntimeConfig, VoiceSessionRunner
 from app.config import Settings
 from app.main import create_app
 from app.rag.hybrid_retriever import HybridRetriever
-from app.tools.voice_tools import VoiceCallContext, VoiceToolRegistry
+from app.tools.voice_tools import (
+    VoiceCallContext,
+    VoiceToolRegistry,
+    build_localized_goodbye,
+    compute_ist_callback_time,
+)
 
 
 class SpySIPClient:
@@ -297,4 +303,71 @@ async def test_capture_qualified_lead_validates_10_digit_confirmation_and_saves(
     assert http_calls[0][2]["phoneNumber"] == "+919825011001"
     assert http_calls[0][2]["phoneConfirmed"] is True
     assert http_calls[0][2]["customerName"] == "Karan Patel"
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_schedule_callback_computes_ist_persists_and_arms_graceful_hangup() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=False,
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+    )
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+    tools = VoiceToolRegistry(
+        settings=settings,
+        retriever=HybridRetriever(settings=settings),
+        http_client=http_client,
+    )
+    ctx = VoiceCallContext(
+        call_record_id="call-cb-1",
+        organization_id="org-ess",
+        agent_id="agent-riya",
+        room_name="room-cb-1",
+        channel="PSTN_SIP",
+        caller_number="+919825011001",
+        campaign_id="camp-1",
+        campaign_lead_id="lead-1",
+    )
+
+    # 1. Verify IST computation at 11:00 UTC (16:30 IST) + 2 hours -> 6:30 PM IST today
+    fixed_utc = datetime(2026, 12, 5, 11, 0, 0, tzinfo=timezone.utc)
+    target_ist, label_ist, delay_mins = compute_ist_callback_time(
+        callback_time_text="call me after 2 hours", now_utc=fixed_utc
+    )
+    assert target_ist.hour == 18 and target_ist.minute == 30
+    assert "6:30 PM IST" in label_ist
+    assert delay_mins == 120
+
+    # 2. Verify TRAI 9 PM IST guardrail pushes late-night callback to next morning 9:30 AM IST
+    late_utc = datetime(2026, 12, 5, 15, 0, 0, tzinfo=timezone.utc)  # 20:30 IST
+    late_target, late_label, _ = compute_ist_callback_time(delay_minutes=120, now_utc=late_utc)
+    assert late_target.hour == 9 and late_target.minute == 30
+    assert "tomorrow at 9:30 AM IST" in late_label
+
+    # 3. Execute schedule_callback tool -> calls NestJS internal hook + sets should_end_call
+    res = await tools.schedule_callback(
+        ctx,
+        delay_minutes=120,
+        callback_time_text="after 2 hours",
+        reason="Caller is driving right now",
+        customer_name="Amit Shah",
+    )
+    assert res.ok is True
+    assert ctx.should_end_call is True
+    assert ctx.ended_reason == "CALLBACK_SCHEDULED"
+    assert ctx.callback_scheduled_at_ist is not None
+    assert len(http_calls) == 1
+    assert http_calls[0][0].endswith("/api/v1/internal/voice/tools/schedule-callback")
+    assert http_calls[0][2]["campaignLeadId"] == "lead-1"
+    assert http_calls[0][2]["delayMinutes"] >= 1
+
+    # 4. Verify end_call NEVER returns robotic English status string & localized goodbyes work in all 3 languages
+    end_res = await tools.end_call(ctx, reason="CALLER_GOODBYE")
+    assert end_res.ok is True
+    assert end_res.message == ""
+    assert "कॉलबैक" in build_localized_goodbye("hi-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
+    assert "કોલબેક" in build_localized_goodbye("gu-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
+    assert "scheduled a callback" in build_localized_goodbye("en-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
     await http_client.aclose()

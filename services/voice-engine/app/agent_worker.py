@@ -46,6 +46,8 @@ from app.tools import (
     VoiceCallContext,
     VoiceChannelType,
     VoiceToolRegistry,
+    build_localized_goodbye,
+    build_localized_silence_checkin,
 )
 
 logger = logging.getLogger("talknex.agent_worker")
@@ -102,6 +104,37 @@ _TOOL_INTENT_KEYWORDS = (
     "manager",
     "bye",
     "goodbye",
+    "hang up",
+    "hangup",
+    "hang out",
+    "disconnect",
+    "end call",
+    "cut",
+    "busy",
+    "driving",
+    "later",
+    "after",
+    "hour",
+    "hours",
+    "minute",
+    "minutes",
+    "tomorrow",
+    "evening",
+    "morning",
+    "afternoon",
+    "right time",
+    "not interested",
+    "wrong number",
+    "no thanks",
+    "rakho",
+    "kaat",
+    "baad",
+    "ghante",
+    "ghanta",
+    "kal",
+    "shaam",
+    "subah",
+    "vyast",
     "number",
     "mobile",
     "phone",
@@ -134,12 +167,28 @@ _TOOL_INTENT_KEYWORDS = (
     "मीटिंग",
     "सही",
     "हाँ",
+    "व्यस्त",
+    "बाद में",
+    "घंटे",
+    "घंटा",
+    "रखो",
+    "काटो",
+    "काट",
+    "बाय",
+    "नहीं चाहिए",
     "બુક",
     "મુલાકાત",
     "નંબર",
     "નામ",
     "મીટિંગ",
+    "પછી",
+    "કલાક",
+    "મૂકો",
+    "બાય",
+    "વ્યસ્ત",
 )
+
+END_CALL_SENTINEL = "__TALKNEX_END_CALL__"
 
 
 def compute_pcm16_rms(pcm_bytes: bytes) -> float:
@@ -530,6 +579,23 @@ class VoiceSessionRunner:
                 target_phone=args.get("target_phone"),
             )
             return name, res
+        if name == "schedule_callback":
+            delay_val = args.get("delay_minutes")
+            parsed_delay: float | None = None
+            if delay_val is not None:
+                try:
+                    parsed_delay = float(delay_val)
+                except (TypeError, ValueError):
+                    parsed_delay = None
+            res = await self.tools.schedule_callback(
+                self.call_ctx,
+                delay_minutes=parsed_delay,
+                callback_time_text=str(args.get("callback_time_text") or "") or None,
+                reason=str(args.get("reason") or "Caller busy — requested callback later"),
+                customer_name=str(args.get("customer_name") or "") or None,
+                phone_number=str(args.get("phone_number") or "") or None,
+            )
+            return name, res
         if name == "end_call":
             res = await self.tools.end_call(
                 self.call_ctx, reason=str(args.get("reason") or "COMPLETED")
@@ -799,10 +865,20 @@ class VoiceSessionRunner:
             if self.call_ctx.should_end_call or agent_text:
                 break
 
-        if not agent_text and tool_result_fallbacks:
-            agent_text = " ".join(tool_result_fallbacks).strip()
+        if not agent_text and self.call_ctx.should_end_call:
+            agent_text = build_localized_goodbye(
+                self.agent_config.language_primary,
+                self.call_ctx.ended_reason or "COMPLETED",
+                self.call_ctx.callback_scheduled_at_ist,
+            )
+        elif not agent_text and tool_result_fallbacks:
+            agent_text = " ".join(m for m in tool_result_fallbacks if m).strip()
         if not agent_text:
             agent_text = "जी, मैंने आपकी जानकारी नोट कर ली है। क्या मैं आपकी और कोई सहायता कर सकती हूँ?"
+
+        spoken_agent_text = verbalize_for_speech(
+            agent_text, language=self.agent_config.language_primary
+        ) or agent_text
 
         # 4. Streaming TTS with WAV Header Stripping, Barge-in & Failover
         tts_t0 = time.perf_counter()
@@ -812,7 +888,7 @@ class VoiceSessionRunner:
             ttfb: int | None = None
             interrupted = False
             async for frame in adapter.synthesize_stream(
-                agent_text,
+                spoken_agent_text,
                 voice_id=self.agent_config.voice_id,
                 language=self.agent_config.language_primary,
                 sample_rate=24000,
@@ -965,11 +1041,17 @@ class VoiceSessionRunner:
             f"{speech_style.prompt_directive}\n"
             "VOICE ACTING RULES: Speak like a warm, caring, real human Indian advisor on a phone call — "
             "NOT a brochure or robot. Mirror the caller's emotion (enthusiastic for bookings, reassuring for doubts). "
-            "NEVER use markdown, bullet points, slashes ('/'), shorthand ('5N/6D', '₹14.99L', 'Mon-Sat', 'p.a.'), "
+            "NEVER use markdown, bullet points, slashes ('/'), shorthand ('5N/6D', '₹14.99L', 'Rupees 1.45 Cr', 'Mon-Sat', 'p.a.'), "
             "dotted acronyms ('बी. एच. के.'), or parentheses/brackets like '(1680 sq ft)'. "
             "For English-paired numbers (two BHK, three BHK, Class five, three kilowatt), write English number words, NEVER 'तीन BHK'. "
             "Write prices, times, and dates the way a person says them naturally out loud. "
-            "Give the key answer in 1 to 2 crisp, warm spoken sentences and ask at most 1 natural follow-up question."
+            "Give the key answer in 1 to 2 crisp, warm spoken sentences and ask at most 1 natural follow-up question.\n"
+            "CALL CLOSING & CALLBACK RULES:\n"
+            "- If the caller says they are busy, driving, in a meeting, this is not the right time, or asks you to call back "
+            "after X minutes/hours or at a specific time, warmly confirm the callback time in 1 short polite sentence in the caller's language "
+            "AND call schedule_callback (do NOT ask extra questions).\n"
+            "- If the caller says goodbye, asks to hang up / cut the call, says not interested, or wrong number, "
+            "say 1 warm polite goodbye sentence in the caller's language AND call end_call."
         )
         if rag_context:
             turn_messages.append(
@@ -1057,18 +1139,31 @@ class VoiceSessionRunner:
         if pending_tool_calls:
             for tc in pending_tool_calls:
                 _tname, tool_res = await self._execute_tool_call(tc)
-                if tool_res is not None:
+                if tool_res is not None and tool_res.message and _tname not in ("end_call", "schedule_callback"):
                     tool_result_fallbacks.append(tool_res.message)
 
         agent_text = " ".join(spoken_parts).strip()
-        if not agent_text and tool_result_fallbacks:
+        if not agent_text and self.call_ctx.should_end_call:
+            agent_text = build_localized_goodbye(
+                speech_style.tts_language,
+                self.call_ctx.ended_reason or "COMPLETED",
+                self.call_ctx.callback_scheduled_at_ist,
+            )
+            await _emit_verbalized_clause(agent_text)
+        elif not agent_text and tool_result_fallbacks:
             agent_text = " ".join(tool_result_fallbacks).strip()
-            if on_clause is not None and not self._barge_in_event.is_set():
-                await on_clause(agent_text)
+            await _emit_verbalized_clause(agent_text)
         if not agent_text:
-            agent_text = "जी, कृपया थोड़ा और बताइए, मैं आपकी मदद करने के लिए तैयार हूँ।"
-            if on_clause is not None and not self._barge_in_event.is_set():
-                await on_clause(agent_text)
+            agent_text = (
+                "Could you please tell me a bit more? I am here to help."
+                if speech_style.tts_language.startswith("en")
+                else (
+                    "જી, કૃપા કરીને થોડું વધુ જણાવો, હું તમારી મદદ માટે તૈયાર છું."
+                    if speech_style.tts_language.startswith("gu")
+                    else "जी, कृपया थोड़ा और बताइए, मैं आपकी मदद करने के लिए तैयार हूँ।"
+                )
+            )
+            await _emit_verbalized_clause(agent_text)
 
         self._stt_seconds_used += max(0.5, len(audio_bytes) / (16000.0 * 2.0))
         self._llm_input_tokens_used += max(40, sum(len(m.content) for m in turn_messages) // 4)
@@ -1253,10 +1348,13 @@ class LiveCallState:
     pending_coalesce_task: asyncio.Task[None] | None = None
     pending_incomplete_pcm: bytes = b""
     pending_incomplete_hold_task: asyncio.Task[None] | None = None
+    silence_reprompt_sent: bool = False
+    silence_timer_task: asyncio.Task[None] | None = None
+    call_ending: bool = False
 
 
 class LiveTurnController:
-    """Testable complete-sentence coalescer + strict single-turn epoch lock for live calls."""
+    """Testable complete-sentence coalescer + strict single-turn epoch lock + silence watchdog."""
 
     def __init__(
         self,
@@ -1270,6 +1368,11 @@ class LiveTurnController:
         on_trigger_barge_in: Callable[[], None],
         on_language_detected: Callable[[str], Awaitable[None]] | None = None,
         on_should_end_call: Callable[[], Awaitable[None]] | None = None,
+        should_end_call_check: Callable[[], bool] | None = None,
+        get_language: Callable[[], str] | None = None,
+        on_silence_hangup: Callable[[], None] | None = None,
+        silence_reprompt_sec: float = 20.0,
+        silence_hangup_sec: float = 10.0,
         state: LiveCallState | None = None,
     ) -> None:
         self.room_name = room_name
@@ -1281,7 +1384,63 @@ class LiveTurnController:
         self.on_trigger_barge_in = on_trigger_barge_in
         self.on_language_detected = on_language_detected
         self.on_should_end_call = on_should_end_call
+        self.should_end_call_check = should_end_call_check
+        self.get_language = get_language or (lambda: "hi-IN")
+        self.on_silence_hangup = on_silence_hangup
+        self.silence_reprompt_sec = silence_reprompt_sec
+        self.silence_hangup_sec = silence_hangup_sec
         self.state = state or LiveCallState()
+
+    def _cancel_silence_timer(self) -> None:
+        st = self.state
+        if st.silence_timer_task is not None and not st.silence_timer_task.done():
+            st.silence_timer_task.cancel()
+        st.silence_timer_task = None
+
+    def notify_ai_playback_finished(self) -> None:
+        """Arm the 20s + 10s caller silence watchdog once the AI finishes speaking."""
+        st = self.state
+        if st.call_ending or self.silence_reprompt_sec <= 0:
+            return
+        self._cancel_silence_timer()
+        wait_sec = self.silence_hangup_sec if st.silence_reprompt_sent else self.silence_reprompt_sec
+        st.silence_timer_task = asyncio.create_task(self._silence_watchdog(wait_sec))
+
+    async def _silence_watchdog(self, wait_sec: float) -> None:
+        st = self.state
+        try:
+            await asyncio.sleep(wait_sec)
+            if st.call_ending or st.speech_active or st.is_ai_speaking:
+                return
+            lang = self.get_language()
+            if not st.silence_reprompt_sent:
+                st.silence_reprompt_sent = True
+                checkin = build_localized_silence_checkin(lang)
+                logger.info("Caller silent for %.1fs room=%s — sending check-in", wait_sec, self.room_name)
+                await self.publish_data(
+                    {"type": "transcript", "speaker": "AGENT", "text": checkin}
+                )
+                await self.clause_queue.put(
+                    (st.active_turn_id, st.active_turn_cancel_event, verbalize_for_speech(checkin, language=lang))
+                )
+                await self.clause_queue.put((st.active_turn_id, st.active_turn_cancel_event, None))
+            else:
+                st.call_ending = True
+                if self.on_silence_hangup is not None:
+                    self.on_silence_hangup()
+                goodbye = build_localized_goodbye(lang, "SILENCE_TIMEOUT")
+                logger.info("Caller remained silent room=%s — auto-hanging up", self.room_name)
+                await self.publish_data(
+                    {"type": "transcript", "speaker": "AGENT", "text": goodbye}
+                )
+                await self.clause_queue.put(
+                    (st.active_turn_id, st.active_turn_cancel_event, verbalize_for_speech(goodbye, language=lang))
+                )
+                await self.clause_queue.put(
+                    (st.active_turn_id, st.active_turn_cancel_event, END_CALL_SENTINEL)
+                )
+        except asyncio.CancelledError:
+            pass
 
     def cancel_playback(self) -> None:
         self.state.active_turn_cancel_event.set()
@@ -1340,7 +1499,11 @@ class LiveTurnController:
 
     def on_start_of_speech(self) -> None:
         st = self.state
+        if st.call_ending:
+            return
         st.speech_active = True
+        st.silence_reprompt_sent = False
+        self._cancel_silence_timer()
         st.speech_started_at = time.monotonic()
         st.speech_rms_samples = []
         if st.pending_coalesce_task is not None and not st.pending_coalesce_task.done():
@@ -1449,7 +1612,15 @@ class LiveTurnController:
                 await self.publish_data({"type": "status", "state": "listening"})
                 return
 
-            await self.clause_queue.put((turn_id, cancel_ev, None))
+            ending_now = bool(
+                self.should_end_call_check is not None and self.should_end_call_check()
+            )
+            if ending_now:
+                st.call_ending = True
+                self._cancel_silence_timer()
+                await self.clause_queue.put((turn_id, cancel_ev, END_CALL_SENTINEL))
+            else:
+                await self.clause_queue.put((turn_id, cancel_ev, None))
             perceived_ms = first_clause_ms[0] if first_clause_ms else turn_out.total_ms
             logger.info(
                 "Streaming turn done room=%s turn=%d stt=%s llm=%s tts=%s first_clause_ms=%d total_ms=%d user=%r",
@@ -1479,7 +1650,7 @@ class LiveTurnController:
                         },
                     }
                 )
-            if self.on_should_end_call is not None:
+            if ending_now and self.on_should_end_call is not None and self.should_end_call_check is None:
                 await self.on_should_end_call()
         except asyncio.CancelledError:
             if incomplete_detected:
@@ -1557,6 +1728,7 @@ class LiveTurnController:
 
     def close(self) -> None:
         st = self.state
+        self._cancel_silence_timer()
         for t in (st.pending_coalesce_task, st.pending_incomplete_hold_task, st.active_turn_task):
             if t is not None and not t.done():
                 t.cancel()
@@ -1707,9 +1879,63 @@ async def livekit_entrypoint(ctx: Any) -> None:
         if callable(clear_fn):
             clear_fn()
 
-    async def _maybe_end_call() -> None:
-        if runner.call_ctx.should_end_call:
-            await _cleanup_resources(runner)
+    async def _delete_livekit_room_best_effort() -> None:
+        """Ask LiveKit Server to tear down the room so PSTN SIP, WhatsApp, and WebRTC legs all hang up cleanly."""
+        try:
+            from livekit import api as lk_server_api  # type: ignore[import-untyped]
+
+            lk_url = settings.livekit_url.replace("ws://", "http://").replace("wss://", "https://")
+            lk_client = lk_server_api.LiveKitAPI(
+                url=lk_url,
+                api_key=settings.livekit_api_key,
+                api_secret=settings.livekit_api_secret,
+            )
+            try:
+                await lk_client.room.delete_room(
+                    lk_server_api.DeleteRoomRequest(room=ctx.room.name)
+                )
+            finally:
+                await lk_client.aclose()
+        except Exception as del_exc:
+            logger.debug("LiveKit room delete skipped for %s: %s", ctx.room.name, del_exc)
+
+    async def _perform_graceful_hangup() -> None:
+        """Wait for goodbye audio to finish draining, notify browser UI, finalize call DB, and hang up room."""
+        reason = (runner.call_ctx.ended_reason or "COMPLETED").upper()
+        cb_label = runner.call_ctx.callback_scheduled_at_ist
+        if reason == "CALLBACK_SCHEDULED" and cb_label:
+            ui_msg = f"Call ended · Callback scheduled for {cb_label}"
+        elif reason == "SILENCE_TIMEOUT":
+            ui_msg = "Call ended due to inactivity · Start a new call anytime"
+        elif reason in ("NOT_INTERESTED", "WRONG_NUMBER"):
+            ui_msg = "Call ended · Thank you for your time"
+        else:
+            ui_msg = f"Call ended · Thank you for speaking with {agent_cfg.name}"
+
+        logger.info(
+            "Graceful autonomous hang-up room=%s reason=%s callback=%s",
+            ctx.room.name,
+            reason,
+            cb_label,
+        )
+        # Allow WebRTC playout jitter buffer to finish speaking the last syllable cleanly
+        await asyncio.sleep(0.75)
+        await _publish_data(
+            {
+                "type": "call_ended",
+                "reason": reason,
+                "callbackAtIst": cb_label,
+                "message": ui_msg,
+            }
+        )
+        await asyncio.sleep(0.20)
+        turn_controller.close()
+        await _cleanup_resources(runner)
+        try:
+            await ctx.room.disconnect()
+        except Exception:
+            pass
+        await _delete_livekit_room_best_effort()
 
     async def _on_language_detected(detected_lang: str) -> None:
         agent_cfg.language_primary = detected_lang
@@ -1722,6 +1948,10 @@ async def livekit_entrypoint(ctx: Any) -> None:
             )
             await sarvam_ws_session.switch_language(detected_lang)
 
+    def _mark_silence_timeout() -> None:
+        runner.call_ctx.should_end_call = True
+        runner.call_ctx.ended_reason = "SILENCE_TIMEOUT"
+
     turn_controller = LiveTurnController(
         room_name=ctx.room.name,
         settings=settings,
@@ -1731,7 +1961,10 @@ async def livekit_entrypoint(ctx: Any) -> None:
         on_clear_audio=_clear_audio_queue,
         on_trigger_barge_in=runner.trigger_barge_in,
         on_language_detected=_on_language_detected,
-        on_should_end_call=_maybe_end_call,
+        on_should_end_call=_perform_graceful_hangup,
+        should_end_call_check=lambda: runner.call_ctx.should_end_call,
+        get_language=lambda: agent_cfg.language_primary,
+        on_silence_hangup=_mark_silence_timeout,
         state=call_state,
     )
 
@@ -1806,10 +2039,16 @@ async def livekit_entrypoint(ctx: Any) -> None:
                 item_turn_id, item_cancel_ev, clause = await clause_queue.get()
                 if item_turn_id != call_state.active_turn_id or item_cancel_ev.is_set():
                     continue
+                if clause == END_CALL_SENTINEL:
+                    call_state.is_ai_speaking = False
+                    call_state.last_ai_playback_ended_at = time.monotonic()
+                    await _perform_graceful_hangup()
+                    return
                 if clause is None:
                     call_state.is_ai_speaking = False
                     call_state.last_ai_playback_ended_at = time.monotonic()
                     await _publish_data({"type": "status", "state": "listening"})
+                    turn_controller.notify_ai_playback_finished()
                     continue
                 await _stream_clause_to_speaker(clause, item_turn_id, item_cancel_ev)
                 if item_turn_id != call_state.active_turn_id or item_cancel_ev.is_set():
@@ -1891,11 +2130,28 @@ async def livekit_entrypoint(ctx: Any) -> None:
         if track.kind == rtc.TrackKind.KIND_AUDIO:
             asyncio.create_task(_handle_track(track))
 
+    @ctx.room.on("participant_disconnected")
+    def on_participant_disconnected(_participant: Any) -> None:
+        if len(ctx.room.remote_participants) == 0:
+            logger.info("Caller left room=%s — finalizing call record cleanly", ctx.room.name)
+            turn_controller.close()
+            player_task.cancel()
+            asyncio.create_task(_cleanup_resources(runner))
+
     @ctx.room.on("disconnected")
     def on_disconnected(*_args: Any) -> None:
         turn_controller.close()
         player_task.cancel()
         asyncio.create_task(_cleanup_resources(runner))
+
+    add_shutdown = getattr(ctx, "add_shutdown_callback", None)
+    if callable(add_shutdown):
+        async def _on_job_shutdown() -> None:
+            turn_controller.close()
+            player_task.cancel()
+            await _cleanup_resources(runner)
+
+        add_shutdown(_on_job_shutdown)
 
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
 

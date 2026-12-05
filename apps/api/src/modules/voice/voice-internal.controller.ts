@@ -5,6 +5,7 @@ import { InternalServiceGuard } from '../auth/guards/internal-service.guard';
 import {
   BookAppointmentToolDto,
   CaptureQualifiedLeadToolDto,
+  ScheduleCallbackToolDto,
   SendWhatsAppBrochureToolDto,
   TransferHumanToolDto,
   VoiceCallCompletedRequestDto,
@@ -57,6 +58,12 @@ export class VoiceInternalController {
   @ApiOperation({ summary: 'Persist a phone-verified Sales/BDE inquiry and trigger sales team alert' })
   async captureLead(@Body() dto: CaptureQualifiedLeadToolDto) {
     return this.voiceService.captureQualifiedLead(dto);
+  }
+
+  @Post('tools/schedule-callback')
+  @ApiOperation({ summary: 'Persist an IST callback request and schedule delayed outbound redial when applicable' })
+  async scheduleCallback(@Body() dto: ScheduleCallbackToolDto) {
+    return this.voiceService.scheduleCallback(dto);
   }
 
   @Post('tools/send-whatsapp-brochure')

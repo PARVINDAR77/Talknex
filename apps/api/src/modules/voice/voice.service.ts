@@ -1,5 +1,7 @@
-import { HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { HttpException, HttpStatus, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CacheService } from '../../infrastructure/cache/cache.service';
@@ -9,11 +11,13 @@ import { WhatsAppCallingService } from '../whatsapp-calling/whatsapp-calling.ser
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { LeadsQualificationService } from '../leads-qualification/leads-qualification.service';
 import { AdminAiProvidersService } from '../admin/services/admin-ai-providers.service';
+import { CAMPAIGNS_DIALER_QUEUE } from '../campaigns/campaigns.service';
 import { CallStatus, VoiceChannel } from '@talknex/shared';
 import {
   BookAppointmentToolDto,
   CaptureQualifiedLeadToolDto,
   CreateVoiceTokenRequestDto,
+  ScheduleCallbackToolDto,
   SendWhatsAppBrochureToolDto,
   ShowcaseChatRequestDto,
   TransferHumanToolDto,
@@ -34,7 +38,8 @@ export class VoiceService {
     private readonly whatsAppService: WhatsAppCallingService,
     private readonly webhooksService: WebhooksService,
     private readonly leadsQualificationService: LeadsQualificationService,
-    private readonly adminAiProvidersService: AdminAiProvidersService
+    private readonly adminAiProvidersService: AdminAiProvidersService,
+    @Optional() @InjectQueue(CAMPAIGNS_DIALER_QUEUE) private readonly dialerQueue?: Queue
   ) {}
 
   async listShowcaseAgents(industry?: string) {
@@ -948,6 +953,239 @@ export class VoiceService {
       customerName: cleanName,
       phoneNumber: cleanPhone,
       leadTemperature: temperature
+    };
+  }
+
+  async scheduleCallback(dto: ScheduleCallbackToolDto) {
+    const parsedTime = new Date(dto.scheduledForIso);
+    const scheduledDate = Number.isNaN(parsedTime.getTime())
+      ? new Date(Date.now() + (dto.delayMinutes || 120) * 60_000)
+      : parsedTime;
+    const cleanReason = (dto.reason || 'Caller busy — requested callback later').trim().slice(0, 300);
+
+    const existingCall = await this.prisma.callRecord.findFirst({
+      where: { id: dto.callRecordId, organizationId: dto.organizationId }
+    });
+
+    const cleanPhone = (dto.phoneNumber || existingCall?.callerNumber || '').trim();
+    const cleanName = (dto.customerName || existingCall?.callerLabel || 'Prospect').trim().slice(0, 100);
+
+    if (existingCall) {
+      await this.prisma.callRecord.update({
+        where: { id: existingCall.id },
+        data: { endedReason: 'CALLBACK_SCHEDULED' }
+      });
+    }
+
+    let campaignId = dto.campaignId || existingCall?.campaignId || null;
+    let campaignLeadId = dto.campaignLeadId || existingCall?.campaignLeadId || null;
+
+    if (campaignLeadId) {
+      const lead = await this.prisma.campaignLead.findFirst({
+        where: { id: campaignLeadId, organizationId: dto.organizationId }
+      });
+      if (lead) {
+        const prevFields = (lead.customFields as Record<string, unknown>) || {};
+        await this.prisma.campaignLead.update({
+          where: { id: lead.id },
+          data: {
+            status: 'PENDING',
+            nextRetryAt: scheduledDate,
+            customFields: {
+              ...prevFields,
+              callbackScheduledAt: scheduledDate.toISOString(),
+              callbackLabelIst: dto.scheduledLabelIst,
+              callbackReason: cleanReason,
+              lastCallRecordId: dto.callRecordId
+            }
+          }
+        });
+        campaignId = lead.campaignId;
+      }
+    } else if (cleanPhone && cleanPhone !== 'web-demo-visitor') {
+      const agentId = dto.agentId || existingCall?.agentId || null;
+      if (!campaignId && agentId) {
+        const existingCampaign = await this.prisma.campaign.findFirst({
+          where: { organizationId: dto.organizationId, agentId },
+          orderBy: { createdAt: 'asc' }
+        });
+        if (existingCampaign) {
+          campaignId = existingCampaign.id;
+        } else {
+          const createdCampaign = await this.prisma.campaign.create({
+            data: {
+              organizationId: dto.organizationId,
+              agentId,
+              name: 'Inbound Voice Inquiries & Callbacks',
+              channel: VoiceChannel.WEB_WEBRTC,
+              status: 'RUNNING',
+              totalLeads: 0,
+              completedLeads: 0
+            }
+          });
+          campaignId = createdCampaign.id;
+        }
+      }
+
+      if (campaignId) {
+        const existingLead = await this.prisma.campaignLead.findFirst({
+          where: {
+            organizationId: dto.organizationId,
+            campaignId,
+            phoneNumber: cleanPhone
+          }
+        });
+        const callbackFields = {
+          callbackScheduledAt: scheduledDate.toISOString(),
+          callbackLabelIst: dto.scheduledLabelIst,
+          callbackReason: cleanReason,
+          lastCallRecordId: dto.callRecordId
+        };
+        if (existingLead) {
+          const prevFields = (existingLead.customFields as Record<string, unknown>) || {};
+          await this.prisma.campaignLead.update({
+            where: { id: existingLead.id },
+            data: {
+              name: cleanName || existingLead.name,
+              status: 'PENDING',
+              nextRetryAt: scheduledDate,
+              customFields: { ...prevFields, ...callbackFields }
+            }
+          });
+          campaignLeadId = existingLead.id;
+        } else {
+          const createdLead = await this.prisma.campaignLead.create({
+            data: {
+              organizationId: dto.organizationId,
+              campaignId,
+              name: cleanName,
+              phoneNumber: cleanPhone,
+              status: 'PENDING',
+              nextRetryAt: scheduledDate,
+              customFields: callbackFields
+            }
+          });
+          campaignLeadId = createdLead.id;
+          await this.prisma.campaign.update({
+            where: { id: campaignId },
+            data: { totalLeads: { increment: 1 } }
+          });
+        }
+      }
+    }
+
+    if (existingCall) {
+      const existingQual = await this.prisma.leadQualification.findUnique({
+        where: { callRecordId: existingCall.id }
+      });
+      const nextAction = `Callback scheduled for ${dto.scheduledLabelIst} · ${cleanReason}`;
+      const callbackExtracted = {
+        customerName: cleanName,
+        phoneNumber: cleanPhone || null,
+        callbackScheduledAt: scheduledDate.toISOString(),
+        callbackLabelIst: dto.scheduledLabelIst,
+        callbackReason: cleanReason
+      };
+      if (existingQual) {
+        const prevExtracted = (existingQual.extractedData as Record<string, unknown>) || {};
+        await this.prisma.leadQualification.update({
+          where: { id: existingQual.id },
+          data: {
+            campaignLeadId: campaignLeadId || existingQual.campaignLeadId,
+            nextAction,
+            extractedData: { ...prevExtracted, ...callbackExtracted }
+          }
+        });
+      } else {
+        await this.prisma.leadQualification.create({
+          data: {
+            organizationId: dto.organizationId,
+            callRecordId: existingCall.id,
+            campaignLeadId,
+            temperature: 'WARM',
+            score: 65,
+            summary: `${cleanName} requested a callback for ${dto.scheduledLabelIst} (${cleanReason}).`,
+            nextAction,
+            extractedData: callbackExtracted,
+            crmSyncStatus: 'PENDING'
+          }
+        });
+      }
+    }
+
+    // For live outbound PSTN_SIP or WHATSAPP campaign leads, enqueue a delayed BullMQ redial job!
+    let autoRedialQueued = false;
+    const effectiveChannel = dto.channel || existingCall?.channel || VoiceChannel.WEB_WEBRTC;
+    const delayMs = Math.max(0, scheduledDate.getTime() - Date.now());
+    if (
+      this.dialerQueue &&
+      campaignId &&
+      campaignLeadId &&
+      (effectiveChannel === VoiceChannel.PSTN_SIP || effectiveChannel === VoiceChannel.WHATSAPP)
+    ) {
+      try {
+        await this.dialerQueue.add(
+          'dial-lead',
+          {
+            organizationId: dto.organizationId,
+            campaignId,
+            leadId: campaignLeadId
+          },
+          {
+            delay: Math.max(60_000, delayMs),
+            jobId: `callback-${campaignLeadId}-${scheduledDate.getTime()}`,
+            attempts: 3,
+            backoff: { type: 'exponential', delay: 30_000 },
+            removeOnComplete: 500,
+            removeOnFail: 500
+          }
+        );
+        autoRedialQueued = true;
+      } catch (queueErr) {
+        this.logger.warn(`Unable to enqueue delayed callback redial: ${String(queueErr)}`);
+      }
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'VOICE_CALLBACK_SCHEDULED',
+        entityType: 'CallRecord',
+        entityId: dto.callRecordId,
+        payload: {
+          organizationId: dto.organizationId,
+          campaignId,
+          campaignLeadId,
+          customerName: cleanName,
+          phoneNumber: cleanPhone || null,
+          scheduledForIso: scheduledDate.toISOString(),
+          scheduledLabelIst: dto.scheduledLabelIst,
+          reason: cleanReason,
+          channel: effectiveChannel,
+          autoRedialQueued
+        }
+      }
+    });
+
+    await this.webhooksService.enqueueEvent(dto.organizationId, 'callback.scheduled', {
+      callRecordId: dto.callRecordId,
+      campaignId,
+      campaignLeadId,
+      customerName: cleanName,
+      phoneNumber: cleanPhone || null,
+      scheduledForIso: scheduledDate.toISOString(),
+      scheduledLabelIst: dto.scheduledLabelIst,
+      reason: cleanReason,
+      autoRedialQueued
+    });
+
+    return {
+      scheduled: true,
+      callRecordId: dto.callRecordId,
+      campaignId,
+      campaignLeadId,
+      scheduledForIso: scheduledDate.toISOString(),
+      scheduledLabelIst: dto.scheduledLabelIst,
+      autoRedialQueued
     };
   }
 

@@ -277,5 +277,27 @@ describe('AI Provider Key Vault, Quota Auto-Failover & Voice Showcase Attributio
     const chatData = chatRes.body.data ?? chatRes.body;
     expect(chatData.answer).toContain('1.15 Cr');
     expect(chatData.agentName).toBe('Aarohi — Real Estate Advisor');
+
+    // Internal schedule-callback tool persists CampaignLead.nextRetryAt + AuditLog cleanly
+    const cbTargetIso = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
+    const cbRes = await request(app.getHttpServer())
+      .post('/api/v1/internal/voice/tools/schedule-callback')
+      .set('X-TalkNex-Internal-Secret', process.env.INTERNAL_SERVICE_SECRET || '')
+      .send({
+        callRecordId: tokenData.callRecordId,
+        organizationId: 'org-alpha-1',
+        agentId: showcaseAgent.id,
+        customerName: 'Karan Demo Tester',
+        phoneNumber: '+919825011001',
+        scheduledForIso: cbTargetIso,
+        scheduledLabelIst: 'today at 6:30 PM IST',
+        delayMinutes: 120,
+        reason: 'Caller busy — asked to call back after 2 hours',
+        channel: 'WEB_WEBRTC'
+      });
+    expect(cbRes.status).toBe(201);
+    const cbData = cbRes.body.data ?? cbRes.body;
+    expect(cbData.scheduled).toBe(true);
+    expect(cbData.scheduledLabelIst).toBe('today at 6:30 PM IST');
   });
 });

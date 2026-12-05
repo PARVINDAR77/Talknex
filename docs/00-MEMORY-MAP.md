@@ -3,7 +3,7 @@
 - **Project Type:** `SAAS_APP`
 - **Primary Stack:** Next.js 15 + NestJS 11 + BullMQ + PostgreSQL 17 (`pgvector`) + Redis 7 + LiveKit Server (`v1.13.11`) + LiveKit SIP (`v1.25`) + Python 3.12 LiveKit Agents
 - **Hosting Target:** AWS Mumbai (`ap-south-1` ECS/Fargate + Static EIP LiveKit SIP EC2 + RDS `pgvector` + ElastiCache Redis + S3) · Live Showcase VPS (`95.111.242.173` / `https://talknex.emperorsmartsolutions.com`)
-- **Last Updated:** `2026-12-04`
+- **Last Updated:** `2026-12-05`
 
 ## 1. Authoritative Directory Ownership
 | Directory | Owns | Strictly Forbidden Here |
@@ -19,7 +19,7 @@
 
 ## 2. Critical Source-of-Truth Files
 - **Database Schema & Migration:** `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261203000000_init_talknex_voice_platform/migration.sql`
-- **Seed & Clean-Slate Purge Scripts:** `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-cms-pages.ts`, `apps/api/prisma/seed-15-industries.ts` (`npm run db:seed:showcase15`), `apps/api/prisma/demo-manifest.ts`, `apps/api/prisma/seed-demo.ts` (`npm run db:seed:demo`), `apps/api/prisma/purge-demo.ts` (`npm run db:purge-demo -- --confirm`)
+- **Seed & Clean-Slate Purge Scripts:** `apps/api/prisma/seed.ts`, `apps/api/prisma/seed-cms-pages.ts`, `apps/api/prisma/seed-15-industries.ts` (`npm run db:seed:showcase15`), `apps/api/prisma/seed-ess-sales-agent.ts` (permanent ESS Sales/BDE consultant `Riya`), `apps/api/prisma/demo-manifest.ts`, `apps/api/prisma/seed-demo.ts` (`npm run db:seed:demo`), `apps/api/prisma/purge-demo.ts` (`npm run db:purge-demo -- --confirm`)
 - **Frontend API Clients:** `apps/web/src/services/client.ts`, `apps/web/src/services/admin.ts`, `apps/web/src/services/portal.ts`, `apps/web/src/services/auth.ts`
 - **Contracts & Validation:** `packages/shared/src/`, `packages/contracts/src/index.ts`, `packages/validation/src/index.ts`, `packages/config/src/index.ts`
 - **Container & Proxy Topology:** `docker-compose.yml`, `infrastructure/nginx/nginx.conf`, `.env.example`, `apps/api/.env.example`
@@ -29,7 +29,7 @@
 - **Public Web:** `/`, `/demo-studio` (Live 15-Industry Voice Studio), `/pricing`, `/pricing/compare`, `/use-cases`, `/integrations`, `/blog`, `/faq`, `/contact`, `/book-demo`, `/privacy-policy`, `/data-protection`, `/terms-of-service`, `/compliance`
 - **Customer Admin Portal (`/app/*`):** `/login`, `/register`, `/app` (Overview), `/app/agents`, `/app/agents/new`, `/app/knowledge`, `/app/campaigns`, `/app/leads`, `/app/calls`, `/app/inbox`, `/app/integrations`, `/app/wallet`, `/app/team`, `/app/settings`
 - **Super Admin Console (`/admin/*`):** `/admin/login`, `/admin/overview`, `/admin/organizations`, `/admin/users`, `/admin/plans`, `/admin/subscriptions`, `/admin/billing`, `/admin/ai-providers` (Encrypted Key Vault + 1-Click Switcher + Live Quota Bars), `/admin/telephony-providers`, `/admin/leads`, `/admin/cms`, `/admin/analytics` (Live Free Limits + Per-Org/User/Agent Attribution), `/admin/system-health`, `/admin/audit-logs`, `/admin/settings`
-- **NestJS API (`/api/v1/*`):** `/auth/*`, `/app/*` (including `/app/team`, `/app/providers`, `/app/agents/:id/simulate-call`, `/app/campaigns/:id/leads`), `/admin/*` (including `/admin/ai-providers/:id/{set-default,reset-usage,test-connection}`, `/admin/analytics/usage-attribution`, `/admin/cms/{pages,navigation,integrations,use-cases,blog,faqs}`, `/admin/subscriptions`, `/admin/analytics`, `/admin/telephony-providers/sip-pools`, `/admin/settings/data-summary`, `/admin/leads/{newsletter,qualified}`), `/public/platform-stats`, `/pages/:slug`, `/navigation`, `/website-settings`, `/voice/showcase-agents`, `/voice/token`, `/webhooks/whatsapp/calls`, `/internal/voice/{agent-config,runtime-providers,calls/*,tools/*}`, `/health*` (`/health/metrics` locked to internal bearer / Super Admin), `/pricing*`, `/blog*`, `/use-cases*`, `/integrations*`, `/faqs*`, `/contact`, `/demo-bookings*`, `/newsletter*`, `/search`
+- **NestJS API (`/api/v1/*`):** `/auth/*`, `/app/*` (including `/app/team`, `/app/providers`, `/app/agents/:id/simulate-call`, `/app/campaigns/:id/leads`), `/admin/*` (including `/admin/ai-providers/:id/{set-default,reset-usage,test-connection}`, `/admin/analytics/usage-attribution`, `/admin/cms/{pages,navigation,integrations,use-cases,blog,faqs}`, `/admin/subscriptions`, `/admin/analytics`, `/admin/telephony-providers/sip-pools`, `/admin/settings/data-summary`, `/admin/leads/{newsletter,qualified}`), `/public/platform-stats`, `/pages/:slug`, `/navigation`, `/website-settings`, `/voice/showcase-agents`, `/voice/token`, `/voice/preview`, `/webhooks/whatsapp/calls`, `/internal/voice/{agent-config,runtime-providers,calls/*,tools/{book-appointment,capture-lead,schedule-callback,send-whatsapp-brochure,transfer-human}}`, `/health*` (`/health/metrics` locked to internal bearer / Super Admin), `/pricing*`, `/blog*`, `/use-cases*`, `/integrations*`, `/faqs*`, `/contact`, `/demo-bookings*`, `/newsletter*`, `/search`
 - **Next.js Live Voice Proxy (`/api/*`):** `/api/voice/chat`, `/api/voice/transcribe` (Redis distributed rate-limited, dynamically grounded in live `/pricing/plans`, `/website-settings`, `/faqs`)
 - **LiveKit Signaling (`/livekit/*`):** Proxied with WebSocket upgrade to `livekit:7880`
 

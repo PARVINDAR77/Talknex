@@ -56,6 +56,7 @@ export function VoiceCallWidget() {
   const lastProcessedTimeRef = useRef<number>(0);
   const livekitRoomRef = useRef<Room | null>(null);
   const livekitAudioContainerRef = useRef<HTMLDivElement | null>(null);
+  const endedBannerRef = useRef<string | null>(null);
 
   const getOrCreateAudioContext = async (): Promise<AudioContext | null> => {
     if (typeof window === 'undefined') return null;
@@ -524,13 +525,22 @@ export function VoiceCallWidget() {
               setIsAiSpeaking(false);
               setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Live Voice Connected · Speak now');
             }
+          } else if (msg?.type === 'call_ended') {
+            const endedText =
+              typeof msg.message === 'string' && msg.message.trim()
+                ? msg.message.trim()
+                : msg.callbackAtIst
+                  ? `Call ended · Callback scheduled for ${String(msg.callbackAtIst)}`
+                  : 'Call ended · Thank you for calling!';
+            endedBannerRef.current = endedText;
+            endLiveCall(endedText);
           }
         } catch {}
       });
 
       room.on(RoomEvent.Disconnected, () => {
         if (isLiveActiveRef.current) {
-          endLiveCall();
+          endLiveCall(endedBannerRef.current || undefined);
         }
       });
 
@@ -550,6 +560,7 @@ export function VoiceCallWidget() {
   };
 
   const startLiveCall = async () => {
+    endedBannerRef.current = null;
     isLiveActiveRef.current = true;
     isMutedRef.current = false;
     setIsMuted(false);
@@ -648,7 +659,7 @@ export function VoiceCallWidget() {
     }
   };
 
-  const endLiveCall = () => {
+  const endLiveCall = (customStatus?: string) => {
     isLiveActiveRef.current = false;
     isMutedRef.current = false;
     setIsMuted(false);
@@ -711,7 +722,7 @@ export function VoiceCallWidget() {
     }
     analyserRef.current = null;
 
-    setLiveStatus('Call ended');
+    setLiveStatus(customStatus || endedBannerRef.current || 'Call ended');
   };
 
   const formatTimer = (totalSeconds: number) => {
@@ -906,7 +917,7 @@ export function VoiceCallWidget() {
 
               <button
                 type="button"
-                onClick={endLiveCall}
+                onClick={() => endLiveCall()}
                 aria-label="End Call"
                 className="w-14 h-14 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-white flex items-center justify-center shadow-paper transition-colors cursor-pointer"
                 title="End Call"
