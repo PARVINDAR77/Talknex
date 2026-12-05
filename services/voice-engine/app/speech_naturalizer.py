@@ -726,8 +726,10 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"\b(\d+(?:\.\d+)?)\s*%\+", r"\1 percent plus", out)
     out = re.sub(r"\b(\d+)(?:\.(\d+))?\s*%", _format_percent, out)
 
-    # 10. Remaining numeric ranges (e.g. currency ranges "₹18,000–₹24,000" after currency expansion)
-    out = re.sub(r"\s*[–—]\s*", f" {to_word} ", out)
+    # 10. Remaining currency/number en-dash ranges ONLY (keep prose em-dashes '—' as natural comma pauses!)
+    out = re.sub(r"(?<=\d)\s*[–-]\s*(?=\d|₹|Rs)", f" {to_word} ", out)
+    out = re.sub(r"(?:rupees|रुपये|રૂપિયા)\s*[–—]\s*(?=\d)", lambda m: f"{m.group(0).split()[0]} {to_word} ", out)
+    out = re.sub(r"\s*—\s*", ", ", out)
 
     # 11. Day ranges, titles, units & corporate abbreviations
     mon_sat = "Monday to Saturday" if is_en else ("સોમવારથી શનિવાર" if is_gu else "सोमवार से शनिवार")
@@ -762,8 +764,8 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"\s*&\s*", f" {and_word} ", out)
     # Word/word slashes ("HDPE/PP", "UPI/bank", "boys/girls", "MOA/AOA")
     out = re.sub(r"\b([A-Za-z0-9-]+)\s*/\s*([A-Za-z0-9-]+)\b", rf"\1 {or_word} \2", out)
-    # Spaced en/em/hyphen ranges between phrases
-    out = re.sub(r"\s+[–—-]\s+", f" {to_word} ", out)
+    # Spaced prose hyphens / en-dashes -> natural comma pause
+    out = re.sub(r"\s+[–—-]\s+", ", ", out)
 
     # 13. Clean up double punctuation & spaces
     out = re.sub(r",\s*,+", ", ", out)

@@ -415,3 +415,9 @@ def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -
     assert "500 gram" in t
     assert "सुबह 9 बजे से रात 9 बजे" in t
     assert "IST" not in t
+
+    # 4. Prose em-dash becomes natural comma pause (never "to"/"से")
+    em = verbalize_for_speech("This is Devika from Reservations — how may I assist?", language="en-IN")
+    assert "Reservations, how may I assist?" in em
+    em_hi = verbalize_for_speech("मैं अंजलि बोल रही हूँ — क्या आपको डॉक्टर अपॉइंटमेंट चाहिए?", language="hi-IN")
+    assert "बोल रही हूँ, क्या आपको" in em_hi
