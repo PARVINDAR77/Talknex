@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import array
+import asyncio
 
 import pytest
 
 from app.agent_worker import (
+    LiveCallState,
+    LiveTurnController,
+    TurnOutput,
     compute_pcm16_rms,
     extract_ready_clauses,
     is_incomplete_utterance,
@@ -15,6 +19,7 @@ from app.agent_worker import (
 from app.adapters.llm import GroqLLMAdapter
 from app.adapters.stt import GroqWhisperSTTAdapter
 from app.adapters.tts import SarvamBulbulTTSAdapter
+from app.config import Settings
 
 
 def test_compute_pcm16_rms_distinguishes_silence_from_near_speech() -> None:
@@ -108,3 +113,201 @@ def test_sarvam_default_female_voice_is_bright_young_priya_and_male_is_shubh() -
     assert tts._resolve_speaker("suhani") == "suhani"
     assert tts._resolve_speaker("vikram") == "shubh"
     assert tts._resolve_speaker("shubh") == "shubh"
+
+
+def _make_loud_pcm(duration_ms: int = 400, amplitude: int = 1800) -> bytes:
+    n_samples = int(16 * duration_ms)
+    return array.array("h", [amplitude, -amplitude] * (n_samples // 2)).tobytes()
+
+
+async def test_live_turn_controller_handles_first_utterance_after_greeting_without_error() -> None:
+    cfg = Settings(vad_coalesce_ms=20, vad_incomplete_hold_ms=40, vad_post_playback_echo_guard_ms=10)
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+    events: list[dict] = []
+    calls: list[bytes] = []
+
+    async def _fake_run_turn(pcm, *, vad_ms, mean_rms, on_user_transcript, on_clause):
+        calls.append(pcm)
+        await on_user_transcript("3 BHK ka rate kya hai?", 120)
+        await on_clause("3 BHK 1.08 crore se shuru hai.")
+        return TurnOutput(
+            user_text="3 BHK ka rate kya hai?",
+            agent_text="3 BHK 1.08 crore se shuru hai.",
+            audio_frames=[],
+            vad_ms=vad_ms,
+            stt_ms=120,
+            rag_ms=15,
+            llm_ttft_ms=90,
+            tts_ttfb_ms=0,
+            total_ms=250,
+            stt_provider="sarvam",
+            llm_provider="groq",
+            tts_provider="sarvam_bulbul",
+            interrupted=False,
+        )
+
+    async def _pub(payload: dict) -> None:
+        events.append(payload)
+
+    ctrl = LiveTurnController(
+        room_name="test-room",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_fake_run_turn,
+        publish_data=_pub,
+        on_clear_audio=lambda: None,
+        on_trigger_barge_in=lambda: None,
+    )
+    # Simulate opening greeting on turn_id=0, then caller starts & finishes speaking
+    await queue.put((0, ctrl.state.active_turn_cancel_event, "Namaste!"))
+    ctrl.on_start_of_speech()
+    ctrl.on_end_of_speech(_make_loud_pcm(400))
+    await asyncio.sleep(0.12)
+
+    assert len(calls) == 1
+    assert ctrl.state.active_turn_id == 1
+    assert any(e.get("speaker") == "USER" for e in events)
+    assert any(e.get("speaker") == "AGENT" for e in events)
+    queued_clauses: list[tuple[int, str | None]] = []
+    while not queue.empty():
+        tid, _ev, txt = queue.get_nowait()
+        queued_clauses.append((tid, txt))
+    assert (1, "3 BHK 1.08 crore se shuru hai.") in queued_clauses
+    ctrl.close()
+
+
+async def test_live_turn_controller_coalesces_mid_sentence_pause_into_single_turn() -> None:
+    cfg = Settings(vad_coalesce_ms=60, vad_incomplete_hold_ms=50, vad_post_playback_echo_guard_ms=10)
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+    received_pcms: list[bytes] = []
+
+    async def _fake_run_turn(pcm, *, vad_ms, mean_rms, on_user_transcript, on_clause):
+        received_pcms.append(pcm)
+        await on_user_transcript("Hello mujhe 3 BHK ka rate jaanna hai", 100)
+        await on_clause("3 BHK 1.08 crore se shuru hai.")
+        return TurnOutput(
+            user_text="Hello mujhe 3 BHK ka rate jaanna hai",
+            agent_text="3 BHK 1.08 crore se shuru hai.",
+            audio_frames=[],
+            vad_ms=vad_ms,
+            stt_ms=100,
+            rag_ms=10,
+            llm_ttft_ms=80,
+            tts_ttfb_ms=0,
+            total_ms=200,
+            stt_provider="sarvam",
+            llm_provider="groq",
+            tts_provider="sarvam_bulbul",
+            interrupted=False,
+        )
+
+    async def _pub(_payload: dict) -> None:
+        return None
+
+    ctrl = LiveTurnController(
+        room_name="test-coalesce",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_fake_run_turn,
+        publish_data=_pub,
+        on_clear_audio=lambda: None,
+        on_trigger_barge_in=lambda: None,
+    )
+    seg1 = _make_loud_pcm(300)
+    seg2 = _make_loud_pcm(350)
+    ctrl.on_start_of_speech()
+    ctrl.on_end_of_speech(seg1)
+    await asyncio.sleep(0.02)  # Caller pauses briefly (< 60ms coalesce window) and continues!
+    ctrl.on_start_of_speech()
+    ctrl.on_end_of_speech(seg2)
+    await asyncio.sleep(0.15)
+
+    assert len(received_pcms) == 1
+    assert len(received_pcms[0]) == len(seg1) + len(seg2)
+    ctrl.close()
+
+
+async def test_live_turn_controller_holds_incomplete_utterance_once_then_answers() -> None:
+    cfg = Settings(vad_coalesce_ms=20, vad_incomplete_hold_ms=50, vad_post_playback_echo_guard_ms=10)
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+    attempts = 0
+    replies: list[str] = []
+
+    async def _fake_run_turn(pcm, *, vad_ms, mean_rms, on_user_transcript, on_clause):
+        nonlocal attempts
+        attempts += 1
+        await on_user_transcript("Okay, I'm so...", 80)
+        await on_clause("Please go ahead, I am listening.")
+        replies.append("Please go ahead, I am listening.")
+        return TurnOutput(
+            user_text="Okay, I'm so...",
+            agent_text="Please go ahead, I am listening.",
+            audio_frames=[],
+            vad_ms=vad_ms,
+            stt_ms=80,
+            rag_ms=5,
+            llm_ttft_ms=50,
+            tts_ttfb_ms=0,
+            total_ms=140,
+            stt_provider="sarvam",
+            llm_provider="groq",
+            tts_provider="sarvam_bulbul",
+            interrupted=False,
+        )
+
+    async def _pub(_payload: dict) -> None:
+        return None
+
+    ctrl = LiveTurnController(
+        room_name="test-incomplete",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_fake_run_turn,
+        publish_data=_pub,
+        on_clear_audio=lambda: None,
+        on_trigger_barge_in=lambda: None,
+    )
+    ctrl.on_start_of_speech()
+    ctrl.on_end_of_speech(_make_loud_pcm(400))
+    await asyncio.sleep(0.22)
+
+    # First attempt held once, second attempt after hold answered cleanly (no infinite loop!)
+    assert attempts == 2
+    assert len(replies) == 1
+    ctrl.close()
+
+
+async def test_live_turn_controller_epoch_lock_cancels_prior_turn_and_drops_stale_clauses() -> None:
+    cfg = Settings(vad_coalesce_ms=20, vad_incomplete_hold_ms=50, vad_post_playback_echo_guard_ms=10)
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+    cleared = 0
+
+    def _clear() -> None:
+        nonlocal cleared
+        cleared += 1
+
+    async def _pub(_payload: dict) -> None:
+        return None
+
+    async def _noop(*_args, **_kwargs):
+        return None
+
+    ctrl = LiveTurnController(
+        room_name="test-epoch",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_noop,
+        publish_data=_pub,
+        on_clear_audio=_clear,
+        on_trigger_barge_in=lambda: None,
+    )
+    t1, ev1 = ctrl.begin_new_turn_epoch()
+    await queue.put((t1, ev1, "Old stale sentence"))
+    t2, ev2 = ctrl.begin_new_turn_epoch()
+
+    assert t2 == t1 + 1
+    assert ev1.is_set() is True
+    assert ev2.is_set() is False
+    assert queue.empty() is True
+    assert cleared >= 2
+    ctrl.close()
