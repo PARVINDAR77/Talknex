@@ -259,7 +259,7 @@ export const portalApi = {
     });
   },
   getVoicePreviewUrl(voiceId: string, language: string): string {
-    return `${API_BASE}/voice/preview?voiceId=${encodeURIComponent(voiceId)}&language=${encodeURIComponent(language)}`;
+    return `${API_BASE}/api/v1/voice/preview?voiceId=${encodeURIComponent(voiceId)}&language=${encodeURIComponent(language)}`;
   },
   listShowcaseAgents(industry?: string): Promise<{
     sandboxMode: boolean;

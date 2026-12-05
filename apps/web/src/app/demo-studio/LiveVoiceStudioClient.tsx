@@ -659,8 +659,8 @@ export function LiveVoiceStudioClient() {
               </div>
 
               {/* Pre-Call Controls (Language, Voice Preview Picker & Optional Name) */}
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+                <div className="sm:col-span-3">
                   <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
                     Preferred Language
                   </label>
@@ -677,7 +677,7 @@ export function LiveVoiceStudioClient() {
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="sm:col-span-6">
                   <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
                     Assistant Voice
                   </label>
@@ -702,7 +702,7 @@ export function LiveVoiceStudioClient() {
                       onClick={handlePreviewVoice}
                       disabled={callState === 'connected'}
                       title="Listen to a quick voice sample"
-                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer disabled:opacity-40 transition-colors ${
+                      className={`shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-[11px] font-bold cursor-pointer disabled:opacity-40 transition-colors ${
                         previewPlaying
                           ? 'bg-[#D94E28] border-[#D94E28] text-white'
                           : 'bg-white border-[#E6E0D6] text-[#141311] hover:border-[#D94E28]'
@@ -713,7 +713,7 @@ export function LiveVoiceStudioClient() {
                     </button>
                   </div>
                 </div>
-                <div>
+                <div className="sm:col-span-3">
                   <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
                     Your Name (optional)
                   </label>
