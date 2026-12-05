@@ -102,13 +102,43 @@ _TOOL_INTENT_KEYWORDS = (
     "manager",
     "bye",
     "goodbye",
+    "number",
+    "mobile",
+    "phone",
+    "contact",
+    "name",
+    "quote",
+    "quotation",
+    "estimate",
+    "proposal",
+    "demo",
+    "meeting",
+    "callback",
+    "call back",
+    "confirm",
+    "confirmed",
+    "yes",
+    "correct",
+    "haan",
+    "sahi",
     "बुक",
     "विज़िट",
     "विजिट",
     "ब्रोशर",
     "ट्रांसफर",
+    "नंबर",
+    "मोबाइल",
+    "नाम",
+    "कोटेशन",
+    "प्रपोजल",
+    "मीटिंग",
+    "सही",
+    "हाँ",
     "બુક",
     "મુલાકાત",
+    "નંબર",
+    "નામ",
+    "મીટિંગ",
 )
 
 
@@ -226,6 +256,8 @@ def is_incomplete_utterance(text: str) -> bool:
 
 def needs_tool_schemas(text: str) -> bool:
     lowered = (text or "").lower()
+    if re.search(r"\d{4,}", lowered):
+        return True
     return any(kw in lowered for kw in _TOOL_INTENT_KEYWORDS)
 
 
@@ -467,6 +499,21 @@ class VoiceSessionRunner:
                 customer_name=str(args.get("customer_name") or "Caller"),
                 preferred_slot=str(args["preferred_slot"]),
                 notes=str(args.get("notes") or ""),
+            )
+            return name, res
+        if name == "capture_qualified_lead":
+            res = await self.tools.capture_qualified_lead(
+                self.call_ctx,
+                customer_name=str(args.get("customer_name") or "Prospect"),
+                phone_number=str(args.get("phone_number") or self.call_ctx.caller_number),
+                phone_confirmed=bool(args.get("phone_confirmed", False)),
+                company_name=str(args.get("company_name") or ""),
+                service_interest=str(args.get("service_interest") or "Custom Software"),
+                budget_range=str(args.get("budget_range") or ""),
+                timeline=str(args.get("timeline") or ""),
+                preferred_slot=str(args.get("preferred_slot") or ""),
+                project_summary=str(args.get("project_summary") or ""),
+                lead_temperature=str(args.get("lead_temperature") or "HOT"),
             )
             return name, res
         if name == "send_whatsapp_brochure":

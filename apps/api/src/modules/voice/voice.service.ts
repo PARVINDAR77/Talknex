@@ -12,6 +12,7 @@ import { AdminAiProvidersService } from '../admin/services/admin-ai-providers.se
 import { CallStatus, VoiceChannel } from '@talknex/shared';
 import {
   BookAppointmentToolDto,
+  CaptureQualifiedLeadToolDto,
   CreateVoiceTokenRequestDto,
   SendWhatsAppBrochureToolDto,
   ShowcaseChatRequestDto,
@@ -76,11 +77,8 @@ export class VoiceService {
 
     const sandboxMode = this.telephonyService.isSandboxMode();
 
-    return {
-      sandboxMode,
-      activeStack,
-      total: agents.length,
-      items: agents.map((a: any) => {
+    const items = agents
+      .map((a: any) => {
         const org = orgById.get(a.organizationId);
         return {
           id: a.id,
@@ -96,6 +94,17 @@ export class VoiceService {
           knowledgeTopics: docsByOrg.get(a.organizationId) ?? []
         };
       })
+      .sort((a, b) => {
+        const aFlagship = a.organizationSlug === 'emperor-smart-solutions' ? 0 : 1;
+        const bFlagship = b.organizationSlug === 'emperor-smart-solutions' ? 0 : 1;
+        return aFlagship - bFlagship;
+      });
+
+    return {
+      sandboxMode,
+      activeStack,
+      total: items.length,
+      items
     };
   }
 
@@ -729,6 +738,216 @@ export class VoiceService {
       callRecordId: dto.callRecordId,
       customerName: dto.customerName,
       preferredSlot: dto.preferredSlot
+    };
+  }
+
+  async captureQualifiedLead(dto: CaptureQualifiedLeadToolDto) {
+    const cleanPhone = dto.phoneNumber.trim();
+    const cleanName = dto.customerName.trim();
+    const tempRaw = (dto.leadTemperature || 'HOT').toUpperCase();
+    const temperature = (tempRaw === 'HOT' || tempRaw === 'WARM' || tempRaw === 'COLD' ? tempRaw : 'WARM') as any;
+    const score = temperature === 'HOT' ? 92 : temperature === 'WARM' ? 75 : 45;
+
+    // 1. Update CallRecord with the confirmed caller name + mobile number
+    const existingCall = await this.prisma.callRecord.findFirst({
+      where: { id: dto.callRecordId, organizationId: dto.organizationId }
+    });
+    if (existingCall) {
+      await this.prisma.callRecord.update({
+        where: { id: existingCall.id },
+        data: {
+          callerNumber: cleanPhone,
+          callerLabel: `${cleanName} (${cleanPhone})`
+        }
+      });
+    }
+
+    // 2. Ensure an Inbound Sales Inquiries campaign exists so CampaignLead always lands in /app/leads
+    let campaignId = dto.campaignId ?? existingCall?.campaignId ?? null;
+    if (!campaignId) {
+      const existingCamp = await this.prisma.campaign.findFirst({
+        where: { organizationId: dto.organizationId, name: 'Inbound AI Sales Inquiries' }
+      });
+      if (existingCamp) {
+        campaignId = existingCamp.id;
+      } else {
+        const fallbackAgentId =
+          dto.agentId ??
+          existingCall?.agentId ??
+          (
+            await this.prisma.voiceAgent.findFirst({
+              where: { organizationId: dto.organizationId },
+              select: { id: true }
+            })
+          )?.id;
+        if (fallbackAgentId) {
+          const createdCamp = await this.prisma.campaign.create({
+            data: {
+              organizationId: dto.organizationId,
+              agentId: fallbackAgentId,
+              name: 'Inbound AI Sales Inquiries',
+              channel: (dto.channel || VoiceChannel.WEB_WEBRTC) as any,
+              status: 'RUNNING' as any,
+              totalLeads: 0,
+              completedLeads: 0
+            }
+          });
+          campaignId = createdCamp.id;
+        }
+      }
+    }
+
+    // 3. Upsert verified CampaignLead
+    let campaignLeadId = dto.campaignLeadId ?? existingCall?.campaignLeadId ?? null;
+    if (campaignId && !campaignLeadId) {
+      const existingLead = await this.prisma.campaignLead.findFirst({
+        where: { organizationId: dto.organizationId, campaignId, phoneNumber: cleanPhone }
+      });
+      if (existingLead) {
+        await this.prisma.campaignLead.update({
+          where: { id: existingLead.id },
+          data: {
+            name: cleanName,
+            status: 'COMPLETED' as any,
+            attempts: { increment: 1 },
+            lastAttemptAt: new Date()
+          }
+        });
+        campaignLeadId = existingLead.id;
+      } else {
+        const createdLead = await this.prisma.campaignLead.create({
+          data: {
+            organizationId: dto.organizationId,
+            campaignId,
+            name: cleanName,
+            phoneNumber: cleanPhone,
+            status: 'COMPLETED' as any,
+            attempts: 1,
+            lastAttemptAt: new Date()
+          }
+        });
+        campaignLeadId = createdLead.id;
+        await this.prisma.campaign.update({
+          where: { id: campaignId },
+          data: { totalLeads: { increment: 1 }, completedLeads: { increment: 1 } }
+        });
+      }
+    }
+
+    if (existingCall && campaignLeadId && existingCall.campaignLeadId !== campaignLeadId) {
+      await this.prisma.callRecord.update({
+        where: { id: existingCall.id },
+        data: { campaignId, campaignLeadId }
+      });
+    }
+
+    // 4. Upsert LeadQualification linked to the CallRecord (visible immediately in /app/leads)
+    let qualificationId: string | null = null;
+    if (existingCall) {
+      const extractedData = {
+        customerName: cleanName,
+        phoneNumber: cleanPhone,
+        phoneVerified: Boolean(dto.phoneConfirmed),
+        companyName: dto.companyName || null,
+        serviceInterest: dto.serviceInterest || 'Custom Software',
+        preferredSlot: dto.preferredSlot || null,
+        channel: dto.channel || existingCall.channel
+      };
+      const existingQual = await this.prisma.leadQualification.findUnique({
+        where: { callRecordId: existingCall.id }
+      });
+      if (existingQual) {
+        const updated = await this.prisma.leadQualification.update({
+          where: { id: existingQual.id },
+          data: {
+            campaignLeadId,
+            temperature,
+            score,
+            budget: dto.budgetRange || existingQual.budget,
+            need: dto.serviceInterest || existingQual.need,
+            timeline: dto.timeline || existingQual.timeline,
+            summary: dto.projectSummary || existingQual.summary,
+            nextAction: dto.preferredSlot
+              ? `Discovery call booked: ${dto.preferredSlot} · Send WhatsApp summary to ${cleanPhone}`
+              : `Send custom scope & WhatsApp portfolio to ${cleanPhone}`,
+            extractedData
+          }
+        });
+        qualificationId = updated.id;
+      } else {
+        const created = await this.prisma.leadQualification.create({
+          data: {
+            organizationId: dto.organizationId,
+            callRecordId: existingCall.id,
+            campaignLeadId,
+            temperature,
+            score,
+            budget: dto.budgetRange || null,
+            authority: dto.companyName ? `Decision Maker (${dto.companyName})` : 'Direct Inquiry',
+            need: dto.serviceInterest || 'Custom Software',
+            timeline: dto.timeline || null,
+            languageDetected: 'hinglish',
+            summary:
+              dto.projectSummary ||
+              `${cleanName} enquired about ${dto.serviceInterest || 'software development'} (${cleanPhone}).`,
+            nextAction: dto.preferredSlot
+              ? `Discovery call booked: ${dto.preferredSlot} · Send WhatsApp summary to ${cleanPhone}`
+              : `Send custom scope & WhatsApp portfolio to ${cleanPhone}`,
+            extractedData,
+            crmSyncStatus: 'SYNCED'
+          }
+        });
+        qualificationId = created.id;
+      }
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        action: 'VOICE_VERIFIED_LEAD_CAPTURED',
+        entityType: 'CallRecord',
+        entityId: dto.callRecordId,
+        payload: {
+          organizationId: dto.organizationId,
+          customerName: cleanName,
+          phoneNumber: cleanPhone,
+          phoneConfirmed: Boolean(dto.phoneConfirmed),
+          companyName: dto.companyName ?? null,
+          serviceInterest: dto.serviceInterest ?? null,
+          budgetRange: dto.budgetRange ?? null,
+          timeline: dto.timeline ?? null,
+          preferredSlot: dto.preferredSlot ?? null,
+          leadTemperature: temperature,
+          campaignLeadId,
+          qualificationId
+        }
+      }
+    });
+
+    await this.webhooksService.enqueueEvent(dto.organizationId, 'lead.qualified.verified', {
+      callRecordId: dto.callRecordId,
+      campaignLeadId,
+      qualificationId,
+      customerName: cleanName,
+      phoneNumber: cleanPhone,
+      phoneConfirmed: Boolean(dto.phoneConfirmed),
+      companyName: dto.companyName ?? null,
+      serviceInterest: dto.serviceInterest ?? null,
+      budgetRange: dto.budgetRange ?? null,
+      timeline: dto.timeline ?? null,
+      preferredSlot: dto.preferredSlot ?? null,
+      projectSummary: dto.projectSummary ?? null,
+      leadTemperature: temperature
+    });
+
+    return {
+      saved: true,
+      phoneVerified: Boolean(dto.phoneConfirmed),
+      callRecordId: dto.callRecordId,
+      campaignLeadId,
+      qualificationId,
+      customerName: cleanName,
+      phoneNumber: cleanPhone,
+      leadTemperature: temperature
     };
   }
 

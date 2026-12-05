@@ -228,3 +228,73 @@ def test_internal_dispatch_requires_secret_and_metrics_endpoint() -> None:
     )
     assert auth_resp.status_code == 200
     assert auth_resp.json()["dispatched"] is True
+
+
+@pytest.mark.asyncio
+async def test_capture_qualified_lead_validates_10_digit_confirmation_and_saves() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=False,
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+    )
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+    tools = VoiceToolRegistry(
+        settings=settings,
+        retriever=HybridRetriever(settings=settings),
+        http_client=http_client,
+    )
+    ctx = VoiceCallContext(
+        call_record_id="call-ess-1",
+        organization_id="org-ess",
+        agent_id="agent-riya",
+        room_name="room-ess-1",
+        channel="WEB_WEBRTC",
+        caller_number="web-webrtc",
+    )
+
+    # 1. Incomplete 9-digit number rejected cleanly
+    bad_len = await tools.capture_qualified_lead(
+        ctx,
+        customer_name="Karan",
+        phone_number="982501100",
+        phone_confirmed=True,
+        service_interest="Custom ERP",
+    )
+    assert bad_len.ok is False
+    assert len(http_calls) == 0
+
+    # 2. Valid 10-digit number without caller read-back confirmation returns read-back instruction
+    unconfirmed = await tools.capture_qualified_lead(
+        ctx,
+        customer_name="Karan",
+        phone_number="98250 11001",
+        phone_confirmed=False,
+        service_interest="Custom ERP",
+    )
+    assert unconfirmed.ok is False
+    assert "98250, 11001" in unconfirmed.message
+    assert len(http_calls) == 0
+
+    # 3. Confirmed 10-digit number posts to /api/v1/internal/voice/tools/capture-lead and updates ctx.caller_number
+    saved = await tools.capture_qualified_lead(
+        ctx,
+        customer_name="Karan Patel",
+        phone_number="98250 11001",
+        phone_confirmed=True,
+        company_name="Shreeji Textiles",
+        service_interest="Custom ERP",
+        budget_range="₹3L–₹5L",
+        timeline="2 months",
+        preferred_slot="Tomorrow 4 PM",
+        project_summary="Needs GST billing + inventory ERP for 3 branches.",
+        lead_temperature="HOT",
+    )
+    assert saved.ok is True
+    assert ctx.caller_number == "+919825011001"
+    assert len(http_calls) == 1
+    assert http_calls[0][0].endswith("/api/v1/internal/voice/tools/capture-lead")
+    assert http_calls[0][2]["phoneNumber"] == "+919825011001"
+    assert http_calls[0][2]["phoneConfirmed"] is True
+    assert http_calls[0][2]["customerName"] == "Karan Patel"
+    await http_client.aclose()

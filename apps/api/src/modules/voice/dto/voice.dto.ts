@@ -396,6 +396,89 @@ export class BookAppointmentToolDto {
   notes?: string;
 }
 
+export class CaptureQualifiedLeadToolDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  callRecordId: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  organizationId: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  agentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  campaignId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  campaignLeadId?: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 120)
+  customerName: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @Length(8, 24)
+  phoneNumber: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  phoneConfirmed: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  companyName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  serviceInterest?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  budgetRange?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  timeline?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  preferredSlot?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  projectSummary?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  leadTemperature?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  channel?: string;
+}
+
 export class SendWhatsAppBrochureToolDto {
   @ApiProperty()
   @IsString()

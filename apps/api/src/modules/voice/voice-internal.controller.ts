@@ -4,6 +4,7 @@ import { Public, SkipCsrf } from '../../common/decorators/auth.decorators';
 import { InternalServiceGuard } from '../auth/guards/internal-service.guard';
 import {
   BookAppointmentToolDto,
+  CaptureQualifiedLeadToolDto,
   SendWhatsAppBrochureToolDto,
   TransferHumanToolDto,
   VoiceCallCompletedRequestDto,
@@ -50,6 +51,12 @@ export class VoiceInternalController {
   @ApiOperation({ summary: 'Book appointment from live voice agent tool call' })
   async bookAppointment(@Body() dto: BookAppointmentToolDto) {
     return this.voiceService.bookAppointment(dto);
+  }
+
+  @Post('tools/capture-lead')
+  @ApiOperation({ summary: 'Persist a phone-verified Sales/BDE inquiry and trigger sales team alert' })
+  async captureLead(@Body() dto: CaptureQualifiedLeadToolDto) {
+    return this.voiceService.captureQualifiedLead(dto);
   }
 
   @Post('tools/send-whatsapp-brochure')

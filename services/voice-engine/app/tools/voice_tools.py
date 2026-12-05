@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
@@ -87,6 +88,28 @@ class ToolExecutionResult(BaseModel):
     tool: str
     message: str
     data: dict[str, Any] = Field(default_factory=dict)
+
+
+def normalize_verified_phone(raw_phone: str | None) -> str | None:
+    """Normalize & validate a 10-digit Indian mobile number (+91[6-9]XXXXXXXXX) or valid E.164 number."""
+    cleaned = (raw_phone or "").strip()
+    if not cleaned:
+        return None
+    has_plus = cleaned.startswith("+")
+    digits = re.sub(r"\D", "", cleaned)
+    # 10-digit Indian mobile starting 6-9
+    if len(digits) == 10 and digits[0] in "6789":
+        return f"+91{digits}"
+    # 11-digit with leading 0 (09825011001)
+    if len(digits) == 11 and digits[0] == "0" and digits[1] in "6789":
+        return f"+91{digits[1:]}"
+    # 12-digit with 91 prefix
+    if len(digits) == 12 and digits.startswith("91") and digits[2] in "6789":
+        return f"+{digits}"
+    # International E.164 (10 to 15 digits with explicit +)
+    if has_plus and 10 <= len(digits) <= 15:
+        return f"+{digits}"
+    return None
 
 
 def _format_sip_refer_uri(target_phone: str, sip_host: str) -> str:
@@ -187,6 +210,104 @@ class VoiceToolRegistry:
             ok=True,
             tool="book_appointment",
             message=f"Appointment scheduled for {preferred_slot}.",
+            data=res,
+        )
+
+    async def capture_qualified_lead(
+        self,
+        ctx: VoiceCallContext,
+        *,
+        customer_name: str,
+        phone_number: str,
+        phone_confirmed: bool = False,
+        company_name: str = "",
+        service_interest: str = "Custom Software",
+        budget_range: str = "",
+        timeline: str = "",
+        preferred_slot: str = "",
+        project_summary: str = "",
+        lead_temperature: str = "HOT",
+    ) -> ToolExecutionResult:
+        """Persist a verified Sales/BDE inquiry ONLY after 10-digit validation and caller read-back confirmation."""
+        normalized_phone = normalize_verified_phone(phone_number or ctx.caller_number)
+        if not normalized_phone:
+            return ToolExecutionResult(
+                ok=False,
+                tool="capture_qualified_lead",
+                message=(
+                    "The mobile number does not look like a complete 10-digit number yet. "
+                    "Politely ask the caller for all 10 digits and read them back in 5+5 groups to confirm."
+                ),
+                data={"phoneValid": False},
+            )
+        if not phone_confirmed:
+            five_plus_five = f"{normalized_phone[-10:-5]}, {normalized_phone[-5:]}"
+            return ToolExecutionResult(
+                ok=False,
+                tool="capture_qualified_lead",
+                message=(
+                    f"Before saving, read the mobile number back to the caller as '{five_plus_five}' "
+                    "and ask them to confirm yes or no."
+                ),
+                data={"needsConfirmation": True, "normalizedPhone": normalized_phone},
+            )
+
+        clean_name = (customer_name or "Prospect").strip()[:100]
+        temp = (lead_temperature or "HOT").strip().upper()
+        if temp not in ("HOT", "WARM", "COLD"):
+            temp = "WARM"
+
+        # Update active call context so final CallRecord carries the verified phone number
+        ctx.caller_number = normalized_phone
+        payload = {
+            "callRecordId": ctx.call_record_id,
+            "organizationId": ctx.organization_id,
+            "agentId": ctx.agent_id,
+            "campaignId": ctx.campaign_id,
+            "campaignLeadId": ctx.campaign_lead_id,
+            "customerName": clean_name,
+            "phoneNumber": normalized_phone,
+            "phoneConfirmed": True,
+            "companyName": (company_name or "").strip()[:120],
+            "serviceInterest": (service_interest or "Custom Software").strip()[:120],
+            "budgetRange": (budget_range or "").strip()[:80],
+            "timeline": (timeline or "").strip()[:80],
+            "preferredSlot": (preferred_slot or "").strip()[:120],
+            "projectSummary": (project_summary or "").strip()[:600],
+            "leadTemperature": temp,
+            "channel": ctx.channel,
+        }
+        try:
+            res = await self._post_internal(
+                "/api/v1/internal/voice/tools/capture-lead", payload
+            )
+        except Exception as exc:
+            logger.warning("capture_qualified_lead internal hook failed: %s", exc)
+            if not self.settings.voice_sandbox_mode:
+                return ToolExecutionResult(
+                    ok=False,
+                    tool="capture_qualified_lead",
+                    message="Could not save the inquiry right now, please note the caller details manually.",
+                    data={"error": str(exc)},
+                )
+            res = {"sandboxSaved": True, "phoneNumber": normalized_phone}
+
+        ctx.tool_events.append(
+            {
+                "tool": "capture_qualified_lead",
+                "customerName": clean_name,
+                "phoneNumber": normalized_phone,
+                "serviceInterest": payload["serviceInterest"],
+                "leadTemperature": temp,
+            }
+        )
+        return ToolExecutionResult(
+            ok=True,
+            tool="capture_qualified_lead",
+            message=(
+                f"Verified inquiry saved for {clean_name} ({normalized_phone}). "
+                "Our Senior Solutions Architect team has been alerted and will reach out on WhatsApp and call."
+            ),
             data=res,
         )
 
@@ -388,6 +509,32 @@ class VoiceToolRegistry:
                             "notes": {"type": "string"},
                         },
                         "required": ["customer_name", "preferred_slot"],
+                    },
+                },
+            },
+            {
+                "type": "function",
+                "function": {
+                    "name": "capture_qualified_lead",
+                    "description": (
+                        "Save a verified sales inquiry and book discovery callback ONLY AFTER reading the "
+                        "caller's 10-digit mobile number back in 5+5 rhythm and receiving their confirmation."
+                    ),
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "customer_name": {"type": "string"},
+                            "phone_number": {"type": "string"},
+                            "phone_confirmed": {"type": "boolean"},
+                            "company_name": {"type": "string"},
+                            "service_interest": {"type": "string"},
+                            "budget_range": {"type": "string"},
+                            "timeline": {"type": "string"},
+                            "preferred_slot": {"type": "string"},
+                            "project_summary": {"type": "string"},
+                            "lead_temperature": {"type": "string", "enum": ["HOT", "WARM", "COLD"]},
+                        },
+                        "required": ["customer_name", "phone_number", "phone_confirmed", "service_interest"],
                     },
                 },
             },
