@@ -696,7 +696,7 @@ async function configureZeroCardFreeProviders() {
       estimatedCostPerUnit: 0.5,
       isDefault: true,
       priority: 1,
-      supportedModels: ['saarika:v2.5', 'saaras:v2'],
+      supportedModels: ['saaras:v3', 'saarika:v2.5'],
       supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
     },
     {
@@ -794,7 +794,7 @@ async function configureZeroCardFreeProviders() {
       estimatedCostPerUnit: 0.002,
       isDefault: false,
       priority: 2,
-      supportedModels: ['bulbul:v2'],
+      supportedModels: ['bulbul:v3'],
       supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
     },
     {

@@ -25,9 +25,9 @@ def _pcm16_to_wav(pcm_bytes: bytes, sample_rate: int = 16000) -> bytes:
 class SarvamSTTAdapter(BaseSTTAdapter):
     provider_id = "sarvam"
 
-    def __init__(self, api_key: str, model: str = "saarika:v2.5") -> None:
+    def __init__(self, api_key: str, model: str = "saaras:v3") -> None:
         self.api_key = api_key.strip()
-        self.model = model
+        self.model = "saaras:v3" if model in ("saaras:v2", "saarika:v2") else model
 
     async def transcribe(
         self,

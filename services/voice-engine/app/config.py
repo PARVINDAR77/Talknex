@@ -49,8 +49,8 @@ class Settings(BaseSettings):
 
     # Configurable Provider Model IDs
     deepgram_stt_model: str = Field(default="nova-2", alias="DEEPGRAM_STT_MODEL")
-    sarvam_stt_model: str = Field(default="saarika:v2.5", alias="SARVAM_STT_MODEL")
-    sarvam_tts_model: str = Field(default="bulbul:v2", alias="SARVAM_TTS_MODEL")
+    sarvam_stt_model: str = Field(default="saaras:v3", alias="SARVAM_STT_MODEL")
+    sarvam_tts_model: str = Field(default="bulbul:v3", alias="SARVAM_TTS_MODEL")
     groq_llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_LLM_MODEL")
     gemini_llm_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_LLM_MODEL")
 

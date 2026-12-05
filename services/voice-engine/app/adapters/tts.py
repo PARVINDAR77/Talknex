@@ -190,12 +190,63 @@ class AzureNeuralTTSAdapter(BaseTTSAdapter):
                         )
 
 
+SARVAM_V3_SPEAKERS = {
+    "shubh",
+    "aditya",
+    "ritu",
+    "priya",
+    "neha",
+    "rahul",
+    "pooja",
+    "rohan",
+    "simran",
+    "kavya",
+    "amit",
+    "dev",
+    "ishita",
+    "shreya",
+    "ratan",
+    "varun",
+    "manan",
+    "sumit",
+    "roopa",
+    "kabir",
+    "aayan",
+    "ashutosh",
+    "advait",
+    "amelia",
+    "sophia",
+    "anand",
+    "tanya",
+    "tarun",
+    "sunny",
+    "mani",
+    "gokul",
+    "vijay",
+    "shruti",
+    "suhani",
+    "mohit",
+    "kavitha",
+    "rehan",
+    "soham",
+    "rupali",
+}
+
+
 class SarvamBulbulTTSAdapter(BaseTTSAdapter):
     provider_id = "sarvam_bulbul"
 
-    def __init__(self, api_key: str, model: str = "bulbul:v2") -> None:
+    def __init__(self, api_key: str, model: str = "bulbul:v3") -> None:
         self.api_key = api_key.strip()
-        self.model = model
+        self.model = "bulbul:v3" if model == "bulbul:v2" else model
+
+    def _resolve_speaker(self, voice_id: str | None) -> str:
+        raw = (voice_id or "").strip().lower()
+        if raw in SARVAM_V3_SPEAKERS:
+            return raw
+        if any(m in raw for m in ("madhur", "prabhat", "niranjan", "male", "shubh", "rohan")):
+            return "shubh"
+        return "priya"
 
     async def synthesize_stream(
         self,
@@ -208,7 +259,7 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
         if not self.api_key:
             raise ProviderUnavailableError("SARVAM_API_KEY is not configured")
         t0 = time.perf_counter()
-        speaker = voice_id if voice_id and "-" not in voice_id else "anushka"
+        speaker = self._resolve_speaker(voice_id)
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 "https://api.sarvam.ai/text-to-speech",

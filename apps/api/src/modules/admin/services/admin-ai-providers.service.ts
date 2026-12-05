@@ -659,8 +659,8 @@ export class AdminAiProvidersService {
             body: JSON.stringify({
               inputs: ['Namaste'],
               target_language_code: 'hi-IN',
-              speaker: 'anushka',
-              model: 'bulbul:v2'
+              speaker: 'priya',
+              model: 'bulbul:v3'
             })
           },
           { maxRedirects: 2, timeoutMs: 8000 }
