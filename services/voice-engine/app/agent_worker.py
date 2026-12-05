@@ -918,7 +918,9 @@ class VoiceSessionRunner:
             f"{speech_style.prompt_directive}\n"
             "VOICE ACTING RULES: Speak like a warm, caring, real human Indian advisor on a phone call — "
             "NOT a brochure or robot. Mirror the caller's emotion (enthusiastic for bookings, reassuring for doubts). "
-            "NEVER use markdown, bullet points, slashes, or parentheses/brackets like '(1680 sq ft)'. "
+            "NEVER use markdown, bullet points, slashes ('/'), shorthand ('5N/6D', '₹14.99L', 'Mon-Sat', 'p.a.'), "
+            "dotted acronyms ('बी. एच. के.'), or parentheses/brackets like '(1680 sq ft)'. "
+            "For English-paired numbers (two BHK, three BHK, Class five, three kilowatt), write English number words, NEVER 'तीन BHK'. "
             "Write prices, times, and dates the way a person says them naturally out loud. "
             "Give the key answer in 1 to 2 crisp, warm spoken sentences and ask at most 1 natural follow-up question."
         )
@@ -1875,8 +1877,11 @@ async def livekit_entrypoint(ctx: Any) -> None:
                 },
             }
         )
+        spoken_greeting = verbalize_for_speech(
+            agent_cfg.greeting_message, language=agent_cfg.language_primary
+        )
         await clause_queue.put(
-            (call_state.active_turn_id, call_state.active_turn_cancel_event, agent_cfg.greeting_message)
+            (call_state.active_turn_id, call_state.active_turn_cancel_event, spoken_greeting)
         )
         await clause_queue.put(
             (call_state.active_turn_id, call_state.active_turn_cancel_event, None)

@@ -467,7 +467,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     supportedLanguages: ['hi-IN', 'en-IN'],
     voiceId: 'shubh',
     greetingMessage:
-      'Hey! Main Arjun bol raha hoon PulseFit Wellness Studio se. Kya aap hamare gym membership plans ya free 1-day trial pass ke baare mein janna chahenge?',
+      'हे! मैं अर्जुन बोल रहा हूँ PulseFit Wellness Studio से। क्या आप हमारे gym membership plans या free one day trial pass के बारे में जानना चाहेंगे?',
     systemPrompt:
       'You are Arjun, energetic Fitness Advisor at PulseFit Wellness Studio. Share membership prices, personal training packages, group classes (Zumba, Yoga, Strength), and timings from the Knowledge Base, and book a complimentary 1-day trial pass + InBody composition scan.',
     sampleQuestions: [

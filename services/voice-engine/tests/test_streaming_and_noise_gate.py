@@ -360,3 +360,58 @@ async def test_sarvam_ws_switch_language_updates_target_language_cleanly() -> No
     assert ws.language == "en-IN"
     await ws.switch_language("gu-IN")
     assert ws.language == "gu-IN"
+
+
+def test_verbalize_fixes_bhk_lists_dotted_acronyms_and_all_15_industry_traps() -> None:
+    # 1. Real Estate greeting & dotted Devanagari acronyms
+    g1 = verbalize_for_speech(
+        "नमस्ते! आप एस. जी. हाईवे पर 2, 3 या 4 BHK और तीन बी. एच. के. फ्लैट के बारे में जानकारी लेना चाहेंगे?",
+        language="hi-IN",
+    )
+    assert "two, three या four BHK" in g1
+    assert "three BHK" in g1
+    assert "SG" in g1
+    assert "बी." not in g1 and "तीन BHK" not in g1
+
+    # 2. School admissions (Class ranges, Mon-Sat, yrs, 92%+, 22:1, ₹84K/yr)
+    s = verbalize_for_speech(
+        "Primary (Class 1–5) ₹84K/yr; 22:1 ratio; 92%+ in Class 10; Mon–Sat 9:30 AM–2:30 PM; 2026-27.",
+        language="en-IN",
+    )
+    assert "Class one to five" in s
+    assert "84 thousand rupees per year" in s
+    assert "twenty two to one" in s
+    assert "92 percent plus" in s
+    assert "Monday to Saturday" in s
+    assert "2026 to 27" in s
+
+    # 3. Banking / EV / Solar / Travel / CA / Manufacturing / Logistics traps
+    b = verbalize_for_speech(
+        "Home Loan 8.60% p.a., ₹5L to ₹75L, 12–60 months, ≈ ₹21,854/mo. Empowered+ LR (55 kWh, 490 km, ADAS Level 2) ₹18.45L.",
+        language="en-IN",
+    )
+    assert "8 point 6 percent per annum" in b
+    assert "5 lakh rupees to 75 lakh rupees" in b
+    assert "12 to 60 months" in b
+    assert "about 21,854 rupees per month" in b
+    assert "Empowered Plus Long Range" in b
+    assert "fifty five kilowatt hour" in b
+    assert "490 kilometer" in b
+    assert "ADAS Level two" in b
+    assert "18 point 4 5 lakh rupees" in b
+
+    t = verbalize_for_speech(
+        "Dubai 5N/6D ₹54,999, 4-star hotel, T+2 working days, GSTR-3B, ITR-1/ITR-4, HDPE/PP ₹104/kg, B2B 500g slab, 9 AM–9 PM IST.",
+        language="hi-IN",
+    )
+    assert "five nights six days" in t
+    assert "four star" in t
+    assert "T plus two" in t
+    assert "GSTR three B" in t
+    assert "ITR one या ITR four" in t
+    assert "HDPE या PP" in t
+    assert "104 रुपये प्रति किलो" in t
+    assert "B two B" in t
+    assert "500 gram" in t
+    assert "सुबह 9 बजे से रात 9 बजे" in t
+    assert "IST" not in t
