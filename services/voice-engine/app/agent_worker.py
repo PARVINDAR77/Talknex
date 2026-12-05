@@ -48,6 +48,8 @@ from app.tools import (
     VoiceToolRegistry,
     build_localized_goodbye,
     build_localized_silence_checkin,
+    detect_explicit_callback_request,
+    detect_explicit_hangup_reason,
 )
 
 logger = logging.getLogger("talknex.agent_worker")
@@ -1141,6 +1143,20 @@ class VoiceSessionRunner:
                 _tname, tool_res = await self._execute_tool_call(tc)
                 if tool_res is not None and tool_res.message and _tname not in ("end_call", "schedule_callback"):
                     tool_result_fallbacks.append(tool_res.message)
+
+        # Deterministic safety net: if the caller unmistakably asked for a callback or hang-up
+        # and a fast LLM replied warmly in text without emitting the tool call, still execute it!
+        if not self.call_ctx.should_end_call:
+            if detect_explicit_callback_request(user_text):
+                await self.tools.schedule_callback(
+                    self.call_ctx,
+                    callback_time_text=user_text,
+                    reason=f"Caller requested callback: {user_text[:180]}",
+                )
+            else:
+                explicit_end_reason = detect_explicit_hangup_reason(user_text)
+                if explicit_end_reason:
+                    await self.tools.end_call(self.call_ctx, reason=explicit_end_reason)
 
         agent_text = " ".join(spoken_parts).strip()
         if not agent_text and self.call_ctx.should_end_call:

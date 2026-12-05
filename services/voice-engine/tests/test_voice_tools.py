@@ -16,6 +16,8 @@ from app.tools.voice_tools import (
     VoiceToolRegistry,
     build_localized_goodbye,
     compute_ist_callback_time,
+    detect_explicit_callback_request,
+    detect_explicit_hangup_reason,
 )
 
 
@@ -370,4 +372,12 @@ async def test_schedule_callback_computes_ist_persists_and_arms_graceful_hangup(
     assert "कॉलबैक" in build_localized_goodbye("hi-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
     assert "કોલબેક" in build_localized_goodbye("gu-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
     assert "scheduled a callback" in build_localized_goodbye("en-IN", "CALLBACK_SCHEDULED", "today at 6:30 PM IST")
+
+    # 5. Deterministic safety-net detectors for fast LLMs
+    assert detect_explicit_callback_request("I am driving right now, please call me after 2 hours") is True
+    assert detect_explicit_callback_request("Abhi busy hoon, shaam ko call karo") is True
+    assert detect_explicit_hangup_reason("Okay thanks, please hang up the call. Bye!") == "CALLER_GOODBYE"
+    assert detect_explicit_hangup_reason("Not interested, call cut karo") == "NOT_INTERESTED"
+    assert detect_explicit_hangup_reason("Wrong number") == "WRONG_NUMBER"
+    assert detect_explicit_hangup_reason("What is the price of 3 BHK?") is None
     await http_client.aclose()

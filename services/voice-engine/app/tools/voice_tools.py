@@ -271,6 +271,63 @@ def build_localized_silence_checkin(language: str) -> str:
     return "हेलो, क्या आप मेरी आवाज़ सुन पा रहे हैं?"
 
 
+_EXPLICIT_CALLBACK_RE = re.compile(
+    r"(?:"
+    r"call\s+(?:me\s+)?(?:back\s+)?(?:after|in|later|tomorrow|today|evening|morning|afternoon)"
+    r"|(?:not\s+(?:the\s+)?(?:right|good)\s+time|busy\s+right\s+now|i(?:'m|\s+am)\s+(?:busy|driving|in\s+a\s+meeting))"
+    r"|(?:baad\s+mein\s+call|ghante\s+baad\s+call|kal\s+call|shaam\s+ko\s+call|abhi\s+busy|abhi\s+vyast)"
+    r"|(?:बाद\s+में\s+कॉल|घंटे\s+बाद\s+कॉल|अभी\s+व्यस्त|कल\s+कॉल)"
+    r"|(?:પછી\s+કોલ|કલાક\s+પછી|હમણાં\s+વ્યસ્ત)"
+    r")",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_NOT_INTERESTED_RE = re.compile(
+    r"(?:\bnot\s+interested\b|\bno\s+thanks\b|\bdon'?t\s+need\b|नहीं\s+चाहिए|जरूरत\s+नहीं|રસ\s+નથી)",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_WRONG_NUM_RE = re.compile(
+    r"(?:\bwrong\s+number\b|गलत\s+नंबर|ખોટો\s+નંબર)",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_GOODBYE_RE = re.compile(
+    r"(?:"
+    r"\b(?:hang\s*up|disconnect(?:\s+the\s+call)?|end\s+(?:the\s+)?call|cut\s+(?:the\s+)?call|bye|goodbye|bye[\s-]bye)\b"
+    r"|(?:call\s+cut\s+kar|phone\s+rakh|call\s+kaat|rakh\s+dijiye|rakho\s+ab)"
+    r"|(?:कॉल\s+काट|फोन\s+रख|रख\s+दीजिए|बाय|अलविदा)"
+    r"|(?:કોલ\s+કાપ|ફોન\s+મૂક|બાય|આવજો)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def detect_explicit_callback_request(text: str) -> bool:
+    """Detect unmistakable caller requests to call back later so we never miss scheduling."""
+    clean = (text or "").strip()
+    if not clean:
+        return False
+    return bool(_EXPLICIT_CALLBACK_RE.search(clean))
+
+
+def detect_explicit_hangup_reason(text: str) -> str | None:
+    """Detect unmistakable caller hang-up/goodbye/refusal intents when fast LLMs omit the tool call."""
+    clean = (text or "").strip()
+    if not clean:
+        return None
+    # Do not auto-hangup if the caller asked a new question in the same breath
+    if "?" in clean and not re.search(r"hang\s*up|cut\s+(?:the\s+)?call|disconnect", clean, re.IGNORECASE):
+        return None
+    if _EXPLICIT_WRONG_NUM_RE.search(clean):
+        return "WRONG_NUMBER"
+    if _EXPLICIT_NOT_INTERESTED_RE.search(clean):
+        return "NOT_INTERESTED"
+    if _EXPLICIT_GOODBYE_RE.search(clean):
+        return "CALLER_GOODBYE"
+    return None
+
+
 def _format_sip_refer_uri(target_phone: str, sip_host: str) -> str:
     cleaned = target_phone.strip()
     if cleaned.startswith("sip:") or cleaned.startswith("tel:"):

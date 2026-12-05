@@ -7,6 +7,8 @@ from app.tools.voice_tools import (
     build_localized_goodbye,
     build_localized_silence_checkin,
     compute_ist_callback_time,
+    detect_explicit_callback_request,
+    detect_explicit_hangup_reason,
 )
 
 __all__ = [
@@ -18,4 +20,6 @@ __all__ = [
     "build_localized_goodbye",
     "build_localized_silence_checkin",
     "compute_ist_callback_time",
+    "detect_explicit_callback_request",
+    "detect_explicit_hangup_reason",
 ]
