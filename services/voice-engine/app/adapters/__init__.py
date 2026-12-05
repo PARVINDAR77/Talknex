@@ -36,6 +36,7 @@ from app.adapters.stt import (
 from app.adapters.tts import (
     AzureNeuralTTSAdapter,
     CartesiaTTSAdapter,
+    EdgeNeuralTTSAdapter,
     ElevenLabsTTSAdapter,
     SandboxTTSAdapter,
     SarvamBulbulTTSAdapter,
@@ -66,6 +67,8 @@ def _canonical_adapter_key(raw: str | None) -> str:
         return "openai_realtime"
     if "openai" in val or "gpt" in val:
         return "openai_gpt4o_mini"
+    if "edge_neural" in val or "edge_tts" in val:
+        return "edge_neural"
     if "azure" in val:
         return "azure_neural"
     if "cartesia" in val:
@@ -225,6 +228,7 @@ def build_tts_router(
     el_key, el_model = _extract_runtime_override(runtime_providers, "elevenlabs")
 
     registry: dict[str, BaseTTSAdapter] = {
+        "edge_neural": EdgeNeuralTTSAdapter(),
         "sarvam_bulbul": SarvamBulbulTTSAdapter(
             sv_key or settings.sarvam_api_key,
             model=sv_model or settings.sarvam_tts_model,
@@ -243,7 +247,7 @@ def build_tts_router(
         "sandbox": sandbox,
     }
 
-    preferred = _canonical_adapter_key(primary_provider or settings.tts_provider or "sarvam_bulbul")
+    preferred = _canonical_adapter_key(primary_provider or settings.tts_provider or "edge_neural")
     if preferred == "sandbox":
         chain: list[BaseTTSAdapter] = [sandbox]
     elif runtime_providers:
@@ -252,13 +256,13 @@ def build_tts_router(
             ck = _canonical_adapter_key(entry.get("adapterId"))
             if ck in registry and ck not in ordered:
                 ordered.append(ck)
-        for fallback_id in ("sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"):
+        for fallback_id in ("edge_neural", "sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"):
             if fallback_id not in ordered and fallback_id in registry:
                 ordered.append(fallback_id)
         chain = [registry[pid] for pid in ordered]
     else:
         chain = _prioritize_chain(
-            preferred, registry, ["sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"]
+            preferred, registry, ["edge_neural", "sarvam_bulbul", "azure_neural", "cartesia", "elevenlabs"]
         )
 
     return FailoverRouter(
@@ -314,6 +318,7 @@ __all__ = [
     "CircuitBreaker",
     "CircuitState",
     "DeepgramSTTAdapter",
+    "EdgeNeuralTTSAdapter",
     "ElevenLabsTTSAdapter",
     "FailoverRouter",
     "GeminiFlashLLMAdapter",

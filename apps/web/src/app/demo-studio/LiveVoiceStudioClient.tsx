@@ -325,27 +325,23 @@ export function LiveVoiceStudioClient() {
     setTranscript(updated);
 
     try {
-      const res = await fetch('/api/voice/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          agentName: activeAgent.name,
-          industry: activeAgent.industry,
-          organizationName: activeAgent.organizationName,
-          messages: updated.slice(-10).map((m) => ({
-            role: m.speaker === 'You' ? 'user' : 'assistant',
-            content: m.text
-          }))
-        })
+      const res = await portalApi.showcaseChat({
+        agentId: activeAgent.id,
+        callerName: callerName.trim() || undefined,
+        language: selectedLang,
+        messages: updated.slice(-10).map((m) => ({
+          role: m.speaker === 'You' ? 'user' : 'assistant',
+          content: m.text
+        }))
       });
-      const json = await res.json().catch(() => ({}));
       setTranscript((prev) => [
         ...prev,
         {
           speaker: 'Agent',
           text:
-            json?.answer ||
+            res?.answer ||
             `Thank you for asking about ${activeAgent.organizationName}. Our team can also share full details over WhatsApp.`,
+          latencyMs: res?.latencyMs,
           time: nowTime()
         }
       ]);

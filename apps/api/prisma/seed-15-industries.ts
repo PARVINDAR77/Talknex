@@ -738,7 +738,7 @@ async function configureZeroCardFreeProviders() {
       estimatedCostPerUnit: 0.00001,
       isDefault: true,
       priority: 1,
-      supportedModels: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile'],
+      supportedModels: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'],
       supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
     },
     {
@@ -770,6 +770,20 @@ async function configureZeroCardFreeProviders() {
       supportedLanguages: ['en-IN', 'hi-IN', 'gu-IN']
     },
     {
+      adapterId: 'edge_neural',
+      name: 'Indian Neural Voice TTS (Built-in Free)',
+      category: ProviderCategory.TTS,
+      endpointUrl: 'https://speech.platform.bing.com',
+      unitType: 'characters',
+      creditLimitUnits: 0,
+      creditLimitInr: 0,
+      estimatedCostPerUnit: 0,
+      isDefault: true,
+      priority: 1,
+      supportedModels: ['hi-IN-SwaraNeural', 'gu-IN-DhwaniNeural', 'en-IN-NeerjaNeural'],
+      supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
+    },
+    {
       adapterId: 'sarvam_bulbul',
       name: 'Sarvam Bulbul Native Indian TTS (₹100 Free)',
       category: ProviderCategory.TTS,
@@ -778,8 +792,8 @@ async function configureZeroCardFreeProviders() {
       creditLimitUnits: 50000,
       creditLimitInr: 100,
       estimatedCostPerUnit: 0.002,
-      isDefault: true,
-      priority: 1,
+      isDefault: false,
+      priority: 2,
       supportedModels: ['bulbul:v2'],
       supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
     },
@@ -821,6 +835,7 @@ async function configureZeroCardFreeProviders() {
         data: {
           accountEmail: existing.accountEmail || PROVIDER_ACCOUNT_EMAIL,
           unitType: prov.unitType,
+          supportedModels: prov.supportedModels,
           creditLimitUnits: existing.creditLimitUnits > 0 ? existing.creditLimitUnits : prov.creditLimitUnits,
           creditLimitInr: existing.creditLimitInr > 0 ? existing.creditLimitInr : prov.creditLimitInr,
           estimatedCostPerUnit: prov.estimatedCostPerUnit,

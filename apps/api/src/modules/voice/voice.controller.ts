@@ -7,7 +7,7 @@ import {
   Public,
   SkipCsrf
 } from '../../common/decorators/auth.decorators';
-import { CreateVoiceTokenRequestDto } from './dto/voice.dto';
+import { CreateVoiceTokenRequestDto, ShowcaseChatRequestDto } from './dto/voice.dto';
 import { VoiceService } from './voice.service';
 
 @ApiTags('Public Voice Widget')
@@ -52,6 +52,34 @@ export class VoiceController {
       callerLabel: user?.email || dto.callerName?.trim() || `Demo (${maskedIp})`,
       clientIp: rawIp,
       isAuthenticatedTenant: Boolean(user?.id && user?.organizationId)
+    });
+  }
+
+  @Public()
+  @SkipCsrf()
+  @Throttle({ default: { limit: 25, ttl: 60000 } })
+  @Post('showcase-chat')
+  @ApiOperation({
+    summary: 'Grounded RAG + active LLM conversational turn for any of the 15 showcase or workspace voice agents'
+  })
+  async showcaseChat(
+    @Body() dto: ShowcaseChatRequestDto,
+    @Req() req: Request
+  ) {
+    const user = (req as any).user as AuthenticatedUser | undefined;
+    const rawIp =
+      req.ip ||
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0].trim()
+        : 'unknown');
+    const maskedIp = rawIp.includes('.')
+      ? `${rawIp.split('.').slice(0, 3).join('.')}.xxx`
+      : rawIp.slice(0, 12);
+
+    return this.voiceService.showcaseChat(dto, {
+      organizationId: user?.organizationId ?? undefined,
+      userId: user?.id ?? undefined,
+      callerLabel: user?.email || dto.callerName?.trim() || `Studio (${maskedIp})`
     });
   }
 }

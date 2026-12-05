@@ -254,5 +254,28 @@ describe('AI Provider Key Vault, Quota Auto-Failover & Voice Showcase Attributio
       .get('/api/v1/admin/analytics/usage-attribution')
       .set('Cookie', client.cookieHeader);
     expect(forbiddenRes.status).toBe(403);
+
+    // Grounded showcase-chat uses that industry's KnowledgeChunk data & logs attribution
+    await prisma.knowledgeChunk.create({
+      data: {
+        organizationId: 'org-alpha-1',
+        documentId: 'doc-skyline',
+        chunkIndex: 0,
+        content: '3 BHK flat on SG Highway starts at ₹1.15 Cr with 1,850 sq ft carpet area and RERA PR/GJ/1234.'
+      }
+    });
+
+    const chatRes = await request(app.getHttpServer())
+      .post('/api/v1/voice/showcase-chat')
+      .send({
+        agentId: showcaseAgent.id,
+        callerName: 'Karan Studio Tester',
+        language: 'hi-IN',
+        messages: [{ role: 'user', content: '3 BHK ka rate aur carpet area kya hai?' }]
+      });
+    expect(chatRes.status).toBe(201);
+    const chatData = chatRes.body.data ?? chatRes.body;
+    expect(chatData.answer).toContain('1.15 Cr');
+    expect(chatData.agentName).toBe('Aarohi — Real Estate Advisor');
   });
 });

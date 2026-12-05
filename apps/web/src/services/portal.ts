@@ -279,6 +279,26 @@ export const portalApi = {
     const qs = industry && industry !== 'ALL' ? `?industry=${encodeURIComponent(industry)}` : '';
     return apiFetch(`/voice/showcase-agents${qs}`);
   },
+  showcaseChat(dto: {
+    agentId: string;
+    messages: Array<{ role: 'user' | 'assistant'; content: string }>;
+    callerName?: string;
+    language?: string;
+  }): Promise<{
+    answer: string;
+    agentName: string;
+    industry: string;
+    organizationName: string;
+    providerName: string;
+    model: string;
+    latencyMs: number;
+    knowledgeSources: string[];
+  }> {
+    return apiFetch('/voice/showcase-chat', {
+      method: 'POST',
+      body: JSON.stringify(dto)
+    });
+  },
 
   // Knowledge Base
   listKnowledge(agentId?: string): Promise<KnowledgeDocumentModel[]> {

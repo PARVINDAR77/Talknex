@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import time
 from collections.abc import AsyncIterator
@@ -8,6 +9,108 @@ from xml.sax.saxutils import escape
 import httpx
 
 from app.adapters.base import BaseTTSAdapter, ProviderUnavailableError, TTSAudioFrame
+
+
+EDGE_INDIAN_VOICE_BY_LANG: dict[str, str] = {
+    "hi": "hi-IN-SwaraNeural",
+    "hi-in": "hi-IN-SwaraNeural",
+    "gu": "gu-IN-DhwaniNeural",
+    "gu-in": "gu-IN-DhwaniNeural",
+    "en": "en-IN-NeerjaNeural",
+    "en-in": "en-IN-NeerjaNeural",
+    "mr": "mr-IN-AarohiNeural",
+    "mr-in": "mr-IN-AarohiNeural",
+    "ta": "ta-IN-PallaviNeural",
+    "ta-in": "ta-IN-PallaviNeural",
+    "te": "te-IN-ShrutiNeural",
+    "te-in": "te-IN-ShrutiNeural",
+}
+
+
+class EdgeNeuralTTSAdapter(BaseTTSAdapter):
+    """Zero-cost Indian neural voice TTS (Swara/Dhwani/Neerja) streamed as 16kHz PCM via ffmpeg."""
+
+    provider_id = "edge_neural"
+
+    def _resolve_voice(self, voice_id: str | None, language: str) -> str:
+        if voice_id and voice_id.endswith("Neural") and "-" in voice_id:
+            return voice_id
+        lang_key = (language or "hi-IN").strip().lower()
+        return EDGE_INDIAN_VOICE_BY_LANG.get(
+            lang_key,
+            EDGE_INDIAN_VOICE_BY_LANG.get(lang_key.split("-")[0], "hi-IN-SwaraNeural"),
+        )
+
+    async def synthesize_stream(
+        self,
+        text: str,
+        *,
+        voice_id: str | None = None,
+        language: str = "hi-IN",
+        sample_rate: int = 16000,
+    ) -> AsyncIterator[TTSAudioFrame]:
+        clean = (text or "").strip()
+        if not clean:
+            return
+        try:
+            import edge_tts  # type: ignore[import-untyped]
+        except Exception as exc:
+            raise ProviderUnavailableError(f"edge-tts package unavailable: {exc}") from exc
+
+        t0 = time.perf_counter()
+        selected_voice = self._resolve_voice(voice_id, language)
+        mp3_parts: list[bytes] = []
+        try:
+            comm = edge_tts.Communicate(clean, selected_voice)
+            async for chunk in comm.stream():
+                if chunk.get("type") == "audio" and chunk.get("data"):
+                    mp3_parts.append(chunk["data"])
+        except Exception as exc:
+            raise ProviderUnavailableError(f"Edge Neural TTS stream failed: {exc}") from exc
+
+        mp3_bytes = b"".join(mp3_parts)
+        if not mp3_bytes:
+            raise ProviderUnavailableError("Edge Neural TTS returned empty audio")
+
+        proc = await asyncio.create_subprocess_exec(
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            "pipe:0",
+            "-f",
+            "s16le",
+            "-acodec",
+            "pcm_s16le",
+            "-ar",
+            str(sample_rate),
+            "-ac",
+            "1",
+            "pipe:1",
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        pcm_bytes, err_bytes = await proc.communicate(input=mp3_bytes)
+        if proc.returncode != 0 or not pcm_bytes:
+            err_msg = err_bytes.decode("utf-8", errors="ignore")[:200]
+            raise ProviderUnavailableError(f"ffmpeg PCM decode failed: {err_msg}")
+
+        ttfb = (time.perf_counter() - t0) * 1000.0
+        chunk_size = 3200  # 100ms chunks at 16kHz 16-bit mono
+        first = True
+        for offset in range(0, len(pcm_bytes), chunk_size):
+            piece = pcm_bytes[offset : offset + chunk_size]
+            if piece:
+                yield TTSAudioFrame(
+                    audio_bytes=piece,
+                    sample_rate=sample_rate,
+                    mime_type="audio/pcm",
+                    ttfb_ms=ttfb if first else None,
+                    provider_id=self.provider_id,
+                )
+                first = False
 
 
 def strip_wav_header(audio_bytes: bytes) -> bytes:

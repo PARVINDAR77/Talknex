@@ -40,6 +40,44 @@ export class CreateVoiceTokenRequestDto {
   language?: string;
 }
 
+export class ShowcaseChatMessageDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  role: 'user' | 'assistant';
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @Length(1, 1200)
+  content: string;
+}
+
+export class ShowcaseChatRequestDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  agentId: string;
+
+  @ApiProperty({ type: [ShowcaseChatMessageDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ShowcaseChatMessageDto)
+  messages: ShowcaseChatMessageDto[];
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Length(1, 80)
+  callerName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Length(2, 20)
+  language?: string;
+}
+
 export class VoiceCallStartedRequestDto {
   @ApiProperty()
   @IsString()

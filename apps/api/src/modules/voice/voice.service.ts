@@ -14,6 +14,7 @@ import {
   BookAppointmentToolDto,
   CreateVoiceTokenRequestDto,
   SendWhatsAppBrochureToolDto,
+  ShowcaseChatRequestDto,
   TransferHumanToolDto,
   VoiceCallCompletedRequestDto,
   VoiceCallStartedRequestDto
@@ -277,10 +278,207 @@ export class VoiceService {
       industry: agent?.industry ?? 'Enterprise',
       greetingMessage: agent?.greetingMessage ?? null,
       activeProviders: {
-        stt: runtimeProviders.stt[0]?.name ?? 'Deepgram Nova-2',
-        llm: runtimeProviders.llm[0]?.name ?? 'Groq Ultra-Fast',
-        tts: runtimeProviders.tts[0]?.name ?? 'Sarvam Bulbul v2'
+        stt: runtimeProviders.stt[0]?.name ?? 'Groq Whisper Large v3 Turbo',
+        llm: runtimeProviders.llm[0]?.name ?? 'Groq GPT-OSS 20B',
+        tts: runtimeProviders.tts[0]?.name ?? 'Microsoft Indian Neural TTS'
       }
+    };
+  }
+
+  async showcaseChat(
+    dto: ShowcaseChatRequestDto,
+    options: { organizationId?: string; userId?: string; callerLabel?: string } = {}
+  ) {
+    let agent: any = null;
+    if (options.organizationId) {
+      agent = await this.prisma.voiceAgent.findFirst({
+        where: { id: dto.agentId, organizationId: options.organizationId }
+      });
+    }
+    if (!agent) {
+      agent = await this.prisma.voiceAgent.findFirst({
+        where: { id: dto.agentId, isPublicShowcase: true, isActive: true }
+      });
+    }
+    if (!agent) {
+      throw new NotFoundException(`Voice agent '${dto.agentId}' not found`);
+    }
+
+    const [org, chunks, docs, runtimeProviders] = await Promise.all([
+      this.prisma.organization.findUnique({
+        where: { id: agent.organizationId },
+        select: { id: true, name: true, industry: true }
+      }),
+      this.prisma.knowledgeChunk.findMany({
+        where: { organizationId: agent.organizationId },
+        select: { id: true, documentId: true, content: true },
+        take: 40
+      }),
+      this.prisma.knowledgeDocument.findMany({
+        where: { organizationId: agent.organizationId, status: 'READY' },
+        select: { id: true, title: true }
+      }),
+      this.adminAiProvidersService.getRuntimeProvidersForVoiceEngine()
+    ]);
+
+    const docTitleById = new Map(docs.map((d) => [d.id, d.title]));
+    const lastUserMsg =
+      [...dto.messages].reverse().find((m) => m.role === 'user')?.content || '';
+    const queryWords = lastUserMsg
+      .toLowerCase()
+      .split(/[^a-z0-9\u0900-\u097F\u0A80-\u0AFF]+/)
+      .filter((w) => w.length >= 2);
+
+    const rankedChunks = chunks
+      .map((c) => {
+        const lower = c.content.toLowerCase();
+        const score = queryWords.reduce((acc, w) => acc + (lower.includes(w) ? 1 : 0), 0);
+        return { ...c, score };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 4);
+
+    const ragContext = rankedChunks.map((c) => `- ${c.content}`).join('\n');
+    const knowledgeSources = Array.from(
+      new Set(rankedChunks.map((c) => docTitleById.get(c.documentId)).filter(Boolean))
+    ) as string[];
+
+    const language = dto.language || agent.languagePrimary || 'hi-IN';
+    const systemInstruction = [
+      agent.systemPrompt,
+      `Business Name: ${org?.name || 'TalkNex Client'} (${agent.industry}).`,
+      `Preferred Language: ${language}. Mirror the caller's language naturally (Hindi, Gujarati, Hinglish, or Indian English).`,
+      'Keep replies concise (2 to 4 natural spoken sentences) with accurate figures strictly from the Grounded Business Knowledge below. Do not use markdown tables or asterisks.',
+      ragContext ? `Grounded Business Knowledge:\n${ragContext}` : ''
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    const llmCandidates = runtimeProviders.llm.filter((p) => Boolean(p.apiKey));
+    const startMs = Date.now();
+    let answer = '';
+    let usedProvider = llmCandidates[0] || runtimeProviders.llm[0] || null;
+    let usedModel = usedProvider?.defaultModel || 'openai/gpt-oss-20b';
+    let promptTokens = Math.ceil((systemInstruction.length + lastUserMsg.length) / 4);
+    let completionTokens = 60;
+    let fallbackUsed = false;
+
+    for (let i = 0; i < llmCandidates.length; i++) {
+      const candidate = llmCandidates[i];
+      if (!candidate.apiKey) continue;
+      const adapter = candidate.adapterId.toLowerCase();
+      const model = candidate.defaultModel || (adapter.includes('groq') ? 'openai/gpt-oss-20b' : adapter.includes('gemini') ? 'gemini-2.5-flash' : 'gpt-4o-mini');
+
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 12000);
+
+        if (adapter.includes('groq') || adapter.includes('openai')) {
+          const url = adapter.includes('groq')
+            ? 'https://api.groq.com/openai/v1/chat/completions'
+            : 'https://api.openai.com/v1/chat/completions';
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${candidate.apiKey}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: systemInstruction },
+                ...dto.messages.slice(-10).map((m) => ({ role: m.role, content: m.content }))
+              ],
+              temperature: 0.3,
+              max_tokens: 260
+            }),
+            signal: controller.signal
+          });
+          clearTimeout(timeout);
+          if (!res.ok) continue;
+          const json: any = await res.json();
+          const content = json?.choices?.[0]?.message?.content?.trim();
+          if (content) {
+            answer = content;
+            usedProvider = candidate;
+            usedModel = model;
+            promptTokens = Number(json?.usage?.prompt_tokens ?? promptTokens);
+            completionTokens = Number(json?.usage?.completion_tokens ?? Math.ceil(content.length / 4));
+            fallbackUsed = i > 0;
+            break;
+          }
+        } else if (adapter.includes('gemini')) {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(candidate.apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                contents: dto.messages.slice(-10).map((m) => ({
+                  role: m.role === 'assistant' ? 'model' : 'user',
+                  parts: [{ text: m.content }]
+                })),
+                generationConfig: { temperature: 0.3, maxOutputTokens: 260 }
+              }),
+              signal: controller.signal
+            }
+          );
+          clearTimeout(timeout);
+          if (!res.ok) continue;
+          const json: any = await res.json();
+          const parts = json?.candidates?.[0]?.content?.parts || [];
+          const content = parts.map((p: any) => p.text || '').join('').trim();
+          if (content) {
+            answer = content;
+            usedProvider = candidate;
+            usedModel = model;
+            completionTokens = Math.ceil(content.length / 4);
+            fallbackUsed = i > 0;
+            break;
+          }
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Showcase chat candidate ${candidate.adapterId} failed: ${err instanceof Error ? err.message : err}`
+        );
+      }
+    }
+
+    if (!answer) {
+      answer =
+        rankedChunks[0]?.content.slice(0, 320) ||
+        agent.greetingMessage ||
+        `Namaste! Thank you for contacting ${org?.name || agent.name}. How can I assist you today?`;
+    }
+
+    const latencyMs = Math.max(1, Date.now() - startMs);
+
+    // Attribute LLM usage immediately to Super Admin quota ledger & "Who Used How Much"
+    if (usedProvider) {
+      await this.adminAiProvidersService
+        .recordUsageEvents({
+          organizationId: agent.organizationId,
+          userId: options.userId,
+          callerLabel: options.callerLabel,
+          agentId: agent.id,
+          llmAdapter: usedProvider.adapterId,
+          llmInputTokens: promptTokens,
+          llmOutputTokens: completionTokens,
+          fallbackUsed
+        })
+        .catch(() => {});
+    }
+
+    return {
+      answer,
+      agentName: agent.name,
+      industry: agent.industry,
+      organizationName: org?.name || 'TalkNex Showcase',
+      providerName: usedProvider?.name || 'Grounded Knowledge',
+      model: usedModel,
+      latencyMs,
+      knowledgeSources
     };
   }
 

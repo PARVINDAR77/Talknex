@@ -42,10 +42,10 @@ class Settings(BaseSettings):
         alias="INTERNAL_SERVICE_SECRET",
     )
 
-    # Default Pluggable Provider IDs (Zero-Card Free-Tier Trio ready)
-    stt_provider: str = Field(default="deepgram", alias="STT_PROVIDER")
+    # Default Pluggable Provider IDs (Instant Working Free-Tier Stack)
+    stt_provider: str = Field(default="groq_whisper", alias="STT_PROVIDER")
     llm_provider: str = Field(default="groq", alias="LLM_PROVIDER")
-    tts_provider: str = Field(default="sarvam_bulbul", alias="TTS_PROVIDER")
+    tts_provider: str = Field(default="edge_neural", alias="TTS_PROVIDER")
 
     # Configurable Provider Model IDs
     deepgram_stt_model: str = Field(default="nova-2", alias="DEEPGRAM_STT_MODEL")
