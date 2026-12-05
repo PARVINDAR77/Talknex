@@ -152,7 +152,7 @@ class VoiceSessionRunner:
             LLMMessage(role="system", content=self.agent_config.system_prompt)
         ]
 
-    async def synthesize_text(self, text: str) -> tuple[list[TTSAudioFrame], str]:
+    async def synthesize_text(self, text: str, *, sample_rate: int = 24000) -> tuple[list[TTSAudioFrame], str]:
         """Synthesize arbitrary text (e.g., greeting) through the active failover TTS router."""
         if not text.strip():
             return [], self.agent_config.tts_provider
@@ -163,6 +163,7 @@ class VoiceSessionRunner:
                 text,
                 voice_id=self.agent_config.voice_id,
                 language=self.agent_config.language_primary,
+                sample_rate=sample_rate,
             ):
                 if self._barge_in_event.is_set():
                     break
@@ -548,6 +549,7 @@ class VoiceSessionRunner:
                 agent_text,
                 voice_id=self.agent_config.voice_id,
                 language=self.agent_config.language_primary,
+                sample_rate=24000,
             ):
                 if self._barge_in_event.is_set():
                     interrupted = True
@@ -808,15 +810,22 @@ async def livekit_entrypoint(ctx: Any) -> None:
             await pg_pool.close()
             pg_pool = None
 
-    await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
+    # Preload or reuse prewarmed Silero VAD before connecting so no event loop stall happens mid-call
+    vad = getattr(ctx.proc, "userdata", {}).get("silero_vad") if hasattr(ctx, "proc") else None
+    if vad is None:
+        vad = silero.VAD.load(
+            min_speech_duration=0.08,
+            min_silence_duration=max(0.42, settings.vad_min_silence_ms / 1000.0),
+        )
 
+    # Fetch config & providers BEFORE connecting to LiveKit so track_subscribed never races!
     nested_meta = meta.get("metadata") if isinstance(meta.get("metadata"), dict) else {}
-    agent_cfg = await fetch_agent_runtime_config(
-        settings, organization_id=organization_id, agent_id=agent_id
+    agent_cfg, runtime_providers = await asyncio.gather(
+        fetch_agent_runtime_config(settings, organization_id=organization_id, agent_id=agent_id),
+        fetch_runtime_providers(settings),
     )
     if nested_meta.get("language"):
         agent_cfg.language_primary = str(nested_meta["language"])
-    runtime_providers = await fetch_runtime_providers(settings)
 
     retriever = HybridRetriever(
         settings=settings,
@@ -846,16 +855,12 @@ async def livekit_entrypoint(ctx: Any) -> None:
         user_id=nested_meta.get("userId"),
         caller_label=nested_meta.get("callerLabel") or str(meta.get("callerNumber") or ""),
     )
-    await runner.mark_started()
 
-    # Load Silero VAD tuned for <100ms barge-in and natural Indian speech pauses
-    vad = silero.VAD.load(
-        min_speech_duration=0.05,
-        min_silence_duration=settings.vad_min_silence_ms / 1000.0,
-    )
-    audio_source = rtc.AudioSource(sample_rate=16000, num_channels=1)
-    local_track = rtc.LocalAudioTrack.create_audio_track("talknex-agent-voice", audio_source)
-    await ctx.room.local_participant.publish_track(local_track)
+    # 24kHz wideband AudioSource for soft, crystal-clear Indian neural speech (matches Sarvam v3 & Edge Neural!)
+    OUT_SAMPLE_RATE = 24000
+    audio_source = rtc.AudioSource(sample_rate=OUT_SAMPLE_RATE, num_channels=1)
+    active_playback_task: asyncio.Task[None] | None = None
+    handled_track_sids: set[str] = set()
 
     async def _publish_data(payload: dict[str, Any]) -> None:
         try:
@@ -864,8 +869,6 @@ async def livekit_entrypoint(ctx: Any) -> None:
         except Exception as exc:
             logger.debug("LiveKit DataChannel publish skipped: %s", exc)
 
-    active_playback_task: asyncio.Task[None] | None = None
-
     async def _play_frames(frames: list[TTSAudioFrame]) -> None:
         await _publish_data({"type": "status", "state": "speaking"})
         try:
@@ -873,8 +876,9 @@ async def livekit_entrypoint(ctx: Any) -> None:
                 if runner._barge_in_event.is_set():
                     break
                 pcm_payload = strip_wav_header(tts_frame.audio_bytes)
-                # Stream in 20ms chunks (640 bytes @ 16kHz 16-bit mono) for instant barge-in cancellation
-                chunk_bytes = 640
+                frame_sr = tts_frame.sample_rate or OUT_SAMPLE_RATE
+                # 20ms chunks for instant <100ms barge-in interruption
+                chunk_bytes = int(frame_sr * 0.02) * 2
                 for offset in range(0, len(pcm_payload), chunk_bytes):
                     if runner._barge_in_event.is_set():
                         return
@@ -883,7 +887,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
                     if samples > 0:
                         rtc_frame = rtc.AudioFrame(
                             data=chunk,
-                            sample_rate=tts_frame.sample_rate,
+                            sample_rate=frame_sr,
                             num_channels=tts_frame.channels,
                             samples_per_channel=samples,
                         )
@@ -905,10 +909,126 @@ async def livekit_entrypoint(ctx: Any) -> None:
             except Exception:
                 pass
 
-    # Immediately speak greeting on join so the caller hears the AI agent right away!
+    async def _handle_track(track: rtc.Track) -> None:
+        nonlocal active_playback_task
+        track_sid = getattr(track, "sid", None) or str(id(track))
+        if track_sid in handled_track_sids:
+            return
+        handled_track_sids.add(track_sid)
+        logger.info("Listening to caller audio track sid=%s room=%s", track_sid, ctx.room.name)
+
+        audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
+        vad_stream = vad.stream()
+
+        async def _pump_audio() -> None:
+            try:
+                async for event in audio_stream:
+                    vad_stream.push_frame(event.frame)
+            except Exception as exc:
+                logger.warning("Audio pump ended for room %s: %s", ctx.room.name, exc)
+            finally:
+                vad_stream.end_input()
+
+        pump_task = asyncio.create_task(_pump_audio())
+        try:
+            async for vad_event in vad_stream:
+                evt_name = str(getattr(vad_event, "type", "")).upper()
+                if "START_OF_SPEECH" in evt_name:
+                    _cancel_playback()
+                    await _publish_data({"type": "status", "state": "interrupted"})
+                elif "END_OF_SPEECH" in evt_name:
+                    frames = getattr(vad_event, "frames", []) or []
+                    pcm_bytes = b"".join(bytes(f.data) for f in frames)
+                    logger.info(
+                        "Caller finished utterance room=%s pcm_bytes=%d",
+                        ctx.room.name,
+                        len(pcm_bytes),
+                    )
+                    if len(pcm_bytes) >= 3200:  # >= 100ms of speech (filters tiny clicks)
+                        await _publish_data({"type": "status", "state": "thinking"})
+                        try:
+                            turn_out = await runner.run_turn(
+                                pcm_bytes, vad_ms=max(420, settings.vad_min_silence_ms)
+                            )
+                            logger.info(
+                                "Turn done room=%s stt=%s llm=%s tts=%s total_ms=%d user=%r",
+                                ctx.room.name,
+                                turn_out.stt_provider,
+                                turn_out.llm_provider,
+                                turn_out.tts_provider,
+                                turn_out.total_ms,
+                                turn_out.user_text[:80],
+                            )
+                            if turn_out.user_text:
+                                await _publish_data(
+                                    {
+                                        "type": "transcript",
+                                        "speaker": "USER",
+                                        "text": turn_out.user_text,
+                                        "sttMs": turn_out.stt_ms,
+                                    }
+                                )
+                            if turn_out.agent_text:
+                                await _publish_data(
+                                    {
+                                        "type": "transcript",
+                                        "speaker": "AGENT",
+                                        "text": turn_out.agent_text,
+                                        "latencyMs": turn_out.total_ms,
+                                        "sttMs": turn_out.stt_ms,
+                                        "ragMs": turn_out.rag_ms,
+                                        "llmTtftMs": turn_out.llm_ttft_ms,
+                                        "ttsTtfbMs": turn_out.tts_ttfb_ms,
+                                        "providers": {
+                                            "stt": turn_out.stt_provider,
+                                            "llm": turn_out.llm_provider,
+                                            "tts": turn_out.tts_provider,
+                                        },
+                                    }
+                                )
+                            if turn_out.audio_frames:
+                                active_playback_task = asyncio.create_task(
+                                    _play_frames(turn_out.audio_frames)
+                                )
+                            if runner.call_ctx.should_end_call:
+                                break
+                        except Exception as turn_exc:
+                            logger.exception("Voice turn failed in room %s: %s", ctx.room.name, turn_exc)
+                            await _publish_data({"type": "status", "state": "listening"})
+        finally:
+            pump_task.cancel()
+            _cancel_playback()
+            await _cleanup_resources(runner)
+
+    # CRITICAL: Register track_subscribed BEFORE ctx.connect() so we NEVER miss the caller's mic track!
+    @ctx.room.on("track_subscribed")
+    def on_track_subscribed(track: rtc.Track, _pub: Any, _participant: Any) -> None:
+        if track.kind == rtc.TrackKind.KIND_AUDIO:
+            asyncio.create_task(_handle_track(track))
+
+    @ctx.room.on("disconnected")
+    def on_disconnected(*_args: Any) -> None:
+        asyncio.create_task(_cleanup_resources(runner))
+
+    await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
+
+    # Also attach any caller audio tracks that were already present at connect time!
+    for participant in ctx.room.remote_participants.values():
+        for pub in participant.track_publications.values():
+            if pub.track is not None and pub.track.kind == rtc.TrackKind.KIND_AUDIO:
+                asyncio.create_task(_handle_track(pub.track))
+
+    local_track = rtc.LocalAudioTrack.create_audio_track("talknex-agent-voice", audio_source)
+    await ctx.room.local_participant.publish_track(local_track)
+
+    asyncio.create_task(runner.mark_started())
+
+    # Immediately speak greeting on join while already listening for caller barge-in!
     if agent_cfg.greeting_message:
         try:
-            greet_frames, greet_tts = await runner.synthesize_text(agent_cfg.greeting_message)
+            greet_frames, greet_tts = await runner.synthesize_text(
+                agent_cfg.greeting_message, sample_rate=OUT_SAMPLE_RATE
+            )
             await _publish_data(
                 {
                     "type": "transcript",
@@ -925,77 +1045,19 @@ async def livekit_entrypoint(ctx: Any) -> None:
         except Exception as exc:
             logger.warning("Greeting synthesis failed: %s", exc)
 
-    async def _handle_track(track: rtc.Track) -> None:
-        nonlocal active_playback_task
-        audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
-        vad_stream = vad.stream()
 
-        async def _pump_audio() -> None:
-            async for event in audio_stream:
-                vad_stream.push_frame(event.frame)
-            vad_stream.end_input()
+def _prewarm_worker(proc: Any) -> None:
+    """Preload Silero VAD once per worker process so first-call latency stays ultra-low."""
+    try:
+        from livekit.plugins import silero  # type: ignore[import-untyped]
 
-        pump_task = asyncio.create_task(_pump_audio())
-        try:
-            async for vad_event in vad_stream:
-                evt_name = str(getattr(vad_event, "type", ""))
-                if "START_OF_SPEECH" in evt_name:
-                    _cancel_playback()
-                    await _publish_data({"type": "status", "state": "interrupted"})
-                elif "END_OF_SPEECH" in evt_name:
-                    frames = getattr(vad_event, "frames", []) or []
-                    pcm_bytes = b"".join(bytes(f.data) for f in frames)
-                    if pcm_bytes:
-                        await _publish_data({"type": "status", "state": "thinking"})
-                        turn_out = await runner.run_turn(
-                            pcm_bytes, vad_ms=settings.vad_min_silence_ms
-                        )
-                        if turn_out.user_text:
-                            await _publish_data(
-                                {
-                                    "type": "transcript",
-                                    "speaker": "USER",
-                                    "text": turn_out.user_text,
-                                    "sttMs": turn_out.stt_ms,
-                                }
-                            )
-                        if turn_out.agent_text:
-                            await _publish_data(
-                                {
-                                    "type": "transcript",
-                                    "speaker": "AGENT",
-                                    "text": turn_out.agent_text,
-                                    "latencyMs": turn_out.total_ms,
-                                    "sttMs": turn_out.stt_ms,
-                                    "ragMs": turn_out.rag_ms,
-                                    "llmTtftMs": turn_out.llm_ttft_ms,
-                                    "ttsTtfbMs": turn_out.tts_ttfb_ms,
-                                    "providers": {
-                                        "stt": turn_out.stt_provider,
-                                        "llm": turn_out.llm_provider,
-                                        "tts": turn_out.tts_provider,
-                                    },
-                                }
-                            )
-                        if turn_out.audio_frames:
-                            active_playback_task = asyncio.create_task(
-                                _play_frames(turn_out.audio_frames)
-                            )
-                        if runner.call_ctx.should_end_call:
-                            break
-        finally:
-            pump_task.cancel()
-            _cancel_playback()
-            await _cleanup_resources(runner)
-
-    @ctx.room.on("track_subscribed")
-    def on_track_subscribed(track: rtc.Track, _pub: Any, _participant: Any) -> None:
-        if track.kind == rtc.TrackKind.KIND_AUDIO:
-            asyncio.create_task(_handle_track(track))
-
-    @ctx.room.on("disconnected")
-    def on_disconnected(*_args: Any) -> None:
-        asyncio.create_task(_cleanup_resources(runner))
+        settings = get_settings()
+        proc.userdata["silero_vad"] = silero.VAD.load(
+            min_speech_duration=0.08,
+            min_silence_duration=max(0.42, settings.vad_min_silence_ms / 1000.0),
+        )
+    except Exception as exc:
+        logger.warning("Silero VAD prewarm skipped: %s", exc)
 
 
 def run_livekit_worker() -> None:
@@ -1004,6 +1066,7 @@ def run_livekit_worker() -> None:
     cli.run_app(
         WorkerOptions(
             entrypoint_fnc=livekit_entrypoint,
+            prewarm_fnc=_prewarm_worker,
             agent_name="talknex-voice-agent",
         )
     )

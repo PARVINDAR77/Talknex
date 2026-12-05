@@ -11,7 +11,7 @@ import httpx
 from app.adapters.base import BaseTTSAdapter, ProviderUnavailableError, TTSAudioFrame
 
 
-EDGE_INDIAN_VOICE_BY_LANG: dict[str, str] = {
+EDGE_INDIAN_FEMALE_VOICE_BY_LANG: dict[str, str] = {
     "hi": "hi-IN-SwaraNeural",
     "hi-in": "hi-IN-SwaraNeural",
     "gu": "gu-IN-DhwaniNeural",
@@ -26,9 +26,68 @@ EDGE_INDIAN_VOICE_BY_LANG: dict[str, str] = {
     "te-in": "te-IN-ShrutiNeural",
 }
 
+EDGE_INDIAN_MALE_VOICE_BY_LANG: dict[str, str] = {
+    "hi": "hi-IN-MadhurNeural",
+    "hi-in": "hi-IN-MadhurNeural",
+    "gu": "gu-IN-NiranjanNeural",
+    "gu-in": "gu-IN-NiranjanNeural",
+    "en": "en-IN-PrabhatNeural",
+    "en-in": "en-IN-PrabhatNeural",
+    "mr": "mr-IN-ManoharNeural",
+    "mr-in": "mr-IN-ManoharNeural",
+    "ta": "ta-IN-ValluvarNeural",
+    "ta-in": "ta-IN-ValluvarNeural",
+    "te": "te-IN-MohanNeural",
+    "te-in": "te-IN-MohanNeural",
+}
+
+MALE_VOICE_HINTS = {
+    "abhilash",
+    "karun",
+    "hitesh",
+    "shubh",
+    "aditya",
+    "rahul",
+    "rohan",
+    "amit",
+    "dev",
+    "ratan",
+    "varun",
+    "manan",
+    "sumit",
+    "kabir",
+    "aayan",
+    "ashutosh",
+    "advait",
+    "anand",
+    "tarun",
+    "sunny",
+    "mani",
+    "gokul",
+    "vijay",
+    "mohit",
+    "rehan",
+    "soham",
+    "vikram",
+    "arjun",
+    "siddharth",
+    "rajesh",
+    "madhur",
+    "prabhat",
+    "niranjan",
+    "male",
+}
+
+
+def _is_male_voice_hint(voice_id: str | None) -> bool:
+    raw = (voice_id or "").strip().lower()
+    if not raw:
+        return False
+    return raw in MALE_VOICE_HINTS or any(tok in raw for tok in ("madhur", "prabhat", "niranjan", "abhilash", "shubh", "male"))
+
 
 class EdgeNeuralTTSAdapter(BaseTTSAdapter):
-    """Zero-cost Indian neural voice TTS (Swara/Dhwani/Neerja) streamed as 16kHz PCM via ffmpeg."""
+    """Zero-cost Indian neural voice TTS (Swara/Madhur/Dhwani/Neerja) streamed as 24kHz PCM via ffmpeg."""
 
     provider_id = "edge_neural"
 
@@ -36,10 +95,9 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
         if voice_id and voice_id.endswith("Neural") and "-" in voice_id:
             return voice_id
         lang_key = (language or "hi-IN").strip().lower()
-        return EDGE_INDIAN_VOICE_BY_LANG.get(
-            lang_key,
-            EDGE_INDIAN_VOICE_BY_LANG.get(lang_key.split("-")[0], "hi-IN-SwaraNeural"),
-        )
+        table = EDGE_INDIAN_MALE_VOICE_BY_LANG if _is_male_voice_hint(voice_id) else EDGE_INDIAN_FEMALE_VOICE_BY_LANG
+        default_v = "hi-IN-MadhurNeural" if _is_male_voice_hint(voice_id) else "hi-IN-SwaraNeural"
+        return table.get(lang_key, table.get(lang_key.split("-")[0], default_v))
 
     async def synthesize_stream(
         self,
@@ -47,7 +105,7 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
         *,
         voice_id: str | None = None,
         language: str = "hi-IN",
-        sample_rate: int = 16000,
+        sample_rate: int = 24000,
     ) -> AsyncIterator[TTSAudioFrame]:
         clean = (text or "").strip()
         if not clean:
@@ -244,9 +302,10 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
         raw = (voice_id or "").strip().lower()
         if raw in SARVAM_V3_SPEAKERS:
             return raw
-        if any(m in raw for m in ("madhur", "prabhat", "niranjan", "male", "shubh", "rohan")):
+        if _is_male_voice_hint(raw):
             return "shubh"
-        return "priya"
+        # Soft, warm, natural Indian female default (avoids heavier tone)
+        return "kavya"
 
     async def synthesize_stream(
         self,
@@ -254,7 +313,7 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
         *,
         voice_id: str | None = None,
         language: str = "hi-IN",
-        sample_rate: int = 16000,
+        sample_rate: int = 24000,
     ) -> AsyncIterator[TTSAudioFrame]:
         if not self.api_key:
             raise ProviderUnavailableError("SARVAM_API_KEY is not configured")
@@ -272,6 +331,8 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                     "target_language_code": language,
                     "speaker": speaker,
                     "model": self.model,
+                    "pace": 1.02,
+                    "temperature": 0.55,
                     "speech_sample_rate": sample_rate,
                 },
             )
