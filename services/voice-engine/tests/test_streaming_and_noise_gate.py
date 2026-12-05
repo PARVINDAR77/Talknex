@@ -18,8 +18,12 @@ from app.agent_worker import (
 )
 from app.adapters.llm import GroqLLMAdapter
 from app.adapters.stt import GroqWhisperSTTAdapter
-from app.adapters.tts import SarvamBulbulTTSAdapter
+from app.adapters.tts import SarvamBulbulTTSAdapter, SarvamPersistentWSSession
 from app.config import Settings
+from app.speech_naturalizer import (
+    detect_caller_language_style,
+    verbalize_for_speech,
+)
 
 
 def test_compute_pcm16_rms_distinguishes_silence_from_near_speech() -> None:
@@ -311,3 +315,48 @@ async def test_live_turn_controller_epoch_lock_cancels_prior_turn_and_drops_stal
     assert queue.empty() is True
     assert cleared >= 2
     ctrl.close()
+
+
+def test_detect_caller_language_style_mirrors_english_hinglish_hindi_and_gujarati() -> None:
+    en = detect_caller_language_style("What is the fee structure for class 5?", stt_language="en-IN")
+    assert en.style == "english"
+    assert en.tts_language == "en-IN"
+
+    hinglish_roman = detect_caller_language_style("SG Highway par 3 BHK ka rate kitna hai?", stt_language="hi-IN")
+    assert hinglish_roman.style == "hinglish"
+    assert hinglish_roman.tts_language == "hi-IN"
+
+    hinglish_mixed = detect_caller_language_style("जी मुझे 3 BHK flat का rate बताइए", stt_language="hi-IN")
+    assert hinglish_mixed.style == "hinglish"
+    assert hinglish_mixed.tts_language == "hi-IN"
+
+    hindi_pure = detect_caller_language_style("जी कल सुबह ग्यारह बजे का समय तय कर दीजिए", stt_language="hi-IN")
+    assert hindi_pure.style == "hindi"
+    assert hindi_pure.tts_language == "hi-IN"
+
+    guj = detect_caller_language_style("શનિવારે સાઇટ વિઝિટ બુક કરવી છે, સમય શું છે?", stt_language="gu-IN")
+    assert guj.style == "gujarati"
+    assert guj.tts_language == "gu-IN"
+
+
+def test_verbalize_for_speech_removes_brackets_and_speaks_indian_currency_and_times() -> None:
+    raw = "**3 BHK** (1680 sq ft) starts at ₹1.08 Crore. Visits: 10:00 AM - 7:00 PM at 8.55% p.a."
+    hi = verbalize_for_speech(raw, language="hi-IN")
+    assert "(" not in hi and ")" not in hi and "*" not in hi
+    assert "1680 square feet" in hi
+    assert "1 करोड़ 8 लाख रुपये" in hi
+    assert "सुबह 10 बजे से शाम 7 बजे" in hi
+    assert "8 point 5 5 percent per annum" in hi
+
+    en = verbalize_for_speech("2 BHK (745 sq ft) is ₹72 Lakhs.", language="en-IN")
+    assert "(" not in en and ")" not in en
+    assert "72 lakh rupees" in en
+
+
+async def test_sarvam_ws_switch_language_updates_target_language_cleanly() -> None:
+    ws = SarvamPersistentWSSession("sk_test", speaker="priya", language="hi-IN")
+    assert ws.language == "hi-IN"
+    await ws.switch_language("en-IN")
+    assert ws.language == "en-IN"
+    await ws.switch_language("gu-IN")
+    assert ws.language == "gu-IN"

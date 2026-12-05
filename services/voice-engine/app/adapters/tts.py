@@ -350,8 +350,9 @@ class SarvamPersistentWSSession:
                         "speaker": self.speaker,
                         "speech_sample_rate": self.sample_rate,
                         "output_audio_codec": "linear16",
-                        "pace": 1.04,
-                        "temperature": 0.58,
+                        "enable_preprocessing": True,
+                        "pace": 1.02,
+                        "temperature": 0.68,
                     },
                 }
             )
@@ -424,6 +425,17 @@ class SarvamPersistentWSSession:
             self.speaker = clean
             await self._drop_ws()
 
+    async def switch_language(self, new_language: str) -> None:
+        """Dynamically switch target_language_code mid-call when caller changes language (hi-IN/gu-IN/en-IN)."""
+        clean = (new_language or "").strip()
+        if not clean or clean == self.language:
+            return
+        async with self._lock:
+            if clean == self.language:
+                return
+            self.language = clean
+            await self._drop_ws()
+
     async def close(self) -> None:
         async with self._lock:
             await self._drop_ws()
@@ -491,8 +503,9 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                     "target_language_code": language,
                     "speaker": speaker,
                     "model": self.model,
-                    "pace": 1.04,
-                    "temperature": 0.58,
+                    "enable_preprocessing": True,
+                    "pace": 1.02,
+                    "temperature": 0.68,
                     "speech_sample_rate": sample_rate,
                 },
             )

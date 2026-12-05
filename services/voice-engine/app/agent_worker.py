@@ -37,6 +37,10 @@ from app.metrics import (
 )
 from app.qualification import LeadQualificationScorer
 from app.rag import HybridRetriever
+from app.speech_naturalizer import (
+    detect_caller_language_style,
+    verbalize_for_speech,
+)
 from app.tools import (
     ToolExecutionResult,
     VoiceCallContext,
@@ -843,19 +847,19 @@ class VoiceSessionRunner:
         self,
         audio_bytes: bytes,
         *,
-        vad_ms: int = 320,
+        vad_ms: int = 750,
         mean_rms: float = 1000.0,
         on_user_transcript: Callable[[str, int], Awaitable[None]] | None = None,
         on_clause: Callable[[str], Awaitable[None]] | None = None,
+        on_language_detected: Callable[[str], Awaitable[None]] | None = None,
     ) -> TurnOutput | None:
-        """Sub-second streaming turn: STT -> noise gate -> RAG -> clause-streaming LLM -> live TTS callback."""
+        """Sub-second streaming turn: auto-language STT -> noise gate -> RAG -> style-mirrored LLM -> verbalized TTS."""
         self.clear_barge_in()
         turn_start = time.perf_counter()
 
         async def _do_stt(adapter: Any) -> STTTranscript:
-            return await adapter.transcribe(
-                audio_bytes, language=self.agent_config.language_primary
-            )
+            # Pass language="unknown" so Sarvam saaras:v3 auto-detects Hindi/Hinglish/Gujarati/English live!
+            return await adapter.transcribe(audio_bytes, language="unknown")
 
         stt_t0 = time.perf_counter()
         transcript, used_stt = await self.stt_router.execute(_do_stt)
@@ -871,6 +875,16 @@ class VoiceSessionRunner:
             )
             return None
 
+        # Detect caller's actual spoken language & Hinglish/Gujarati/English style on EVERY turn
+        speech_style = detect_caller_language_style(
+            user_text,
+            stt_language=transcript.language,
+            fallback_language=self.agent_config.language_primary,
+        )
+        self.agent_config.language_primary = speech_style.tts_language
+        if on_language_detected is not None:
+            await on_language_detected(speech_style.tts_language)
+
         if on_user_transcript is not None:
             await on_user_transcript(user_text, stt_ms)
 
@@ -880,7 +894,7 @@ class VoiceSessionRunner:
                 "turnIndex": self._turn_counter,
                 "speaker": "USER",
                 "text": user_text,
-                "language": transcript.language,
+                "language": speech_style.tts_language,
                 "vadMs": vad_ms,
                 "sttMs": stt_ms,
             }
@@ -900,14 +914,22 @@ class VoiceSessionRunner:
 
         rag_context = "\n".join(f"- {h.content[:380]}" for h in rag_hits[:2])
         turn_messages = [self.history[0], *self.history[1:][-6:]]
+        human_voice_rules = (
+            f"{speech_style.prompt_directive}\n"
+            "VOICE ACTING RULES: Speak like a warm, caring, real human Indian advisor on a phone call — "
+            "NOT a brochure or robot. Mirror the caller's emotion (enthusiastic for bookings, reassuring for doubts). "
+            "NEVER use markdown, bullet points, slashes, or parentheses/brackets like '(1680 sq ft)'. "
+            "Write prices, times, and dates the way a person says them naturally out loud. "
+            "Give the key answer in 1 to 2 crisp, warm spoken sentences and ask at most 1 natural follow-up question."
+        )
         if rag_context:
             turn_messages.append(
                 LLMMessage(
                     role="system",
                     content=(
                         f"Verified Business Facts:\n{rag_context}\n"
-                        "Answer strictly from Verified Business Facts. Never invent numbers, names, or offers. "
-                        "Reply in 1 to 2 short, natural spoken sentences in the caller's language. No markdown."
+                        "Answer strictly from Verified Business Facts — never invent prices, dates, or policies.\n"
+                        f"{human_voice_rules}"
                     ),
                 )
             )
@@ -916,8 +938,8 @@ class VoiceSessionRunner:
                 LLMMessage(
                     role="system",
                     content=(
-                        "Never invent prices, dates, or policies. If unsure, offer to connect with our team. "
-                        "Reply in 1 to 2 short, natural spoken sentences in the caller's language. No markdown."
+                        "Never invent prices, dates, or policies; if a detail is unknown, warmly offer to connect with our team.\n"
+                        f"{human_voice_rules}"
                     ),
                 )
             )
@@ -930,6 +952,13 @@ class VoiceSessionRunner:
         spoken_parts: list[str] = []
         tool_result_fallbacks: list[str] = []
 
+        async def _emit_verbalized_clause(raw_clause: str) -> None:
+            if on_clause is None or self._barge_in_event.is_set():
+                return
+            spoken = verbalize_for_speech(raw_clause, language=speech_style.tts_language)
+            if spoken:
+                await on_clause(spoken)
+
         async def _stream_llm(adapter: Any) -> tuple[str, int, list[dict[str, Any]]]:
             clause_buf = ""
             full_parts: list[str] = []
@@ -938,8 +967,8 @@ class VoiceSessionRunner:
             async for chunk in adapter.stream_chat(
                 turn_messages,
                 tools=active_tools,
-                temperature=0.3,
-                max_tokens=140,
+                temperature=0.35,
+                max_tokens=150,
             ):
                 if self._barge_in_event.is_set():
                     break
@@ -953,13 +982,13 @@ class VoiceSessionRunner:
                         for clause in ready:
                             if self._barge_in_event.is_set():
                                 break
-                            await on_clause(clause)
+                            await _emit_verbalized_clause(clause)
                 if chunk.tool_calls:
                     assemble_streamed_tool_calls(tool_calls_by_index, chunk.tool_calls)
 
             tail = clause_buf.strip()
-            if tail and on_clause is not None and not self._barge_in_event.is_set():
-                await on_clause(tail)
+            if tail:
+                await _emit_verbalized_clause(tail)
 
             assembled_tools = [
                 tool_calls_by_index[idx] for idx in sorted(tool_calls_by_index.keys())
@@ -1073,7 +1102,7 @@ class VoiceSessionRunner:
             "callerLabel": self.caller_label,
             "providerUsage": {
                 "sttAdapter": self._last_stt_provider or self.agent_config.stt_provider,
-                "sttSeconds": round(self._stt_seconds_used or float(duration_seconds), 2),
+                "sttSeconds": round(self._stt_seconds_used, 2),
                 "llmAdapter": self._last_llm_provider or self.agent_config.llm_provider,
                 "llmInputTokens": self._llm_input_tokens_used,
                 "llmOutputTokens": self._llm_output_tokens_used,
@@ -1190,6 +1219,7 @@ class LiveTurnController:
         publish_data: Callable[[dict[str, Any]], Awaitable[None]],
         on_clear_audio: Callable[[], None],
         on_trigger_barge_in: Callable[[], None],
+        on_language_detected: Callable[[str], Awaitable[None]] | None = None,
         on_should_end_call: Callable[[], Awaitable[None]] | None = None,
         state: LiveCallState | None = None,
     ) -> None:
@@ -1200,6 +1230,7 @@ class LiveTurnController:
         self.publish_data = publish_data
         self.on_clear_audio = on_clear_audio
         self.on_trigger_barge_in = on_trigger_barge_in
+        self.on_language_detected = on_language_detected
         self.on_should_end_call = on_should_end_call
         self.state = state or LiveCallState()
 
@@ -1353,13 +1384,16 @@ class LiveTurnController:
                     first_clause_ms.append(int(round((time.perf_counter() - turn_t0) * 1000.0)))
                 await self.clause_queue.put((turn_id, cancel_ev, clause))
 
-            turn_out = await self.run_turn(
-                pcm_bytes,
-                vad_ms=self.settings.vad_min_silence_ms,
-                mean_rms=mean_rms,
-                on_user_transcript=_on_user_txt,
-                on_clause=_on_clause,
-            )
+            run_kwargs: dict[str, Any] = {
+                "vad_ms": self.settings.vad_min_silence_ms,
+                "mean_rms": mean_rms,
+                "on_user_transcript": _on_user_txt,
+                "on_clause": _on_clause,
+            }
+            if self.on_language_detected is not None:
+                run_kwargs["on_language_detected"] = self.on_language_detected
+
+            turn_out = await self.run_turn(pcm_bytes, **run_kwargs)
             if turn_id != st.active_turn_id or cancel_ev.is_set():
                 return
             if turn_out is None:
@@ -1628,6 +1662,17 @@ async def livekit_entrypoint(ctx: Any) -> None:
         if runner.call_ctx.should_end_call:
             await _cleanup_resources(runner)
 
+    async def _on_language_detected(detected_lang: str) -> None:
+        agent_cfg.language_primary = detected_lang
+        if sarvam_ws_session is not None and sarvam_ws_session.language != detected_lang:
+            logger.info(
+                "Adapting live TTS language room=%s %s -> %s",
+                ctx.room.name,
+                sarvam_ws_session.language,
+                detected_lang,
+            )
+            await sarvam_ws_session.switch_language(detected_lang)
+
     turn_controller = LiveTurnController(
         room_name=ctx.room.name,
         settings=settings,
@@ -1636,6 +1681,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
         publish_data=_publish_data,
         on_clear_audio=_clear_audio_queue,
         on_trigger_barge_in=runner.trigger_barge_in,
+        on_language_detected=_on_language_detected,
         on_should_end_call=_maybe_end_call,
         state=call_state,
     )

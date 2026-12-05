@@ -46,10 +46,18 @@ class SarvamSTTAdapter(BaseSTTAdapter):
             raise ProviderUnavailableError("SARVAM_API_KEY is not configured")
         t0 = time.perf_counter()
         wav_bytes = _pcm16_to_wav(audio_bytes, sample_rate=sample_rate)
-        form_data: dict[str, str] = {"model": self.model, "language_code": language}
-        # saaras:v3 supports native Indian code-mixed Hinglish/Gujarati/English mode
+        # saaras:v3 supports language_code="unknown" auto-detection + mode="codemix" for Hinglish/Gujarati/English
         if self.model == "saaras:v3":
-            form_data["mode"] = "codemix"
+            form_data: dict[str, str] = {
+                "model": self.model,
+                "language_code": "unknown" if language in ("", "unknown", "auto") else language,
+                "mode": "codemix",
+            }
+        else:
+            form_data = {
+                "model": self.model,
+                "language_code": "hi-IN" if language in ("", "unknown", "auto") else language,
+            }
         client = self._get_client()
         resp = await client.post(
             "https://api.sarvam.ai/speech-to-text",
@@ -181,17 +189,18 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
             raise ProviderUnavailableError("GROQ_API_KEY is not configured")
         t0 = time.perf_counter()
         wav_bytes = _pcm16_to_wav(audio_bytes, sample_rate=sample_rate)
-        lang_iso = language.split("-")[0]
+        whisper_data: dict[str, str] = {
+            "model": self.model,
+            "response_format": "verbose_json",
+            "temperature": "0",
+        }
+        if language and language not in ("unknown", "auto"):
+            whisper_data["language"] = language.split("-")[0]
         client = self._get_client()
         resp = await client.post(
             "https://api.groq.com/openai/v1/audio/transcriptions",
             headers={"Authorization": f"Bearer {self.api_key}"},
-            data={
-                "model": self.model,
-                "language": lang_iso,
-                "response_format": "verbose_json",
-                "temperature": "0",
-            },
+            data=whisper_data,
             files={"file": ("audio.wav", wav_bytes, "audio/wav")},
         )
         if resp.status_code >= 400:
@@ -200,10 +209,21 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
             )
         payload = resp.json()
         filtered_text, confidence = self._filter_verbose_payload(payload)
+        detected_raw = str(payload.get("language") or "").strip().lower()
+        resolved_lang = language
+        if language in ("", "unknown", "auto"):
+            if detected_raw.startswith("gu"):
+                resolved_lang = "gu-IN"
+            elif detected_raw.startswith("en"):
+                resolved_lang = "en-IN"
+            elif detected_raw.startswith("hi"):
+                resolved_lang = "hi-IN"
+            else:
+                resolved_lang = "hi-IN"
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return STTTranscript(
             text=filtered_text,
-            language=language,
+            language=resolved_lang,
             confidence=confidence,
             is_final=True,
             latency_ms=elapsed_ms,
