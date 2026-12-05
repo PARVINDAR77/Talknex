@@ -7,11 +7,14 @@ import pytest
 from app.agent_worker import (
     compute_pcm16_rms,
     extract_ready_clauses,
+    is_incomplete_utterance,
     is_noise_hallucination,
     is_pure_greeting,
     needs_tool_schemas,
 )
 from app.adapters.llm import GroqLLMAdapter
+from app.adapters.stt import GroqWhisperSTTAdapter
+from app.adapters.tts import SarvamBulbulTTSAdapter
 
 
 def test_compute_pcm16_rms_distinguishes_silence_from_near_speech() -> None:
@@ -62,3 +65,46 @@ def test_groq_candidate_models_prioritize_qwen_fast_then_fallbacks() -> None:
     assert candidates[0] == "qwen/qwen3.8-27b"
     assert "allam-2-7b" in candidates
     assert "openai/gpt-oss-20b" in candidates
+
+
+def test_incomplete_utterance_detector_holds_mid_sentence_pauses() -> None:
+    assert is_incomplete_utterance("Okay, I'm so...") is True
+    assert is_incomplete_utterance("मुझे जानना है कि") is True
+    assert is_incomplete_utterance("I wanted to ask about") is True
+
+    # Complete questions and pure greetings should NOT be held
+    assert is_incomplete_utterance("3 BHK ka rate kya hai?") is False
+    assert is_incomplete_utterance("Hello") is False
+    assert is_incomplete_utterance("नमस्ते") is False
+
+
+def test_groq_whisper_verbose_filter_rejects_low_confidence_hallucinations() -> None:
+    hallucinated = {
+        "text": "बोट आरम आरम ने लिनक सोलो नायर।",
+        "segments": [
+            {"text": "बोट आरम आरम ने लिनक सोलो नायर।", "no_speech_prob": 0.78, "avg_logprob": -1.15}
+        ],
+    }
+    txt, conf = GroqWhisperSTTAdapter._filter_verbose_payload(hallucinated)
+    assert txt == ""
+    assert conf == 0.0
+
+    real_speech = {
+        "text": "3 BHK ka rate kya hai?",
+        "segments": [
+            {"text": "3 BHK ka rate kya hai?", "no_speech_prob": 0.05, "avg_logprob": -0.22}
+        ],
+    }
+    txt2, conf2 = GroqWhisperSTTAdapter._filter_verbose_payload(real_speech)
+    assert txt2 == "3 BHK ka rate kya hai?"
+    assert conf2 > 0.9
+
+
+def test_sarvam_default_female_voice_is_bright_young_priya_and_male_is_shubh() -> None:
+    tts = SarvamBulbulTTSAdapter("sk_test")
+    assert tts._resolve_speaker(None) == "priya"
+    assert tts._resolve_speaker("hi-IN-SwaraNeural") == "priya"
+    assert tts._resolve_speaker("ritu") == "ritu"
+    assert tts._resolve_speaker("suhani") == "suhani"
+    assert tts._resolve_speaker("vikram") == "shubh"
+    assert tts._resolve_speaker("shubh") == "shubh"

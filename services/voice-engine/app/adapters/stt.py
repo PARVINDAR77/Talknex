@@ -28,6 +28,12 @@ class SarvamSTTAdapter(BaseSTTAdapter):
     def __init__(self, api_key: str, model: str = "saaras:v3") -> None:
         self.api_key = api_key.strip()
         self.model = "saaras:v3" if model in ("saaras:v2", "saarika:v2") else model
+        self._client: httpx.AsyncClient | None = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None or self._client.is_closed:
+            self._client = httpx.AsyncClient(timeout=10.0)
+        return self._client
 
     async def transcribe(
         self,
@@ -40,18 +46,22 @@ class SarvamSTTAdapter(BaseSTTAdapter):
             raise ProviderUnavailableError("SARVAM_API_KEY is not configured")
         t0 = time.perf_counter()
         wav_bytes = _pcm16_to_wav(audio_bytes, sample_rate=sample_rate)
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(
-                "https://api.sarvam.ai/speech-to-text",
-                headers={"api-subscription-key": self.api_key},
-                data={"model": self.model, "language_code": language},
-                files={"file": ("audio.wav", wav_bytes, "audio/wav")},
+        form_data: dict[str, str] = {"model": self.model, "language_code": language}
+        # saaras:v3 supports native Indian code-mixed Hinglish/Gujarati/English mode
+        if self.model == "saaras:v3":
+            form_data["mode"] = "codemix"
+        client = self._get_client()
+        resp = await client.post(
+            "https://api.sarvam.ai/speech-to-text",
+            headers={"api-subscription-key": self.api_key},
+            data=form_data,
+            files={"file": ("audio.wav", wav_bytes, "audio/wav")},
+        )
+        if resp.status_code >= 400:
+            raise ProviderUnavailableError(
+                f"Sarvam STT HTTP {resp.status_code}: {resp.text[:200]}"
             )
-            if resp.status_code >= 400:
-                raise ProviderUnavailableError(
-                    f"Sarvam STT HTTP {resp.status_code}: {resp.text[:200]}"
-                )
-            payload = resp.json()
+        payload = resp.json()
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return STTTranscript(
             text=str(payload.get("transcript", "")).strip(),
@@ -126,6 +136,39 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
     def __init__(self, api_key: str, model: str = "whisper-large-v3-turbo") -> None:
         self.api_key = api_key.strip()
         self.model = model
+        self._client: httpx.AsyncClient | None = None
+
+    def _get_client(self) -> httpx.AsyncClient:
+        if self._client is None or self._client.is_closed:
+            self._client = httpx.AsyncClient(timeout=10.0)
+        return self._client
+
+    @staticmethod
+    def _filter_verbose_payload(payload: dict) -> tuple[str, float]:
+        """Reject Whisper noise/silence hallucinations using segment no_speech_prob & avg_logprob."""
+        raw_text = str(payload.get("text", "")).strip()
+        segments = payload.get("segments")
+        if not isinstance(segments, list) or not segments:
+            return raw_text, 0.90
+
+        kept_parts: list[str] = []
+        confidences: list[float] = []
+        for seg in segments:
+            if not isinstance(seg, dict):
+                continue
+            no_speech = float(seg.get("no_speech_prob", 0.0) or 0.0)
+            avg_logprob = float(seg.get("avg_logprob", -0.2) or -0.2)
+            compression = float(seg.get("compression_ratio", 1.0) or 1.0)
+            if no_speech > 0.55 or avg_logprob < -0.85 or compression > 2.4:
+                continue
+            seg_txt = str(seg.get("text", "")).strip()
+            if seg_txt:
+                kept_parts.append(seg_txt)
+                confidences.append(max(0.1, min(0.99, 1.0 - no_speech)))
+        if not kept_parts:
+            return "", 0.0
+        avg_conf = sum(confidences) / len(confidences)
+        return " ".join(kept_parts).strip(), avg_conf
 
     async def transcribe(
         self,
@@ -139,23 +182,29 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
         t0 = time.perf_counter()
         wav_bytes = _pcm16_to_wav(audio_bytes, sample_rate=sample_rate)
         lang_iso = language.split("-")[0]
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(
-                "https://api.groq.com/openai/v1/audio/transcriptions",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                data={"model": self.model, "language": lang_iso, "response_format": "json"},
-                files={"file": ("audio.wav", wav_bytes, "audio/wav")},
+        client = self._get_client()
+        resp = await client.post(
+            "https://api.groq.com/openai/v1/audio/transcriptions",
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            data={
+                "model": self.model,
+                "language": lang_iso,
+                "response_format": "verbose_json",
+                "temperature": "0",
+            },
+            files={"file": ("audio.wav", wav_bytes, "audio/wav")},
+        )
+        if resp.status_code >= 400:
+            raise ProviderUnavailableError(
+                f"Groq Whisper HTTP {resp.status_code}: {resp.text[:200]}"
             )
-            if resp.status_code >= 400:
-                raise ProviderUnavailableError(
-                    f"Groq Whisper HTTP {resp.status_code}: {resp.text[:200]}"
-                )
-            payload = resp.json()
+        payload = resp.json()
+        filtered_text, confidence = self._filter_verbose_payload(payload)
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         return STTTranscript(
-            text=str(payload.get("text", "")).strip(),
+            text=filtered_text,
             language=language,
-            confidence=0.93,
+            confidence=confidence,
             is_final=True,
             latency_ms=elapsed_ms,
             provider_id=self.provider_id,

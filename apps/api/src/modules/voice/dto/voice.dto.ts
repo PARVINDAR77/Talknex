@@ -9,6 +9,7 @@ import {
   IsOptional,
   IsString,
   Length,
+  Matches,
   Max,
   Min,
   ValidateNested
@@ -38,6 +39,12 @@ export class CreateVoiceTokenRequestDto {
   @IsString()
   @Length(2, 20)
   language?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9_-]{2,32}$/i)
+  voiceId?: string;
 }
 
 export class ShowcaseChatMessageDto {
@@ -76,6 +83,12 @@ export class ShowcaseChatRequestDto {
   @IsString()
   @Length(2, 20)
   language?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Matches(/^[a-z0-9_-]{2,32}$/i)
+  voiceId?: string;
 }
 
 export class VoiceCallStartedRequestDto {

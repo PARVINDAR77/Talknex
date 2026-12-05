@@ -65,7 +65,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Aarohi — Skyline Infra Advisor',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! मैं आरोही बोल रही हूँ Skyline Infra Ahmedabad से। आप SG Highway पर 2, 3 या 4 BHK फ्लैट के बारे में जानकारी लेना चाहेंगे?',
     systemPrompt:
@@ -105,7 +105,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Meera — Admissions Counselor',
     languagePrimary: 'en-IN',
     supportedLanguages: ['en-IN', 'hi-IN', 'gu-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'Hello! This is Meera from Nalanda International School Admissions Desk. Which grade are you enquiring for this academic session?',
     systemPrompt:
@@ -185,7 +185,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Anjali — CarePlus OPD Desk',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! CarePlus Super-Specialty Hospital में आपका स्वागत है। मैं अंजलि बोल रही हूँ — क्या आपको डॉक्टर अपॉइंटमेंट या हेल्थ चेकअप बुक करना है?',
     systemPrompt:
@@ -225,7 +225,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Kavya — LoomCraft Order Care',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! मैं काव्या बोल रही हूँ LoomCraft से। आपके नए Cash on Delivery ऑर्डर की कन्फर्मेशन और डिलीवरी टाइमिंग के लिए कॉल किया है।',
     systemPrompt:
@@ -305,7 +305,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Ananya — Policy Renewal Desk',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'en-IN', 'gu-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! मैं अनन्या बोल रही हूँ Suraksha Shield Insurance से। क्या आपको अपनी Motor या Family Health Policy के रिन्यूअल की जानकारी चाहिए?',
     systemPrompt:
@@ -345,7 +345,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Devika — Royal Haveli Concierge',
     languagePrimary: 'en-IN',
     supportedLanguages: ['en-IN', 'hi-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'Khamma Ghani and welcome to Royal Haveli Resort Udaipur! This is Devika from Reservations — how may I assist with your stay or celebration?',
     systemPrompt:
@@ -385,7 +385,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Kiran — SuryaGrid Solar Advisor',
     languagePrimary: 'gu-IN',
     supportedLanguages: ['gu-IN', 'hi-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'નમસ્તે! હું કિરણ બોલું છું SuryaGrid Solar Gujarat તરફથી. શું તમે PM સૂર્ય ઘર સબસિડી સાથે રૂફટોપ સોલર લગાવવા વિશે જાણવા માંગો છો?',
     systemPrompt:
@@ -425,7 +425,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Neha — Horizon Holiday Planner',
     languagePrimary: 'en-IN',
     supportedLanguages: ['en-IN', 'hi-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'Hi! This is Neha from Horizon Holidays India. Are you planning an international trip to Dubai, Bali, Thailand, or Europe?',
     systemPrompt:
@@ -505,7 +505,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Shruti — RankUp Academic Counselor',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! मैं श्रुति बोल रही हूँ RankUp JEE & NEET Academy से। आप Class 11-12 Foundation या Dropper Target Batch के बारे में जानना चाहते हैं?',
     systemPrompt:
@@ -625,7 +625,7 @@ const SHOWCASE_INDUSTRIES: ShowcaseIndustryDef[] = [
     agentName: 'Pooja — SwiftLine Dispatch Desk',
     languagePrimary: 'hi-IN',
     supportedLanguages: ['hi-IN', 'en-IN'],
-    voiceId: 'kavya',
+    voiceId: 'priya',
     greetingMessage:
       'नमस्ते! मैं पूजा बोल रही हूँ SwiftLine Express Cargo से। क्या आपको पार्सल पिकअप बुक करना है, B2B कार्गो रेट जानना है या शिपमेंट ट्रैक करना है?',
     systemPrompt:

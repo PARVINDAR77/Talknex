@@ -244,7 +244,7 @@ export const portalApi = {
         }))
     };
   },
-  createPublicVoiceToken(dto: CreateVoiceTokenDto): Promise<
+  createPublicVoiceToken(dto: CreateVoiceTokenDto & { voiceId?: string }): Promise<
     VoiceTokenResponse & {
       callRecordId?: string;
       dispatched?: boolean;
@@ -257,6 +257,9 @@ export const portalApi = {
       method: 'POST',
       body: JSON.stringify(dto)
     });
+  },
+  getVoicePreviewUrl(voiceId: string, language: string): string {
+    return `${API_BASE}/voice/preview?voiceId=${encodeURIComponent(voiceId)}&language=${encodeURIComponent(language)}`;
   },
   listShowcaseAgents(industry?: string): Promise<{
     sandboxMode: boolean;

@@ -42,10 +42,10 @@ class Settings(BaseSettings):
         alias="INTERNAL_SERVICE_SECRET",
     )
 
-    # Default Pluggable Provider IDs (Instant Working Free-Tier Stack)
-    stt_provider: str = Field(default="groq_whisper", alias="STT_PROVIDER")
+    # Default Pluggable Provider IDs (Native Indian STT + Ultra-Fast LLM + Sarvam/Edge TTS)
+    stt_provider: str = Field(default="sarvam", alias="STT_PROVIDER")
     llm_provider: str = Field(default="groq", alias="LLM_PROVIDER")
-    tts_provider: str = Field(default="edge_neural", alias="TTS_PROVIDER")
+    tts_provider: str = Field(default="sarvam_bulbul", alias="TTS_PROVIDER")
 
     # Configurable Provider Model IDs
     deepgram_stt_model: str = Field(default="nova-2", alias="DEEPGRAM_STT_MODEL")
@@ -75,10 +75,13 @@ class Settings(BaseSettings):
     circuit_breaker_recovery_timeout_s: float = Field(
         default=30.0, alias="CIRCUIT_BREAKER_RECOVERY_TIMEOUT_S"
     )
-    vad_min_silence_ms: int = Field(default=320, alias="VAD_MIN_SILENCE_MS")
+    vad_min_silence_ms: int = Field(default=750, alias="VAD_MIN_SILENCE_MS")
     vad_activation_threshold: float = Field(default=0.68, alias="VAD_ACTIVATION_THRESHOLD")
-    vad_barge_in_min_ms: int = Field(default=320, alias="VAD_BARGE_IN_MIN_MS")
-    vad_barge_in_min_rms: int = Field(default=550, alias="VAD_BARGE_IN_MIN_RMS")
+    vad_barge_in_min_ms: int = Field(default=340, alias="VAD_BARGE_IN_MIN_MS")
+    vad_barge_in_min_rms: int = Field(default=620, alias="VAD_BARGE_IN_MIN_RMS")
+    vad_coalesce_ms: int = Field(default=200, alias="VAD_COALESCE_MS")
+    vad_incomplete_hold_ms: int = Field(default=550, alias="VAD_INCOMPLETE_HOLD_MS")
+    vad_post_playback_echo_guard_ms: int = Field(default=400, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
 
     @property
     def asyncpg_dsn(self) -> str:

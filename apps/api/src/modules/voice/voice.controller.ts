@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Post, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Request } from 'express';
+import { Request, Response } from 'express';
 import {
   AuthenticatedUser,
   Public,
@@ -23,6 +23,26 @@ export class VoiceController {
   @ApiQuery({ name: 'industry', required: false })
   async listShowcaseAgents(@Query('industry') industry?: string) {
     return this.voiceService.listShowcaseAgents(industry);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @Get('preview')
+  @ApiOperation({
+    summary: 'Stream a cached 2-second audio preview sample for an allowlisted TalkNex voice'
+  })
+  @ApiQuery({ name: 'voiceId', required: true })
+  @ApiQuery({ name: 'language', required: false })
+  async previewVoice(
+    @Query('voiceId') voiceId: string,
+    @Query('language') language: string | undefined,
+    @Res() res: Response
+  ) {
+    const sample = await this.voiceService.getVoicePreviewAudio(voiceId, language);
+    res.setHeader('Content-Type', sample.mimeType);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Voice-Preview-Cached', sample.cached ? '1' : '0');
+    res.status(200).send(sample.buffer);
   }
 
   @Public()

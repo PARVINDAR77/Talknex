@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import hmac
 import logging
 from contextlib import asynccontextmanager
@@ -10,9 +11,12 @@ from fastapi import FastAPI, Header, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from redis import asyncio as aioredis
 
+from app.adapters.stt import _pcm16_to_wav
+from app.adapters.tts import PREVIEW_VOICES, SarvamBulbulTTSAdapter, EdgeNeuralTTSAdapter
 from app.agent_worker import (
     VoiceSessionRunner,
     fetch_agent_runtime_config,
+    fetch_runtime_providers,
 )
 from app.config import Settings, get_settings
 from app.metrics import render_prometheus_metrics
@@ -20,6 +24,11 @@ from app.rag import HybridRetriever
 from app.tools import VoiceCallContext, VoiceChannelType, VoiceToolRegistry
 
 logger = logging.getLogger("talknex.voice_engine")
+
+
+class VoicePreviewRequest(BaseModel):
+    voiceId: str = Field(default="priya", min_length=2, max_length=32)
+    language: str = Field(default="hi-IN", min_length=2, max_length=16)
 
 
 class DispatchCallRequest(BaseModel):
@@ -229,6 +238,102 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         payload = await runner.finalize_call(ended_reason="CONTROL_PLANE_END")
         engine_state.active_sessions.pop(call_record_id, None)
         return {"ended": True, "callRecordId": call_record_id, "payload": payload}
+
+    @app.post("/internal/voice-preview")
+    async def voice_preview(
+        req: VoicePreviewRequest,
+        x_talknex_internal_secret: str | None = Header(
+            default=None, alias="X-TalkNex-Internal-Secret"
+        ),
+    ) -> dict[str, Any]:
+        expected = cfg.internal_service_secret
+        provided = x_talknex_internal_secret or ""
+        if not expected or not hmac.compare_digest(provided, expected):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid internal service secret",
+            )
+        voice_id = req.voiceId.strip().lower()
+        if voice_id not in PREVIEW_VOICES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Unsupported voiceId '{voice_id}'",
+            )
+        lang = req.language.strip() or "hi-IN"
+        cache_key = f"voice:preview:v2:{voice_id}:{lang}"
+        if engine_state.redis_client is not None:
+            try:
+                cached = await engine_state.redis_client.get(cache_key)
+                if cached:
+                    return {
+                        "voiceId": voice_id,
+                        "language": lang,
+                        "mimeType": "audio/wav",
+                        "cached": True,
+                        "audioBase64": cached.decode("utf-8"),
+                    }
+            except Exception:
+                pass
+
+        # Pick a crisp, friendly 2-second sample line matching the voice's gender & language
+        voice_meta = PREVIEW_VOICES[voice_id]
+        is_male = voice_meta["gender"] == "male"
+        display_name = voice_id.capitalize()
+        if lang.startswith("en"):
+            sample_text = f"Hi! I am {display_name}, your TalkNex voice assistant. How can I help you today?"
+        elif lang.startswith("gu"):
+            sample_text = f"નમસ્તે! હું {display_name} છું, તમારી TalkNex વૉઇસ આસિસ્ટન્ટ. આજે હું તમારી શું મદદ કરી શકું?"
+        else:
+            verb = "बोल रहा हूँ" if is_male else "बोल रही हूँ"
+            sample_text = f"नमस्ते! मैं {display_name} {verb}, आपकी TalkNex असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकती हूँ?"
+            if is_male:
+                sample_text = f"नमस्ते! मैं {display_name} {verb}, आपका TalkNex असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकता हूँ?"
+
+        sarvam_key = cfg.sarvam_api_key
+        if not sarvam_key:
+            try:
+                provs = await fetch_runtime_providers(cfg)
+                for p in provs.get("tts", []):
+                    if p.get("adapterId") == "sarvam_bulbul" and p.get("apiKey"):
+                        sarvam_key = str(p["apiKey"])
+                        break
+            except Exception:
+                pass
+
+        pcm_parts: list[bytes] = []
+        sample_rate = 24000
+        if sarvam_key:
+            adapter = SarvamBulbulTTSAdapter(api_key=sarvam_key, model=cfg.sarvam_tts_model)
+            async for frame in adapter.synthesize_stream(
+                sample_text, voice_id=voice_id, language=lang, sample_rate=sample_rate
+            ):
+                if frame.audio_bytes:
+                    pcm_parts.append(frame.audio_bytes)
+                    sample_rate = frame.sample_rate or sample_rate
+        else:
+            edge = EdgeNeuralTTSAdapter()
+            async for frame in edge.synthesize_stream(
+                sample_text, voice_id=voice_id, language=lang, sample_rate=sample_rate
+            ):
+                if frame.audio_bytes:
+                    pcm_parts.append(frame.audio_bytes)
+                    sample_rate = frame.sample_rate or sample_rate
+
+        wav_bytes = _pcm16_to_wav(b"".join(pcm_parts), sample_rate=sample_rate)
+        b64_wav = base64.b64encode(wav_bytes).decode("ascii")
+        if engine_state.redis_client is not None and wav_bytes:
+            try:
+                await engine_state.redis_client.setex(cache_key, 86400, b64_wav.encode("utf-8"))
+            except Exception:
+                pass
+
+        return {
+            "voiceId": voice_id,
+            "language": lang,
+            "mimeType": "audio/wav",
+            "cached": False,
+            "audioBase64": b64_wav,
+        }
 
     return app
 

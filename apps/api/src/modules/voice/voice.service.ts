@@ -103,12 +103,76 @@ export class VoiceService {
     return this.adminAiProvidersService.getRuntimeProvidersForVoiceEngine();
   }
 
+  private static readonly ALLOWED_PREVIEW_VOICES = new Set([
+    'priya',
+    'ritu',
+    'suhani',
+    'simran',
+    'tanya',
+    'ishita',
+    'shubh',
+    'rohan',
+    'kabir'
+  ]);
+
+  async getVoicePreviewAudio(
+    voiceIdRaw: string,
+    languageRaw?: string
+  ): Promise<{ buffer: Buffer; mimeType: string; cached: boolean }> {
+    const voiceId = (voiceIdRaw || 'priya').trim().toLowerCase();
+    if (!VoiceService.ALLOWED_PREVIEW_VOICES.has(voiceId)) {
+      throw new HttpException(`Unsupported voice preview '${voiceId}'`, HttpStatus.BAD_REQUEST);
+    }
+    const language = (languageRaw || 'hi-IN').trim().slice(0, 16) || 'hi-IN';
+    const voiceEngineUrl = this.configService
+      .get<string>('VOICE_ENGINE_URL', 'http://voice-engine:8081')
+      .replace(/\/$/, '');
+    const internalSecret = this.configService.get<string>('INTERNAL_SERVICE_SECRET', '');
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(`${voiceEngineUrl}/internal/voice-preview`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-TalkNex-Internal-Secret': internalSecret
+        },
+        body: JSON.stringify({ voiceId, language }),
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new HttpException(
+          `Voice preview unavailable (${res.status}): ${text.slice(0, 120)}`,
+          HttpStatus.BAD_GATEWAY
+        );
+      }
+      const data = (await res.json()) as {
+        audioBase64?: string;
+        mimeType?: string;
+        cached?: boolean;
+      };
+      if (!data.audioBase64) {
+        throw new HttpException('Empty voice preview audio', HttpStatus.BAD_GATEWAY);
+      }
+      return {
+        buffer: Buffer.from(data.audioBase64, 'base64'),
+        mimeType: data.mimeType || 'audio/wav',
+        cached: Boolean(data.cached)
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async dispatchLiveKitAgent(params: {
     roomName: string;
     callRecordId: string;
     organizationId: string;
     agentId?: string | null;
     language: string;
+    voiceId?: string;
     userId?: string;
     callerLabel?: string;
     maxDurationSeconds: number;
@@ -137,6 +201,7 @@ export class VoiceService {
           participantIdentity: 'web-caller',
           metadata: {
             language: params.language,
+            voiceId: params.voiceId ?? null,
             userId: params.userId ?? null,
             callerLabel: params.callerLabel ?? null,
             maxDurationSeconds: params.maxDurationSeconds
@@ -249,6 +314,11 @@ export class VoiceService {
       }
     });
 
+    const requestedVoiceId =
+      dto.voiceId && VoiceService.ALLOWED_PREVIEW_VOICES.has(dto.voiceId.trim().toLowerCase())
+        ? dto.voiceId.trim().toLowerCase()
+        : undefined;
+
     let dispatched = false;
     if (!tokenRes.sandboxMode) {
       dispatched = await this.dispatchLiveKitAgent({
@@ -257,6 +327,7 @@ export class VoiceService {
         organizationId,
         agentId: agent?.id ?? dto.agentId ?? null,
         language,
+        voiceId: requestedVoiceId,
         userId: options.userId,
         callerLabel: options.callerLabel,
         maxDurationSeconds

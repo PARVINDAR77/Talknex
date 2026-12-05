@@ -295,6 +295,18 @@ SARVAM_V3_SPEAKERS = {
     "rupali",
 }
 
+PREVIEW_VOICES: dict[str, dict[str, str]] = {
+    "priya": {"label": "Priya (Young & Bright)", "gender": "female"},
+    "ritu": {"label": "Ritu (Lively & Sweet)", "gender": "female"},
+    "suhani": {"label": "Suhani (Soft & Gentle)", "gender": "female"},
+    "simran": {"label": "Simran (Warm & Friendly)", "gender": "female"},
+    "tanya": {"label": "Tanya (Modern & Crisp)", "gender": "female"},
+    "ishita": {"label": "Ishita (Polished & Clear)", "gender": "female"},
+    "shubh": {"label": "Shubh (Warm Indian Male)", "gender": "male"},
+    "rohan": {"label": "Rohan (Young Male)", "gender": "male"},
+    "kabir": {"label": "Kabir (Calm Male)", "gender": "male"},
+}
+
 
 class SarvamPersistentWSSession:
     """Keeps a warm Sarvam bulbul:v3 WebSocket open for a call so TTFB stays ~350-450ms per clause."""
@@ -338,8 +350,8 @@ class SarvamPersistentWSSession:
                         "speaker": self.speaker,
                         "speech_sample_rate": self.sample_rate,
                         "output_audio_codec": "linear16",
-                        "pace": 1.02,
-                        "temperature": 0.55,
+                        "pace": 1.04,
+                        "temperature": 0.58,
                     },
                 }
             )
@@ -403,6 +415,15 @@ class SarvamPersistentWSSession:
             except Exception:
                 pass
 
+    async def switch_speaker(self, new_speaker: str) -> None:
+        """Reconnect persistent WebSocket with a newly selected voice mid-call."""
+        clean = (new_speaker or "").strip().lower()
+        if not clean or clean not in SARVAM_V3_SPEAKERS or clean == self.speaker:
+            return
+        async with self._lock:
+            self.speaker = clean
+            await self._drop_ws()
+
     async def close(self) -> None:
         async with self._lock:
             await self._drop_ws()
@@ -421,8 +442,8 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
             return raw
         if _is_male_voice_hint(raw):
             return "shubh"
-        # Soft, warm, natural Indian female default (avoids heavier tone)
-        return "kavya"
+        # Bright, young, cheerful Indian girl default (replaces mature/deeper kavya)
+        return "priya"
 
     async def synthesize_stream(
         self,
@@ -470,8 +491,8 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                     "target_language_code": language,
                     "speaker": speaker,
                     "model": self.model,
-                    "pace": 1.02,
-                    "temperature": 0.55,
+                    "pace": 1.04,
+                    "temperature": 0.58,
                     "speech_sample_rate": sample_rate,
                 },
             )

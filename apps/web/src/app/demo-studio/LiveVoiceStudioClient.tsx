@@ -19,7 +19,9 @@ import {
   AlertCircle,
   CheckCircle2,
   ArrowRight,
-  ShieldCheck
+  ShieldCheck,
+  Play,
+  Square
 } from 'lucide-react';
 import { portalApi } from '../../services/portal';
 
@@ -63,6 +65,34 @@ const MIC_CAPTURE_OPTIONS = {
   autoGainControl: true
 };
 
+const FEMALE_VOICE_OPTIONS = [
+  { id: 'priya', label: 'Priya · Young & Bright' },
+  { id: 'ritu', label: 'Ritu · Lively & Sweet' },
+  { id: 'suhani', label: 'Suhani · Soft & Gentle' },
+  { id: 'simran', label: 'Simran · Warm & Friendly' },
+  { id: 'tanya', label: 'Tanya · Crisp & Modern' },
+  { id: 'ishita', label: 'Ishita · Clear & Polished' }
+];
+
+const MALE_VOICE_OPTIONS = [
+  { id: 'shubh', label: 'Shubh · Warm Indian Male' },
+  { id: 'rohan', label: 'Rohan · Young Male' },
+  { id: 'kabir', label: 'Kabir · Calm Male' }
+];
+
+const MALE_VOICE_IDS = new Set(['shubh', 'rohan', 'kabir', 'abhilash', 'karun', 'hitesh', 'aditya', 'rahul']);
+
+function resolveDefaultVoiceForAgent(agent: ShowcaseAgent | null): string {
+  const raw = (agent?.voiceId || '').trim().toLowerCase();
+  if (MALE_VOICE_IDS.has(raw)) {
+    return ['shubh', 'rohan', 'kabir'].includes(raw) ? raw : 'shubh';
+  }
+  if (FEMALE_VOICE_OPTIONS.some((v) => v.id === raw)) {
+    return raw;
+  }
+  return 'priya';
+}
+
 export function LiveVoiceStudioClient() {
   const [agents, setAgents] = useState<ShowcaseAgent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,6 +104,8 @@ export function LiveVoiceStudioClient() {
   // Caller & Live Session State
   const [callerName, setCallerName] = useState('');
   const [selectedLang, setSelectedLang] = useState('hi-IN');
+  const [selectedVoice, setSelectedVoice] = useState('priya');
+  const [previewPlaying, setPreviewPlaying] = useState(false);
   const [callState, setCallState] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
   const [voiceActivity, setVoiceActivity] = useState<'listening' | 'thinking' | 'speaking' | 'interrupted'>('listening');
   const [statusMessage, setStatusMessage] = useState('Choose an assistant and click Start Live Voice Call.');
@@ -88,6 +120,7 @@ export function LiveVoiceStudioClient() {
 
   const roomRef = useRef<Room | null>(null);
   const audioHostRef = useRef<HTMLDivElement | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
   const allowBargeInRef = useRef<boolean>(true);
@@ -102,6 +135,7 @@ export function LiveVoiceStudioClient() {
       if (list.length > 0 && !selectedAgentId) {
         setSelectedAgentId(list[0].id);
         setSelectedLang(list[0].languagePrimary || 'hi-IN');
+        setSelectedVoice(resolveDefaultVoiceForAgent(list[0]));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load voice assistants right now.');
@@ -141,6 +175,11 @@ export function LiveVoiceStudioClient() {
     }
     if (audioHostRef.current) {
       audioHostRef.current.innerHTML = '';
+    }
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
     }
     setIsLiveAudio(false);
     setIsMuted(false);
@@ -182,11 +221,62 @@ export function LiveVoiceStudioClient() {
       await cleanupCall();
       setCallState('idle');
     }
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
+    }
     setSelectedAgentId(agent.id);
     setSelectedLang(agent.languagePrimary || 'hi-IN');
+    setSelectedVoice(resolveDefaultVoiceForAgent(agent));
     setTranscript([]);
     setSeconds(0);
     setStatusMessage(`Ready to talk with ${agent.name}.`);
+  };
+
+  const handleVoiceChange = async (nextVoice: string) => {
+    setSelectedVoice(nextVoice);
+    if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
+    }
+    if (roomRef.current && callState === 'connected') {
+      try {
+        await roomRef.current.localParticipant.publishData(
+          new TextEncoder().encode(JSON.stringify({ type: 'config', voiceId: nextVoice })),
+          { reliable: true }
+        );
+      } catch {
+        // Non-fatal
+      }
+    }
+  };
+
+  const handlePreviewVoice = async () => {
+    if (previewPlaying && previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
+      return;
+    }
+    try {
+      setPreviewPlaying(true);
+      const audio = new Audio(portalApi.getVoicePreviewUrl(selectedVoice, selectedLang));
+      previewAudioRef.current = audio;
+      audio.onended = () => {
+        setPreviewPlaying(false);
+        previewAudioRef.current = null;
+      };
+      audio.onerror = () => {
+        setPreviewPlaying(false);
+        previewAudioRef.current = null;
+      };
+      await audio.play();
+    } catch {
+      setPreviewPlaying(false);
+      previewAudioRef.current = null;
+    }
   };
 
   const nowTime = () =>
@@ -205,7 +295,8 @@ export function LiveVoiceStudioClient() {
         agentId: activeAgent.id,
         channel: VoiceChannel.WEB_WEBRTC,
         callerName: callerName.trim() || undefined,
-        language: selectedLang
+        language: selectedLang,
+        voiceId: selectedVoice
       });
 
       setMaxSeconds(tokenData.maxDurationSeconds || 180);
@@ -213,7 +304,12 @@ export function LiveVoiceStudioClient() {
       // Interactive chat-guided fallback when real-time voice credentials are still being finalized
       if (!tokenData.token || !tokenData.livekitUrl || tokenData.sandboxMode) {
         setCallState('connected');
-        setIsLiveAudio(false);
+        if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
+    }
+    setIsLiveAudio(false);
         setStatusMessage('Connected · Type a question or tap a prompt below');
         setTranscript([
           {
@@ -283,7 +379,12 @@ export function LiveVoiceStudioClient() {
 
       room.on(RoomEvent.Disconnected, () => {
         setCallState('idle');
-        setIsLiveAudio(false);
+        if (previewAudioRef.current) {
+      previewAudioRef.current.pause();
+      previewAudioRef.current = null;
+      setPreviewPlaying(false);
+    }
+    setIsLiveAudio(false);
         setStatusMessage('Call ended. Pick another assistant or call again anytime.');
         if (timerRef.current) {
           clearInterval(timerRef.current);
@@ -557,8 +658,8 @@ export function LiveVoiceStudioClient() {
                 )}
               </div>
 
-              {/* Pre-Call Controls (Language & Optional Name) */}
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {/* Pre-Call Controls (Language, Voice Preview Picker & Optional Name) */}
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
                     Preferred Language
@@ -575,6 +676,42 @@ export function LiveVoiceStudioClient() {
                       </option>
                     ))}
                   </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                    Assistant Voice
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Assistant Voice"
+                      value={selectedVoice}
+                      onChange={(e) => handleVoiceChange(e.target.value)}
+                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white border border-[#E6E0D6] font-semibold text-[#141311]"
+                    >
+                      {(MALE_VOICE_IDS.has((activeAgent.voiceId || '').toLowerCase())
+                        ? MALE_VOICE_OPTIONS
+                        : FEMALE_VOICE_OPTIONS
+                      ).map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handlePreviewVoice}
+                      disabled={callState === 'connected'}
+                      title="Listen to a quick voice sample"
+                      className={`shrink-0 inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer disabled:opacity-40 transition-colors ${
+                        previewPlaying
+                          ? 'bg-[#D94E28] border-[#D94E28] text-white'
+                          : 'bg-white border-[#E6E0D6] text-[#141311] hover:border-[#D94E28]'
+                      }`}
+                    >
+                      {previewPlaying ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                      {previewPlaying ? 'Stop' : 'Preview'}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
