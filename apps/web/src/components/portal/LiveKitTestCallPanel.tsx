@@ -13,6 +13,12 @@ interface LiveKitTestCallPanelProps {
   onClose: () => void;
 }
 
+const MIC_CAPTURE_OPTIONS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true
+};
+
 export function LiveKitTestCallPanel({
   title,
   subtitle,
@@ -32,7 +38,16 @@ export function LiveKitTestCallPanel({
 
   const roomRef = useRef<Room | null>(null);
   const audioContainerRef = useRef<HTMLDivElement | null>(null);
+  const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (transcript.length === 0) return;
+    const el = transcriptContainerRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
+  }, [transcript]);
 
   useEffect(() => {
     let mounted = true;
@@ -105,7 +120,7 @@ export function LiveKitTestCallPanel({
         });
 
         await room.connect(tokenData.livekitUrl, tokenData.token);
-        await room.localParticipant.setMicrophoneEnabled(true);
+        await room.localParticipant.setMicrophoneEnabled(true, MIC_CAPTURE_OPTIONS);
 
         if (!mounted) {
           await room.disconnect();
@@ -139,7 +154,10 @@ export function LiveKitTestCallPanel({
     setIsMuted(nextMuted);
     if (roomRef.current) {
       try {
-        await roomRef.current.localParticipant.setMicrophoneEnabled(!nextMuted);
+        await roomRef.current.localParticipant.setMicrophoneEnabled(
+          !nextMuted,
+          !nextMuted ? MIC_CAPTURE_OPTIONS : undefined
+        );
       } catch {
         // Ignore device toggle errors
       }
@@ -230,7 +248,10 @@ export function LiveKitTestCallPanel({
 
         <div ref={audioContainerRef} className="hidden" />
 
-        <div className="h-48 overflow-y-auto rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-3 space-y-2 text-xs">
+        <div
+          ref={transcriptContainerRef}
+          className="h-48 overflow-y-auto overscroll-contain rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-3 space-y-2 text-xs"
+        >
           {transcript.length === 0 ? (
             <p className="text-[#78716C] text-center py-12">
               Speak into your microphone or type below to interact with the agent.

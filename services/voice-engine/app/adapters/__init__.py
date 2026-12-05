@@ -40,6 +40,7 @@ from app.adapters.tts import (
     ElevenLabsTTSAdapter,
     SandboxTTSAdapter,
     SarvamBulbulTTSAdapter,
+    SarvamPersistentWSSession,
     strip_wav_header,
 )
 from app.config import Settings
@@ -336,6 +337,7 @@ __all__ = [
     "SandboxSTTAdapter",
     "SandboxTTSAdapter",
     "SarvamBulbulTTSAdapter",
+    "SarvamPersistentWSSession",
     "SarvamSTTAdapter",
     "TTSAudioFrame",
     "build_llm_router",

@@ -18,7 +18,8 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
-  ArrowRight
+  ArrowRight,
+  ShieldCheck
 } from 'lucide-react';
 import { portalApi } from '../../services/portal';
 
@@ -56,6 +57,12 @@ function formatLang(code: string): string {
   return LANGUAGE_LABELS[code] || code;
 }
 
+const MIC_CAPTURE_OPTIONS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true
+};
+
 export function LiveVoiceStudioClient() {
   const [agents, setAgents] = useState<ShowcaseAgent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -71,6 +78,7 @@ export function LiveVoiceStudioClient() {
   const [voiceActivity, setVoiceActivity] = useState<'listening' | 'thinking' | 'speaking' | 'interrupted'>('listening');
   const [statusMessage, setStatusMessage] = useState('Choose an assistant and click Start Live Voice Call.');
   const [isMuted, setIsMuted] = useState(false);
+  const [allowBargeIn, setAllowBargeIn] = useState(true);
   const [seconds, setSeconds] = useState(0);
   const [maxSeconds, setMaxSeconds] = useState(180);
   const [isLiveAudio, setIsLiveAudio] = useState(false);
@@ -81,7 +89,8 @@ export function LiveVoiceStudioClient() {
   const roomRef = useRef<Room | null>(null);
   const audioHostRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
+  const allowBargeInRef = useRef<boolean>(true);
 
   const loadAgents = useCallback(async () => {
     setLoading(true);
@@ -106,7 +115,15 @@ export function LiveVoiceStudioClient() {
   }, [loadAgents]);
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    allowBargeInRef.current = allowBargeIn;
+  }, [allowBargeIn]);
+
+  useEffect(() => {
+    if (transcript.length === 0) return;
+    const el = transcriptContainerRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
   }, [transcript]);
 
   const cleanupCall = useCallback(async () => {
@@ -243,7 +260,11 @@ export function LiveVoiceStudioClient() {
           } else if (msg?.type === 'status') {
             if (msg.state === 'speaking') {
               setVoiceActivity('speaking');
-              setStatusMessage('Assistant speaking · Speak anytime to interrupt');
+              setStatusMessage(
+                allowBargeInRef.current
+                  ? 'Assistant speaking · Speak clearly to interrupt'
+                  : 'Assistant speaking · Listening after reply finishes'
+              );
             } else if (msg.state === 'thinking') {
               setVoiceActivity('thinking');
               setStatusMessage('Checking business knowledge & preparing reply...');
@@ -271,7 +292,17 @@ export function LiveVoiceStudioClient() {
       });
 
       await room.connect(tokenData.livekitUrl, tokenData.token);
-      await room.localParticipant.setMicrophoneEnabled(true);
+      await room.localParticipant.setMicrophoneEnabled(true, MIC_CAPTURE_OPTIONS);
+      if (!allowBargeInRef.current) {
+        try {
+          await room.localParticipant.publishData(
+            new TextEncoder().encode(JSON.stringify({ type: 'config', allowBargeIn: false })),
+            { reliable: true }
+          );
+        } catch {
+          // Non-fatal if worker not yet attached
+        }
+      }
 
       setIsLiveAudio(true);
       setCallState('connected');
@@ -309,9 +340,28 @@ export function LiveVoiceStudioClient() {
     setIsMuted(nextMuted);
     if (roomRef.current) {
       try {
-        await roomRef.current.localParticipant.setMicrophoneEnabled(!nextMuted);
+        await roomRef.current.localParticipant.setMicrophoneEnabled(
+          !nextMuted,
+          !nextMuted ? MIC_CAPTURE_OPTIONS : undefined
+        );
       } catch {
         // Ignore
+      }
+    }
+  };
+
+  const handleToggleBargeIn = async () => {
+    const next = !allowBargeIn;
+    setAllowBargeIn(next);
+    allowBargeInRef.current = next;
+    if (roomRef.current) {
+      try {
+        await roomRef.current.localParticipant.publishData(
+          new TextEncoder().encode(JSON.stringify({ type: 'config', allowBargeIn: next })),
+          { reliable: true }
+        );
+      } catch {
+        // Non-fatal
       }
     }
   };
@@ -581,7 +631,24 @@ export function LiveVoiceStudioClient() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                  <button
+                    type="button"
+                    onClick={handleToggleBargeIn}
+                    title={
+                      allowBargeIn
+                        ? 'Speak clearly close to your mic to interrupt; background noise is filtered out.'
+                        : 'Assistant finishes speaking before listening — ideal in noisy rooms.'
+                    }
+                    className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                      allowBargeIn
+                        ? 'bg-white border-[#E6E0D6] text-[#141311] hover:border-[#D94E28]'
+                        : 'bg-[#FFF5F0] border-[#F3C5B6] text-[#B83E1D]'
+                    }`}
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                    {allowBargeIn ? 'Smart Interrupts: On' : 'Finish Speaking Mode'}
+                  </button>
                   {callState !== 'connected' ? (
                     <button
                       type="button"
@@ -667,7 +734,10 @@ export function LiveVoiceStudioClient() {
                   </span>
                 </div>
 
-                <div className="h-56 overflow-y-auto rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] p-4 space-y-2.5 text-xs">
+                <div
+                  ref={transcriptContainerRef}
+                  className="h-56 overflow-y-auto overscroll-contain rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] p-4 space-y-2.5 text-xs"
+                >
                   {transcript.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-[#78716C] px-4">
                       <Volume2 className="w-6 h-6 text-[#CFC7BA] mb-2" />
@@ -697,7 +767,6 @@ export function LiveVoiceStudioClient() {
                       </div>
                     ))
                   )}
-                  <div ref={transcriptEndRef} />
                 </div>
 
                 {/* Optional Text Input for Visitors Without a Mic */}

@@ -51,7 +51,7 @@ class Settings(BaseSettings):
     deepgram_stt_model: str = Field(default="nova-2", alias="DEEPGRAM_STT_MODEL")
     sarvam_stt_model: str = Field(default="saaras:v3", alias="SARVAM_STT_MODEL")
     sarvam_tts_model: str = Field(default="bulbul:v3", alias="SARVAM_TTS_MODEL")
-    groq_llm_model: str = Field(default="openai/gpt-oss-20b", alias="GROQ_LLM_MODEL")
+    groq_llm_model: str = Field(default="qwen/qwen3.8-27b", alias="GROQ_LLM_MODEL")
     gemini_llm_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_LLM_MODEL")
 
     # Provider API Keys
@@ -76,6 +76,9 @@ class Settings(BaseSettings):
         default=30.0, alias="CIRCUIT_BREAKER_RECOVERY_TIMEOUT_S"
     )
     vad_min_silence_ms: int = Field(default=320, alias="VAD_MIN_SILENCE_MS")
+    vad_activation_threshold: float = Field(default=0.68, alias="VAD_ACTIVATION_THRESHOLD")
+    vad_barge_in_min_ms: int = Field(default=320, alias="VAD_BARGE_IN_MIN_MS")
+    vad_barge_in_min_rms: int = Field(default=550, alias="VAD_BARGE_IN_MIN_RMS")
 
     @property
     def asyncpg_dsn(self) -> str:

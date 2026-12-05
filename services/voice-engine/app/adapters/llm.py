@@ -25,12 +25,26 @@ def _format_openai_messages(messages: list[LLMMessage]) -> list[dict[str, str]]:
     return formatted
 
 
+GROQ_FAST_FALLBACK_MODELS = (
+    "qwen/qwen3.8-27b",
+    "allam-2-7b",
+    "openai/gpt-oss-20b",
+)
+
+
 class GroqLLMAdapter(BaseLLMAdapter):
     provider_id = "groq"
 
-    def __init__(self, api_key: str, model: str = "openai/gpt-oss-20b") -> None:
+    def __init__(self, api_key: str, model: str = "qwen/qwen3.8-27b") -> None:
         self.api_key = api_key.strip()
         self.model = model
+
+    def _candidate_models(self) -> list[str]:
+        ordered: list[str] = []
+        for candidate in (self.model, *GROQ_FAST_FALLBACK_MODELS):
+            if candidate and candidate not in ordered:
+                ordered.append(candidate)
+        return ordered
 
     async def stream_chat(
         self,
@@ -38,61 +52,76 @@ class GroqLLMAdapter(BaseLLMAdapter):
         *,
         tools: list[dict[str, Any]] | None = None,
         temperature: float = 0.3,
-        max_tokens: int = 350,
+        max_tokens: int = 160,
     ) -> AsyncIterator[LLMResponseChunk]:
         if not self.api_key:
             raise ProviderUnavailableError("GROQ_API_KEY is not configured")
-        t0 = time.perf_counter()
-        body: dict[str, Any] = {
-            "model": self.model,
-            "messages": _format_openai_messages(messages),
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "stream": True,
-        }
-        if tools:
-            body["tools"] = tools
 
-        first_token = True
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            async with client.stream(
-                "POST",
-                "https://api.groq.com/openai/v1/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {self.api_key}",
-                    "Content-Type": "application/json",
-                },
-                json=body,
-            ) as resp:
-                if resp.status_code >= 400:
-                    detail = (await resp.aread()).decode("utf-8", errors="ignore")
-                    raise ProviderUnavailableError(
-                        f"Groq LLM HTTP {resp.status_code}: {detail[:200]}"
-                    )
-                async for line in resp.aiter_lines():
-                    if not line.startswith("data:"):
+        last_err = ""
+        for model_id in self._candidate_models():
+            t0 = time.perf_counter()
+            body: dict[str, Any] = {
+                "model": model_id,
+                "messages": _format_openai_messages(messages),
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+                "stream": True,
+            }
+            if model_id.startswith("openai/gpt-oss"):
+                body["reasoning_effort"] = "low"
+            if tools:
+                body["tools"] = tools
+
+            first_token = True
+            yielded_any = False
+            async with httpx.AsyncClient(timeout=12.0) as client:
+                async with client.stream(
+                    "POST",
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {self.api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    json=body,
+                ) as resp:
+                    if resp.status_code in (429, 404, 503):
+                        detail = (await resp.aread()).decode("utf-8", errors="ignore")
+                        last_err = f"Groq LLM ({model_id}) HTTP {resp.status_code}: {detail[:180]}"
                         continue
-                    data_str = line[5:].strip()
-                    if data_str == "[DONE]":
-                        yield LLMResponseChunk(
-                            delta="", is_final=True, provider_id=self.provider_id
+                    if resp.status_code >= 400:
+                        detail = (await resp.aread()).decode("utf-8", errors="ignore")
+                        raise ProviderUnavailableError(
+                            f"Groq LLM HTTP {resp.status_code}: {detail[:200]}"
                         )
-                        break
-                    chunk_json = json.loads(data_str)
-                    choice = chunk_json.get("choices", [{}])[0]
-                    delta_obj = choice.get("delta", {})
-                    content = delta_obj.get("content") or ""
-                    tool_calls = delta_obj.get("tool_calls") or []
-                    if content or tool_calls:
-                        ttft = (time.perf_counter() - t0) * 1000.0 if first_token else None
-                        first_token = False
-                        yield LLMResponseChunk(
-                            delta=content,
-                            is_final=False,
-                            tool_calls=tool_calls,
-                            ttft_ms=ttft,
-                            provider_id=self.provider_id,
-                        )
+                    async for line in resp.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        data_str = line[5:].strip()
+                        if data_str == "[DONE]":
+                            yield LLMResponseChunk(
+                                delta="", is_final=True, provider_id=self.provider_id
+                            )
+                            return
+                        chunk_json = json.loads(data_str)
+                        choice = chunk_json.get("choices", [{}])[0]
+                        delta_obj = choice.get("delta", {})
+                        content = delta_obj.get("content") or ""
+                        tool_calls = delta_obj.get("tool_calls") or []
+                        if content or tool_calls:
+                            yielded_any = True
+                            ttft = (time.perf_counter() - t0) * 1000.0 if first_token else None
+                            first_token = False
+                            yield LLMResponseChunk(
+                                delta=content,
+                                is_final=False,
+                                tool_calls=tool_calls,
+                                ttft_ms=ttft,
+                                provider_id=self.provider_id,
+                            )
+            if yielded_any:
+                return
+
+        raise ProviderUnavailableError(last_err or "Groq LLM models rate-limited or unavailable")
 
 
 class GeminiFlashLLMAdapter(BaseLLMAdapter):

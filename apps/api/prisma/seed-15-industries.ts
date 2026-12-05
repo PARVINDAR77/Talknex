@@ -729,7 +729,7 @@ async function configureZeroCardFreeProviders() {
     },
     {
       adapterId: 'groq',
-      name: 'Groq Ultra-Fast LLM (GPT-OSS 20B Free Tier)',
+      name: 'Groq Qwen3.8 Ultra-Fast (Free Tier)',
       category: ProviderCategory.LLM,
       endpointUrl: 'https://api.groq.com/openai/v1/chat/completions',
       unitType: 'tokens',
@@ -738,7 +738,7 @@ async function configureZeroCardFreeProviders() {
       estimatedCostPerUnit: 0.00001,
       isDefault: true,
       priority: 1,
-      supportedModels: ['openai/gpt-oss-20b', 'openai/gpt-oss-120b', 'qwen/qwen3.8-27b'],
+      supportedModels: ['qwen/qwen3.8-27b', 'allam-2-7b', 'openai/gpt-oss-20b'],
       supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN', 'mr-IN', 'ta-IN', 'te-IN']
     },
     {

@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import array
 import asyncio
 import json
 import logging
+import math
+import re
 import statistics
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,6 +19,8 @@ from redis import asyncio as aioredis
 from app.adapters import (
     LLMMessage,
     STTTranscript,
+    SarvamBulbulTTSAdapter,
+    SarvamPersistentWSSession,
     TTSAudioFrame,
     build_llm_router,
     build_s2s_adapter,
@@ -40,6 +45,142 @@ from app.tools import (
 )
 
 logger = logging.getLogger("talknex.agent_worker")
+
+_WHISPER_HALLUCINATION_EXACT = {
+    "thank you",
+    "thank you.",
+    "thanks for watching",
+    "thanks for watching.",
+    "subtitles by",
+    "amara.org",
+    "झाल",
+    "झाल।",
+    "यामी",
+    "यामी।",
+    "you",
+    "...",
+}
+
+_PURE_GREETING_TOKENS = {
+    "hi",
+    "hello",
+    "hey",
+    "namaste",
+    "namaskar",
+    "नमस्ते",
+    "नमस्कार",
+    "નમસ્તે",
+    "haan",
+    "ha",
+    "ji",
+    "yes",
+    "ok",
+    "okay",
+    "हाँ",
+    "जी",
+    "हेलो",
+    "હેલો",
+}
+
+_TOOL_INTENT_KEYWORDS = (
+    "book",
+    "visit",
+    "appointment",
+    "slot",
+    "schedule",
+    "brochure",
+    "whatsapp",
+    "pdf",
+    "human",
+    "advisor",
+    "representative",
+    "transfer",
+    "manager",
+    "bye",
+    "goodbye",
+    "बुक",
+    "विज़िट",
+    "विजिट",
+    "ब्रोशर",
+    "ट्रांसफर",
+    "બુક",
+    "મુલાકાત",
+)
+
+
+def compute_pcm16_rms(pcm_bytes: bytes) -> float:
+    """Compute root-mean-square loudness of 16-bit signed little-endian PCM bytes."""
+    n_samples = len(pcm_bytes) // 2
+    if n_samples == 0:
+        return 0.0
+    samples = array.array("h")
+    samples.frombytes(pcm_bytes[: n_samples * 2])
+    mean_sq = sum(s * s for s in samples) / n_samples
+    return math.sqrt(mean_sq)
+
+
+def is_noise_hallucination(
+    text: str, *, pcm_bytes_len: int = 16000, mean_rms: float = 1000.0
+) -> bool:
+    """Filter out background-noise / Whisper silence hallucinations before hitting LLM."""
+    cleaned = re.sub(r"\s+", " ", (text or "").strip())
+    if not cleaned:
+        return True
+    lowered = cleaned.lower().strip(".,!?। ")
+    if not lowered or lowered in _WHISPER_HALLUCINATION_EXACT:
+        return True
+    if any(
+        bad in lowered
+        for bad in ("thanks for watching", "subtitles by", "amara.org", "subscribe to")
+    ):
+        return True
+
+    # Detect repetitive single-token hallucination loops like "यामी, यामी, यामी, यामी."
+    words = [w.strip(".,!?।\"'") for w in lowered.split() if w.strip(".,!?।\"'")]
+    if len(words) >= 3 and len(set(words)) == 1:
+        return True
+
+    # Very weak distant background sound producing a short 1-2 word artifact
+    duration_ms = (pcm_bytes_len / 2.0) / 16.0  # @ 16kHz
+    if mean_rms < 240.0 and len(words) <= 3:
+        return True
+    if duration_ms < 450.0 and len(words) == 1 and lowered not in _PURE_GREETING_TOKENS and mean_rms < 500.0:
+        return True
+    return False
+
+
+def is_pure_greeting(text: str) -> bool:
+    words = [w.strip(".,!?।") for w in (text or "").strip().lower().split() if w.strip(".,!?।")]
+    return 1 <= len(words) <= 2 and all(w in _PURE_GREETING_TOKENS for w in words)
+
+
+def needs_tool_schemas(text: str) -> bool:
+    lowered = (text or "").lower()
+    return any(kw in lowered for kw in _TOOL_INTENT_KEYWORDS)
+
+
+def extract_ready_clauses(buffer: str, *, min_chars: int = 24) -> tuple[list[str], str]:
+    """Split streamed LLM text into speakable clauses on sentence/clause boundaries."""
+    clauses: list[str] = []
+    remaining = buffer
+    while True:
+        match = re.search(r"([.?!।\n]+(?:\s+|$)|,\s+)", remaining)
+        if not match:
+            break
+        end_idx = match.end()
+        candidate = remaining[:end_idx].strip()
+        is_comma = "," in match.group(0) and not any(ch in match.group(0) for ch in ".?!।\n")
+        if is_comma and len(candidate) < min_chars:
+            # Wait for a fuller clause before splitting on a comma
+            next_match = re.search(r"([.?!।\n]+(?:\s+|$))", remaining[end_idx:])
+            if not next_match:
+                break
+            end_idx = end_idx + next_match.end()
+            candidate = remaining[:end_idx].strip()
+        if candidate:
+            clauses.append(candidate)
+        remaining = remaining[end_idx:]
+    return clauses, remaining
 
 
 def assemble_streamed_tool_calls(
@@ -454,27 +595,35 @@ class VoiceSessionRunner:
             }
         )
 
-        # 2. Sub-30ms Tenant-Isolated Hybrid RAG
+        # 2. Sub-30ms Tenant-Isolated Hybrid RAG (bypass on pure 1-word greetings; keep context lean)
         rag_t0 = time.perf_counter()
-        rag_hits = await self.retriever.retrieve(
-            organization_id=self.call_ctx.organization_id,
-            agent_id=self.call_ctx.agent_id,
-            query=user_text,
-        )
+        if is_pure_greeting(user_text):
+            rag_hits = []
+        else:
+            rag_hits = await self.retriever.retrieve(
+                organization_id=self.call_ctx.organization_id,
+                agent_id=self.call_ctx.agent_id,
+                query=user_text,
+            )
         rag_ms = int(round((time.perf_counter() - rag_t0) * 1000.0))
 
-        rag_context = "\n".join(f"- {h.content}" for h in rag_hits)
-        turn_messages = list(self.history)
+        rag_context = "\n".join(f"- {h.content[:380]}" for h in rag_hits[:2])
+        # Keep history bounded to system + last 6 turns so we never hit Groq TPM rate limits
+        turn_messages = [self.history[0], *self.history[1:][-6:]]
         if rag_context:
             turn_messages.append(
                 LLMMessage(
                     role="system",
-                    content=f"Grounded Knowledge Base Context:\n{rag_context}",
+                    content=(
+                        f"Facts:\n{rag_context}\n"
+                        "Reply in 1 to 2 short, natural spoken sentences in the caller's language. No markdown."
+                    ),
                 )
             )
         turn_messages.append(LLMMessage(role="user", content=user_text))
 
-        # 3. Streaming LLM with Chunked Tool-Call Assembly & Tool Result Continuation
+        # 3. Streaming LLM (attach heavy tool schemas ONLY when caller intent requests an action!)
+        active_tools = self.tools.tool_schemas() if needs_tool_schemas(user_text) else None
         llm_t0 = time.perf_counter()
         llm_ttft_ms = 0
         agent_text = ""
@@ -487,9 +636,9 @@ class VoiceSessionRunner:
             first_ttft: int | None = None
             async for chunk in adapter.stream_chat(
                 turn_messages,
-                tools=self.tools.tool_schemas(),
+                tools=active_tools,
                 temperature=0.3,
-                max_tokens=280,
+                max_tokens=140,
             ):
                 if chunk.ttft_ms is not None and first_ttft is None:
                     first_ttft = int(round(chunk.ttft_ms))
@@ -622,6 +771,195 @@ class VoiceSessionRunner:
             llm_provider=used_llm,
             tts_provider=used_tts,
             interrupted=interrupted,
+        )
+
+    async def run_turn_streaming(
+        self,
+        audio_bytes: bytes,
+        *,
+        vad_ms: int = 320,
+        mean_rms: float = 1000.0,
+        on_user_transcript: Callable[[str, int], Awaitable[None]] | None = None,
+        on_clause: Callable[[str], Awaitable[None]] | None = None,
+    ) -> TurnOutput | None:
+        """Sub-second streaming turn: STT -> noise gate -> RAG -> clause-streaming LLM -> live TTS callback."""
+        self.clear_barge_in()
+        turn_start = time.perf_counter()
+
+        async def _do_stt(adapter: Any) -> STTTranscript:
+            return await adapter.transcribe(
+                audio_bytes, language=self.agent_config.language_primary
+            )
+
+        stt_t0 = time.perf_counter()
+        transcript, used_stt = await self.stt_router.execute(_do_stt)
+        stt_ms = int(round((time.perf_counter() - stt_t0) * 1000.0))
+
+        user_text = transcript.text.strip()
+        if is_noise_hallucination(user_text, pcm_bytes_len=len(audio_bytes), mean_rms=mean_rms):
+            logger.info(
+                "Dropped background noise/hallucination room=%s rms=%.0f text=%r",
+                self.call_ctx.room_name,
+                mean_rms,
+                user_text,
+            )
+            return None
+
+        if on_user_transcript is not None:
+            await on_user_transcript(user_text, stt_ms)
+
+        self._turn_counter += 1
+        self.turns.append(
+            {
+                "turnIndex": self._turn_counter,
+                "speaker": "USER",
+                "text": user_text,
+                "language": transcript.language,
+                "vadMs": vad_ms,
+                "sttMs": stt_ms,
+            }
+        )
+
+        # Hybrid RAG (bypass on pure greetings)
+        rag_t0 = time.perf_counter()
+        if is_pure_greeting(user_text):
+            rag_hits = []
+        else:
+            rag_hits = await self.retriever.retrieve(
+                organization_id=self.call_ctx.organization_id,
+                agent_id=self.call_ctx.agent_id,
+                query=user_text,
+            )
+        rag_ms = int(round((time.perf_counter() - rag_t0) * 1000.0))
+
+        rag_context = "\n".join(f"- {h.content[:380]}" for h in rag_hits[:2])
+        turn_messages = [self.history[0], *self.history[1:][-6:]]
+        if rag_context:
+            turn_messages.append(
+                LLMMessage(
+                    role="system",
+                    content=(
+                        f"Facts:\n{rag_context}\n"
+                        "Reply in 1 to 2 short, natural spoken sentences in the caller's language. No markdown."
+                    ),
+                )
+            )
+        else:
+            turn_messages.append(
+                LLMMessage(
+                    role="system",
+                    content="Reply in 1 to 2 short, natural spoken sentences in the caller's language. No markdown.",
+                )
+            )
+        turn_messages.append(LLMMessage(role="user", content=user_text))
+
+        active_tools = self.tools.tool_schemas() if needs_tool_schemas(user_text) else None
+        llm_t0 = time.perf_counter()
+        llm_ttft_ms = 0
+        used_llm = self.agent_config.llm_provider
+        spoken_parts: list[str] = []
+        tool_result_fallbacks: list[str] = []
+
+        async def _stream_llm(adapter: Any) -> tuple[str, int, list[dict[str, Any]]]:
+            clause_buf = ""
+            full_parts: list[str] = []
+            tool_calls_by_index: dict[int, dict[str, Any]] = {}
+            first_ttft: int | None = None
+            async for chunk in adapter.stream_chat(
+                turn_messages,
+                tools=active_tools,
+                temperature=0.3,
+                max_tokens=140,
+            ):
+                if self._barge_in_event.is_set():
+                    break
+                if chunk.ttft_ms is not None and first_ttft is None:
+                    first_ttft = int(round(chunk.ttft_ms))
+                if chunk.delta:
+                    full_parts.append(chunk.delta)
+                    clause_buf += chunk.delta
+                    if on_clause is not None:
+                        ready, clause_buf = extract_ready_clauses(clause_buf, min_chars=24)
+                        for clause in ready:
+                            if self._barge_in_event.is_set():
+                                break
+                            await on_clause(clause)
+                if chunk.tool_calls:
+                    assemble_streamed_tool_calls(tool_calls_by_index, chunk.tool_calls)
+
+            tail = clause_buf.strip()
+            if tail and on_clause is not None and not self._barge_in_event.is_set():
+                await on_clause(tail)
+
+            assembled_tools = [
+                tool_calls_by_index[idx] for idx in sorted(tool_calls_by_index.keys())
+            ]
+            return (
+                "".join(full_parts).strip(),
+                first_ttft or int(round((time.perf_counter() - llm_t0) * 1000.0)),
+                assembled_tools,
+            )
+
+        (round_text, llm_ttft_ms, pending_tool_calls), used_llm = await self.llm_router.execute(
+            _stream_llm
+        )
+        if round_text:
+            spoken_parts.append(round_text)
+
+        if pending_tool_calls:
+            for tc in pending_tool_calls:
+                _tname, tool_res = await self._execute_tool_call(tc)
+                if tool_res is not None:
+                    tool_result_fallbacks.append(tool_res.message)
+
+        agent_text = " ".join(spoken_parts).strip()
+        if not agent_text and tool_result_fallbacks:
+            agent_text = " ".join(tool_result_fallbacks).strip()
+            if on_clause is not None and not self._barge_in_event.is_set():
+                await on_clause(agent_text)
+        if not agent_text:
+            agent_text = "जी, कृपया थोड़ा और बताइए, मैं आपकी मदद करने के लिए तैयार हूँ।"
+            if on_clause is not None and not self._barge_in_event.is_set():
+                await on_clause(agent_text)
+
+        self._stt_seconds_used += max(0.5, len(audio_bytes) / (16000.0 * 2.0))
+        self._llm_input_tokens_used += max(40, sum(len(m.content) for m in turn_messages) // 4)
+        self._llm_output_tokens_used += max(10, len(agent_text) // 4)
+        self._tts_chars_used += len(agent_text)
+        self._last_stt_provider = used_stt
+        self._last_llm_provider = used_llm
+
+        total_ms = int(round((time.perf_counter() - turn_start) * 1000.0)) + vad_ms
+        self.turn_latencies_ms.append(total_ms)
+        self.history.append(LLMMessage(role="user", content=user_text))
+        self.history.append(LLMMessage(role="assistant", content=agent_text))
+
+        self._turn_counter += 1
+        self.turns.append(
+            {
+                "turnIndex": self._turn_counter,
+                "speaker": "AGENT",
+                "text": agent_text,
+                "language": self.agent_config.language_primary,
+                "ragMs": rag_ms,
+                "llmTtftMs": llm_ttft_ms,
+            }
+        )
+
+        return TurnOutput(
+            user_text=user_text,
+            agent_text=agent_text,
+            audio_frames=[],
+            vad_ms=vad_ms,
+            stt_ms=stt_ms,
+            rag_ms=rag_ms,
+            llm_ttft_ms=llm_ttft_ms,
+            tts_ttfb_ms=0,
+            total_ms=total_ms,
+            stt_provider=used_stt,
+            llm_provider=used_llm,
+            tts_provider=self._last_tts_provider or self.agent_config.tts_provider,
+            interrupted=self._barge_in_event.is_set(),
         )
 
     async def finalize_call(self, *, ended_reason: str | None = None) -> dict[str, Any]:
@@ -795,12 +1133,16 @@ async def livekit_entrypoint(ctx: Any) -> None:
             redis_client = None
 
     cleaned_up = False
+    sarvam_ws_session: SarvamPersistentWSSession | None = None
 
     async def _cleanup_resources(runner_ref: VoiceSessionRunner | None = None) -> None:
-        nonlocal cleaned_up, pg_pool, redis_client
+        nonlocal cleaned_up, pg_pool, redis_client, sarvam_ws_session
         if cleaned_up:
             return
         cleaned_up = True
+        if sarvam_ws_session is not None:
+            await sarvam_ws_session.close()
+            sarvam_ws_session = None
         if runner_ref is not None:
             await runner_ref.finalize_call()
         if redis_client is not None:
@@ -810,12 +1152,13 @@ async def livekit_entrypoint(ctx: Any) -> None:
             await pg_pool.close()
             pg_pool = None
 
-    # Preload or reuse prewarmed Silero VAD before connecting so no event loop stall happens mid-call
+    # Preload or reuse prewarmed Silero VAD tuned with higher activation threshold to reject room noise
     vad = getattr(ctx.proc, "userdata", {}).get("silero_vad") if hasattr(ctx, "proc") else None
     if vad is None:
         vad = silero.VAD.load(
-            min_speech_duration=0.08,
-            min_silence_duration=max(0.42, settings.vad_min_silence_ms / 1000.0),
+            min_speech_duration=0.10,
+            min_silence_duration=settings.vad_min_silence_ms / 1000.0,
+            activation_threshold=settings.vad_activation_threshold,
         )
 
     # Fetch config & providers BEFORE connecting to LiveKit so track_subscribed never races!
@@ -861,6 +1204,24 @@ async def livekit_entrypoint(ctx: Any) -> None:
     audio_source = rtc.AudioSource(sample_rate=OUT_SAMPLE_RATE, num_channels=1)
     active_playback_task: asyncio.Task[None] | None = None
     handled_track_sids: set[str] = set()
+    is_ai_speaking = False
+    allow_barge_in = True
+    speech_active = False
+    speech_started_at = 0.0
+    speech_rms_samples: list[float] = []
+    clause_queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+    # Pre-warm a persistent Sarvam bulbul:v3 WebSocket session if Sarvam TTS is primary
+    primary_tts_adapter = runner.tts_router.chain[0] if runner.tts_router.chain else None
+    if isinstance(primary_tts_adapter, SarvamBulbulTTSAdapter) and primary_tts_adapter.api_key:
+        sarvam_ws_session = SarvamPersistentWSSession(
+            primary_tts_adapter.api_key,
+            speaker=primary_tts_adapter._resolve_speaker(agent_cfg.voice_id),
+            language=agent_cfg.language_primary,
+            model=primary_tts_adapter.model,
+            sample_rate=OUT_SAMPLE_RATE,
+        )
+        asyncio.create_task(sarvam_ws_session.connect())
 
     async def _publish_data(payload: dict[str, Any]) -> None:
         try:
@@ -869,39 +1230,84 @@ async def livekit_entrypoint(ctx: Any) -> None:
         except Exception as exc:
             logger.debug("LiveKit DataChannel publish skipped: %s", exc)
 
-    async def _play_frames(frames: list[TTSAudioFrame]) -> None:
+    async def _capture_pcm_chunks(pcm_payload: bytes, frame_sr: int, channels: int = 1) -> None:
+        chunk_bytes = int(frame_sr * 0.02) * 2
+        for offset in range(0, len(pcm_payload), chunk_bytes):
+            if runner._barge_in_event.is_set():
+                return
+            chunk = pcm_payload[offset : offset + chunk_bytes]
+            samples = len(chunk) // 2
+            if samples > 0:
+                rtc_frame = rtc.AudioFrame(
+                    data=chunk,
+                    sample_rate=frame_sr,
+                    num_channels=channels,
+                    samples_per_channel=samples,
+                )
+                await audio_source.capture_frame(rtc_frame)
+
+    async def _stream_clause_to_speaker(clause: str) -> None:
+        """Synthesize a single clause via persistent Sarvam WS (or failover TTS) and stream straight to LiveKit."""
+        nonlocal is_ai_speaking
+        if runner._barge_in_event.is_set() or not clause.strip():
+            return
+        is_ai_speaking = True
         await _publish_data({"type": "status", "state": "speaking"})
         try:
-            for tts_frame in frames:
-                if runner._barge_in_event.is_set():
-                    break
-                pcm_payload = strip_wav_header(tts_frame.audio_bytes)
-                frame_sr = tts_frame.sample_rate or OUT_SAMPLE_RATE
-                # 20ms chunks for instant <100ms barge-in interruption
-                chunk_bytes = int(frame_sr * 0.02) * 2
-                for offset in range(0, len(pcm_payload), chunk_bytes):
-                    if runner._barge_in_event.is_set():
+            if sarvam_ws_session is not None:
+                try:
+                    got_chunk = False
+                    async for fr in sarvam_ws_session.synthesize_clause(
+                        clause, cancel_event=runner._barge_in_event
+                    ):
+                        if runner._barge_in_event.is_set():
+                            return
+                        got_chunk = True
+                        runner._last_tts_provider = "sarvam_bulbul"
+                        await _capture_pcm_chunks(fr.audio_bytes, fr.sample_rate, fr.channels)
+                    if got_chunk:
                         return
-                    chunk = pcm_payload[offset : offset + chunk_bytes]
-                    samples = len(chunk) // 2
-                    if samples > 0:
-                        rtc_frame = rtc.AudioFrame(
-                            data=chunk,
-                            sample_rate=frame_sr,
-                            num_channels=tts_frame.channels,
-                            samples_per_channel=samples,
-                        )
-                        await audio_source.capture_frame(rtc_frame)
+                except Exception as ws_exc:
+                    logger.debug("Persistent Sarvam WS clause fallback: %s", ws_exc)
+
+            frames, used_tts = await runner.synthesize_text(clause, sample_rate=OUT_SAMPLE_RATE)
+            runner._last_tts_provider = used_tts
+            for fr in frames:
+                if runner._barge_in_event.is_set():
+                    return
+                await _capture_pcm_chunks(strip_wav_header(fr.audio_bytes), fr.sample_rate or OUT_SAMPLE_RATE, fr.channels)
         except asyncio.CancelledError:
             pass
-        finally:
-            await _publish_data({"type": "status", "state": "listening"})
+
+    async def _clause_player_worker() -> None:
+        """Consumes streamed LLM clauses in order and plays them smoothly without waiting for full LLM completion."""
+        nonlocal is_ai_speaking
+        try:
+            while True:
+                clause = await clause_queue.get()
+                if clause is None:
+                    is_ai_speaking = False
+                    await _publish_data({"type": "status", "state": "listening"})
+                    continue
+                if runner._barge_in_event.is_set():
+                    continue
+                await _stream_clause_to_speaker(clause)
+                if clause_queue.empty():
+                    is_ai_speaking = False
+                    await _publish_data({"type": "status", "state": "listening"})
+        except asyncio.CancelledError:
+            is_ai_speaking = False
 
     def _cancel_playback() -> None:
-        nonlocal active_playback_task
+        nonlocal is_ai_speaking
         runner.trigger_barge_in()
-        if active_playback_task is not None and not active_playback_task.done():
-            active_playback_task.cancel()
+        is_ai_speaking = False
+        # Drain queued clauses immediately
+        while not clause_queue.empty():
+            try:
+                clause_queue.get_nowait()
+            except asyncio.QueueEmpty:
+                break
         clear_fn = getattr(audio_source, "clear_queue", None)
         if callable(clear_fn):
             try:
@@ -909,8 +1315,10 @@ async def livekit_entrypoint(ctx: Any) -> None:
             except Exception:
                 pass
 
+    player_task = asyncio.create_task(_clause_player_worker())
+
     async def _handle_track(track: rtc.Track) -> None:
-        nonlocal active_playback_task
+        nonlocal speech_active, speech_started_at, speech_rms_samples
         track_sid = getattr(track, "sid", None) or str(id(track))
         if track_sid in handled_track_sids:
             return
@@ -921,8 +1329,28 @@ async def livekit_entrypoint(ctx: Any) -> None:
         vad_stream = vad.stream()
 
         async def _pump_audio() -> None:
+            nonlocal speech_active, speech_started_at, speech_rms_samples
             try:
                 async for event in audio_stream:
+                    frame_bytes = bytes(event.frame.data)
+                    rms = compute_pcm16_rms(frame_bytes)
+                    # Smart Noise & Proximity Barge-In Gate:
+                    # While AI is speaking, ONLY interrupt if allow_barge_in is ON AND
+                    # near-field loudness (RMS >= threshold) persists for >= vad_barge_in_min_ms!
+                    if is_ai_speaking and speech_active and allow_barge_in:
+                        speech_rms_samples.append(rms)
+                        elapsed_ms = (time.monotonic() - speech_started_at) * 1000.0
+                        if elapsed_ms >= settings.vad_barge_in_min_ms:
+                            avg_rms = sum(speech_rms_samples) / max(1, len(speech_rms_samples))
+                            if avg_rms >= settings.vad_barge_in_min_rms:
+                                logger.info(
+                                    "Smart barge-in confirmed room=%s elapsed_ms=%.0f avg_rms=%.0f",
+                                    ctx.room.name,
+                                    elapsed_ms,
+                                    avg_rms,
+                                )
+                                _cancel_playback()
+                                asyncio.create_task(_publish_data({"type": "status", "state": "interrupted"}))
                     vad_stream.push_frame(event.frame)
             except Exception as exc:
                 logger.warning("Audio pump ended for room %s: %s", ctx.room.name, exc)
@@ -934,71 +1362,118 @@ async def livekit_entrypoint(ctx: Any) -> None:
             async for vad_event in vad_stream:
                 evt_name = str(getattr(vad_event, "type", "")).upper()
                 if "START_OF_SPEECH" in evt_name:
-                    _cancel_playback()
-                    await _publish_data({"type": "status", "state": "interrupted"})
+                    speech_active = True
+                    speech_started_at = time.monotonic()
+                    speech_rms_samples = []
                 elif "END_OF_SPEECH" in evt_name:
+                    speech_active = False
                     frames = getattr(vad_event, "frames", []) or []
                     pcm_bytes = b"".join(bytes(f.data) for f in frames)
+                    mean_rms = compute_pcm16_rms(pcm_bytes)
+
+                    # If AI is still speaking and barge-in is disabled (Strict mode), ignore background chatter
+                    if is_ai_speaking and not allow_barge_in:
+                        continue
+
+                    # Drop weak distant room voices / fan noise before burning STT/LLM calls
+                    if len(pcm_bytes) < 4800 or mean_rms < 240.0:
+                        logger.debug(
+                            "Ignored weak sound room=%s bytes=%d rms=%.0f",
+                            ctx.room.name,
+                            len(pcm_bytes),
+                            mean_rms,
+                        )
+                        continue
+
                     logger.info(
-                        "Caller finished utterance room=%s pcm_bytes=%d",
+                        "Caller finished utterance room=%s pcm_bytes=%d rms=%.0f",
                         ctx.room.name,
                         len(pcm_bytes),
+                        mean_rms,
                     )
-                    if len(pcm_bytes) >= 3200:  # >= 100ms of speech (filters tiny clicks)
-                        await _publish_data({"type": "status", "state": "thinking"})
-                        try:
-                            turn_out = await runner.run_turn(
-                                pcm_bytes, vad_ms=max(420, settings.vad_min_silence_ms)
+                    await _publish_data({"type": "status", "state": "thinking"})
+                    try:
+                        turn_t0 = time.perf_counter()
+                        first_clause_ms: list[int] = []
+
+                        async def _on_user_txt(u_text: str, s_ms: int) -> None:
+                            await _publish_data(
+                                {
+                                    "type": "transcript",
+                                    "speaker": "USER",
+                                    "text": u_text,
+                                    "sttMs": s_ms,
+                                }
                             )
-                            logger.info(
-                                "Turn done room=%s stt=%s llm=%s tts=%s total_ms=%d user=%r",
-                                ctx.room.name,
-                                turn_out.stt_provider,
-                                turn_out.llm_provider,
-                                turn_out.tts_provider,
-                                turn_out.total_ms,
-                                turn_out.user_text[:80],
-                            )
-                            if turn_out.user_text:
-                                await _publish_data(
-                                    {
-                                        "type": "transcript",
-                                        "speaker": "USER",
-                                        "text": turn_out.user_text,
-                                        "sttMs": turn_out.stt_ms,
-                                    }
-                                )
-                            if turn_out.agent_text:
-                                await _publish_data(
-                                    {
-                                        "type": "transcript",
-                                        "speaker": "AGENT",
-                                        "text": turn_out.agent_text,
-                                        "latencyMs": turn_out.total_ms,
-                                        "sttMs": turn_out.stt_ms,
-                                        "ragMs": turn_out.rag_ms,
-                                        "llmTtftMs": turn_out.llm_ttft_ms,
-                                        "ttsTtfbMs": turn_out.tts_ttfb_ms,
-                                        "providers": {
-                                            "stt": turn_out.stt_provider,
-                                            "llm": turn_out.llm_provider,
-                                            "tts": turn_out.tts_provider,
-                                        },
-                                    }
-                                )
-                            if turn_out.audio_frames:
-                                active_playback_task = asyncio.create_task(
-                                    _play_frames(turn_out.audio_frames)
-                                )
-                            if runner.call_ctx.should_end_call:
-                                break
-                        except Exception as turn_exc:
-                            logger.exception("Voice turn failed in room %s: %s", ctx.room.name, turn_exc)
+
+                        async def _on_clause(clause: str) -> None:
+                            if not first_clause_ms:
+                                first_clause_ms.append(int(round((time.perf_counter() - turn_t0) * 1000.0)))
+                            await clause_queue.put(clause)
+
+                        turn_out = await runner.run_turn_streaming(
+                            pcm_bytes,
+                            vad_ms=settings.vad_min_silence_ms,
+                            mean_rms=mean_rms,
+                            on_user_transcript=_on_user_txt,
+                            on_clause=_on_clause,
+                        )
+                        if turn_out is None:
                             await _publish_data({"type": "status", "state": "listening"})
+                            continue
+
+                        await clause_queue.put(None)
+                        perceived_ms = (first_clause_ms[0] if first_clause_ms else turn_out.total_ms)
+                        logger.info(
+                            "Streaming turn done room=%s stt=%s llm=%s tts=%s first_clause_ms=%d total_ms=%d user=%r",
+                            ctx.room.name,
+                            turn_out.stt_provider,
+                            turn_out.llm_provider,
+                            turn_out.tts_provider,
+                            perceived_ms,
+                            turn_out.total_ms,
+                            turn_out.user_text[:80],
+                        )
+                        if turn_out.agent_text:
+                            await _publish_data(
+                                {
+                                    "type": "transcript",
+                                    "speaker": "AGENT",
+                                    "text": turn_out.agent_text,
+                                    "latencyMs": perceived_ms,
+                                    "sttMs": turn_out.stt_ms,
+                                    "ragMs": turn_out.rag_ms,
+                                    "llmTtftMs": turn_out.llm_ttft_ms,
+                                    "providers": {
+                                        "stt": turn_out.stt_provider,
+                                        "llm": turn_out.llm_provider,
+                                        "tts": turn_out.tts_provider,
+                                    },
+                                }
+                            )
+                        if runner.call_ctx.should_end_call:
+                            break
+                    except Exception as turn_exc:
+                        logger.exception("Voice turn failed in room %s: %s", ctx.room.name, turn_exc)
+                        await _publish_data({"type": "status", "state": "listening"})
         finally:
             pump_task.cancel()
+            player_task.cancel()
             _cancel_playback()
             await _cleanup_resources(runner)
+
+    # Listen for live UI config toggles over DataChannel (e.g., Smart Interrupts On/Off)
+    @ctx.room.on("data_received")
+    def on_data_received(packet: Any) -> None:
+        nonlocal allow_barge_in
+        try:
+            raw = getattr(packet, "data", packet)
+            msg = json.loads(bytes(raw).decode("utf-8"))
+            if msg.get("type") == "config" and "allowBargeIn" in msg:
+                allow_barge_in = bool(msg["allowBargeIn"])
+                logger.info("Updated room=%s allow_barge_in=%s", ctx.room.name, allow_barge_in)
+        except Exception:
+            pass
 
     # CRITICAL: Register track_subscribed BEFORE ctx.connect() so we NEVER miss the caller's mic track!
     @ctx.room.on("track_subscribed")
@@ -1008,6 +1483,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
 
     @ctx.room.on("disconnected")
     def on_disconnected(*_args: Any) -> None:
+        player_task.cancel()
         asyncio.create_task(_cleanup_resources(runner))
 
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
@@ -1023,38 +1499,34 @@ async def livekit_entrypoint(ctx: Any) -> None:
 
     asyncio.create_task(runner.mark_started())
 
-    # Immediately speak greeting on join while already listening for caller barge-in!
+    # Immediately speak greeting via streaming player queue while already listening!
     if agent_cfg.greeting_message:
-        try:
-            greet_frames, greet_tts = await runner.synthesize_text(
-                agent_cfg.greeting_message, sample_rate=OUT_SAMPLE_RATE
-            )
-            await _publish_data(
-                {
-                    "type": "transcript",
-                    "speaker": "AGENT",
-                    "text": agent_cfg.greeting_message,
-                    "providers": {
-                        "stt": runner.agent_config.stt_provider,
-                        "llm": runner.agent_config.llm_provider,
-                        "tts": greet_tts,
-                    },
-                }
-            )
-            active_playback_task = asyncio.create_task(_play_frames(greet_frames))
-        except Exception as exc:
-            logger.warning("Greeting synthesis failed: %s", exc)
+        await _publish_data(
+            {
+                "type": "transcript",
+                "speaker": "AGENT",
+                "text": agent_cfg.greeting_message,
+                "providers": {
+                    "stt": runner.agent_config.stt_provider,
+                    "llm": runner.agent_config.llm_provider,
+                    "tts": runner.agent_config.tts_provider,
+                },
+            }
+        )
+        await clause_queue.put(agent_cfg.greeting_message)
+        await clause_queue.put(None)
 
 
 def _prewarm_worker(proc: Any) -> None:
-    """Preload Silero VAD once per worker process so first-call latency stays ultra-low."""
+    """Preload Silero VAD once per worker process with noise-resistant activation threshold."""
     try:
         from livekit.plugins import silero  # type: ignore[import-untyped]
 
         settings = get_settings()
         proc.userdata["silero_vad"] = silero.VAD.load(
-            min_speech_duration=0.08,
-            min_silence_duration=max(0.42, settings.vad_min_silence_ms / 1000.0),
+            min_speech_duration=0.10,
+            min_silence_duration=settings.vad_min_silence_ms / 1000.0,
+            activation_threshold=settings.vad_activation_threshold,
         )
     except Exception as exc:
         logger.warning("Silero VAD prewarm skipped: %s", exc)

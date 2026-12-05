@@ -535,7 +535,12 @@ export function VoiceCallWidget() {
       });
 
       await room.connect(tokenData.livekitUrl, tokenData.token);
-      await room.localParticipant.setMicrophoneEnabled(!isMutedRef.current);
+      await room.localParticipant.setMicrophoneEnabled(
+        !isMutedRef.current,
+        !isMutedRef.current
+          ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          : undefined
+      );
       setIsLiveKitMode(true);
       setLiveStatus(isMutedRef.current ? 'Microphone muted' : 'Live Voice Connected');
       return true;
@@ -593,7 +598,12 @@ export function VoiceCallWidget() {
 
     if (livekitRoomRef.current) {
       try {
-        await livekitRoomRef.current.localParticipant.setMicrophoneEnabled(!nextMuted);
+        await livekitRoomRef.current.localParticipant.setMicrophoneEnabled(
+          !nextMuted,
+          !nextMuted
+            ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            : undefined
+        );
       } catch {}
     }
 

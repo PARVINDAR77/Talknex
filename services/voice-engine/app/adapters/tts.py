@@ -2,13 +2,18 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
+import logging
 import time
 from collections.abc import AsyncIterator
+from typing import Any
 from xml.sax.saxutils import escape
 
 import httpx
 
 from app.adapters.base import BaseTTSAdapter, ProviderUnavailableError, TTSAudioFrame
+
+logger = logging.getLogger("talknex.tts")
 
 
 EDGE_INDIAN_FEMALE_VOICE_BY_LANG: dict[str, str] = {
@@ -291,6 +296,118 @@ SARVAM_V3_SPEAKERS = {
 }
 
 
+class SarvamPersistentWSSession:
+    """Keeps a warm Sarvam bulbul:v3 WebSocket open for a call so TTFB stays ~350-450ms per clause."""
+
+    def __init__(
+        self,
+        api_key: str,
+        *,
+        speaker: str,
+        language: str = "hi-IN",
+        model: str = "bulbul:v3",
+        sample_rate: int = 24000,
+    ) -> None:
+        self.api_key = api_key.strip()
+        self.speaker = speaker
+        self.language = language
+        self.model = "bulbul:v3" if model == "bulbul:v2" else model
+        self.sample_rate = sample_rate
+        self._ws: Any = None
+        self._lock = asyncio.Lock()
+
+    async def connect(self) -> None:
+        if not self.api_key or self._ws is not None:
+            return
+        import websockets  # type: ignore[import-untyped]
+
+        url = f"wss://api.sarvam.ai/text-to-speech/ws?model={self.model}&send_completion_event=true"
+        ws = await websockets.connect(
+            url,
+            additional_headers={"Api-Subscription-Key": self.api_key},
+            open_timeout=5.0,
+            ping_interval=20.0,
+            ping_timeout=10.0,
+        )
+        await ws.send(
+            json.dumps(
+                {
+                    "type": "config",
+                    "data": {
+                        "target_language_code": self.language,
+                        "speaker": self.speaker,
+                        "speech_sample_rate": self.sample_rate,
+                        "output_audio_codec": "linear16",
+                        "pace": 1.02,
+                        "temperature": 0.55,
+                    },
+                }
+            )
+        )
+        self._ws = ws
+
+    async def synthesize_clause(
+        self, text: str, *, cancel_event: asyncio.Event | None = None
+    ) -> AsyncIterator[TTSAudioFrame]:
+        clean = (text or "").strip()
+        if not clean:
+            return
+        async with self._lock:
+            t0 = time.perf_counter()
+            if self._ws is None:
+                await self.connect()
+            ws = self._ws
+            if ws is None:
+                raise ProviderUnavailableError("Sarvam WS failed to initialize")
+            try:
+                await ws.send(json.dumps({"type": "text", "data": {"text": clean}}))
+                await ws.send(json.dumps({"type": "flush"}))
+                first = True
+                while True:
+                    if cancel_event is not None and cancel_event.is_set():
+                        # Close & reset WS cleanly so stale audio chunks never bleed into next turn
+                        await self._drop_ws()
+                        return
+                    raw_msg = await asyncio.wait_for(ws.recv(), timeout=8.0)
+                    msg = json.loads(raw_msg)
+                    mtype = msg.get("type")
+                    if mtype == "audio":
+                        b64 = (msg.get("data") or {}).get("audio")
+                        if b64:
+                            pcm = strip_wav_header(base64.b64decode(b64))
+                            if pcm:
+                                ttfb = (time.perf_counter() - t0) * 1000.0 if first else None
+                                first = False
+                                yield TTSAudioFrame(
+                                    audio_bytes=pcm,
+                                    sample_rate=self.sample_rate,
+                                    mime_type="audio/pcm",
+                                    ttfb_ms=ttfb,
+                                    provider_id="sarvam_bulbul",
+                                )
+                    elif mtype == "event" and (msg.get("data") or {}).get("event_type") == "final":
+                        return
+                    elif mtype == "error":
+                        await self._drop_ws()
+                        raise ProviderUnavailableError(f"Sarvam WS error: {msg}")
+            except Exception:
+                await self._drop_ws()
+                raise
+
+    async def _drop_ws(self) -> None:
+        ws = self._ws
+        self._ws = None
+        if ws is not None:
+            try:
+                await ws.close()
+            except Exception:
+                pass
+
+    async def close(self) -> None:
+        async with self._lock:
+            await self._drop_ws()
+
+
 class SarvamBulbulTTSAdapter(BaseTTSAdapter):
     provider_id = "sarvam_bulbul"
 
@@ -317,8 +434,30 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
     ) -> AsyncIterator[TTSAudioFrame]:
         if not self.api_key:
             raise ProviderUnavailableError("SARVAM_API_KEY is not configured")
-        t0 = time.perf_counter()
         speaker = self._resolve_speaker(voice_id)
+
+        # Prefer real-time WebSocket chunk streaming (~2x lower TTFB than REST)
+        try:
+            ws_session = SarvamPersistentWSSession(
+                self.api_key,
+                speaker=speaker,
+                language=language,
+                model=self.model,
+                sample_rate=sample_rate,
+            )
+            try:
+                got_audio = False
+                async for frame in ws_session.synthesize_clause(text):
+                    got_audio = True
+                    yield frame
+                if got_audio:
+                    return
+            finally:
+                await ws_session.close()
+        except Exception as exc:
+            logger.debug("Sarvam WS fallback to REST: %s", exc)
+
+        t0 = time.perf_counter()
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.post(
                 "https://api.sarvam.ai/text-to-speech",
