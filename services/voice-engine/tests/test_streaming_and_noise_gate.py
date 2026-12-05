@@ -75,6 +75,11 @@ def test_groq_candidate_models_prioritize_qwen_fast_then_fallbacks() -> None:
     assert candidates[0] == "qwen/qwen3.8-27b"
     assert "allam-2-7b" in candidates
     assert "openai/gpt-oss-20b" in candidates
+    # When tool schemas are attached, models that do not support tool calling must be skipped!
+    tool_candidates = adapter._candidate_models(require_tools=True)
+    assert "allam-2-7b" not in tool_candidates
+    assert "openai/gpt-oss-20b" in tool_candidates
+    assert "llama-3.1-8b-instant" in tool_candidates
 
 
 def test_incomplete_utterance_detector_holds_mid_sentence_pauses() -> None:

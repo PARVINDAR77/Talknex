@@ -29,7 +29,9 @@ GROQ_FAST_FALLBACK_MODELS = (
     "qwen/qwen3.8-27b",
     "allam-2-7b",
     "openai/gpt-oss-20b",
+    "llama-3.1-8b-instant",
 )
+_GROQ_NO_TOOL_MODELS = {"allam-2-7b"}
 
 
 class GroqLLMAdapter(BaseLLMAdapter):
@@ -39,11 +41,14 @@ class GroqLLMAdapter(BaseLLMAdapter):
         self.api_key = api_key.strip()
         self.model = model
 
-    def _candidate_models(self) -> list[str]:
+    def _candidate_models(self, *, require_tools: bool = False) -> list[str]:
         ordered: list[str] = []
         for candidate in (self.model, *GROQ_FAST_FALLBACK_MODELS):
-            if candidate and candidate not in ordered:
-                ordered.append(candidate)
+            if not candidate or candidate in ordered:
+                continue
+            if require_tools and candidate in _GROQ_NO_TOOL_MODELS:
+                continue
+            ordered.append(candidate)
         return ordered
 
     async def stream_chat(
@@ -58,7 +63,7 @@ class GroqLLMAdapter(BaseLLMAdapter):
             raise ProviderUnavailableError("GROQ_API_KEY is not configured")
 
         last_err = ""
-        for model_id in self._candidate_models():
+        for model_id in self._candidate_models(require_tools=bool(tools)):
             t0 = time.perf_counter()
             body: dict[str, Any] = {
                 "model": model_id,
@@ -90,6 +95,14 @@ class GroqLLMAdapter(BaseLLMAdapter):
                         continue
                     if resp.status_code >= 400:
                         detail = (await resp.aread()).decode("utf-8", errors="ignore")
+                        lowered_detail = detail.lower()
+                        if resp.status_code == 400 and (
+                            "tool calling" in lowered_detail
+                            or "tool_use_failed" in lowered_detail
+                            or "not supported" in lowered_detail
+                        ):
+                            last_err = f"Groq LLM ({model_id}) HTTP 400: {detail[:180]}"
+                            continue
                         raise ProviderUnavailableError(
                             f"Groq LLM HTTP {resp.status_code}: {detail[:200]}"
                         )
