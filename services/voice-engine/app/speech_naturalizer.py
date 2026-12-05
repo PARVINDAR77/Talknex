@@ -599,7 +599,12 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
         out,
         flags=re.IGNORECASE,
     )
-    # 6c. Solar/EV kW & kWh & hyphenated English durations/stars ("3 kW", "45 kWh", "1-day", "2-Night", "4-star")
+    # 6c. Numeric ranges BEFORE single-unit rules so "12–60 months" becomes "12 to 60 months" cleanly!
+    out = re.sub(r"\b(20\d{2})\s*[–—-]\s*(\d{2})\b", rf"\1 {to_word} \2", out)
+    out = re.sub(r"(\d[\d,]*)\s*[–—]\s*(\d[\d,]*)", rf"\1 {to_word} \2", out)
+    out = re.sub(r"\b(\d{1,3})\s*-\s*(\d{1,3})\b", rf"\1 {to_word} \2", out)
+
+    # 6d. Solar/EV kW & kWh & hyphenated English adjectives ("3 kW", "45 kWh", "1-day", "2-Night", "4-star")
     out = re.sub(
         r"\b(\d+(?:\.\d+)?)\s*kWh\b",
         lambda m: f"{_num_to_en_word(m.group(1))} kilowatt hour",
@@ -613,7 +618,7 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
         flags=re.IGNORECASE,
     )
     out = re.sub(
-        r"\b(\d{1,2})[\s-]+(day|night|year|star|month|hour|week)s?\b",
+        r"\b(\d{1,2})-(day|night|year|star|month|hour|week)s?\b",
         lambda m: f"{_num_to_en_word(m.group(1))} {m.group(2).lower()}{'s' if m.group(0).lower().endswith('s') else ''}",
         out,
         flags=re.IGNORECASE,
@@ -721,23 +726,21 @@ def verbalize_for_speech(text: str, *, language: str = "hi-IN") -> str:
     out = re.sub(r"\b(\d+(?:\.\d+)?)\s*%\+", r"\1 percent plus", out)
     out = re.sub(r"\b(\d+)(?:\.(\d+))?\s*%", _format_percent, out)
 
-    # 10. Academic years & numeric ranges ("2026-27", "12–60", "3–4", "₹18,000–₹24,000")
-    out = re.sub(r"\b(20\d{2})\s*[–—-]\s*(\d{2})\b", rf"\1 {to_word} \2", out)
-    out = re.sub(r"(\d[\d,]*)\s*[–—]\s*(\d[\d,]*)", rf"\1 {to_word} \2", out)
-    out = re.sub(r"\b(\d{1,3})\s*-\s*(\d{1,3})\b", rf"\1 {to_word} \2", out)
+    # 10. Remaining numeric ranges (e.g. currency ranges "₹18,000–₹24,000" after currency expansion)
+    out = re.sub(r"\s*[–—]\s*", f" {to_word} ", out)
 
     # 11. Day ranges, titles, units & corporate abbreviations
     mon_sat = "Monday to Saturday" if is_en else ("સોમવારથી શનિવાર" if is_gu else "सोमवार से शनिवार")
-    out = re.sub(r"\bMon\s*[–—-]\s*Sat\b", mon_sat, out, flags=re.IGNORECASE)
-    out = re.sub(r"\bMonday\s*[–—-]\s*Saturday\b", mon_sat, out, flags=re.IGNORECASE)
-    out = re.sub(r"\bsq\.?\s*ft\.?\b", "square feet", out, flags=re.IGNORECASE)
-    out = re.sub(r"\bp\.a\.?\b", "per annum", out, flags=re.IGNORECASE)
-    out = re.sub(r"\bPvt\.?\s*Ltd\.?\b", "Private Limited", out, flags=re.IGNORECASE)
-    out = re.sub(r"\bgovt\.?\b", "government", out, flags=re.IGNORECASE)
-    out = re.sub(r"\bapprox\.?\b", approx_word, out, flags=re.IGNORECASE)
+    out = re.sub(r"\bMon\s*(?:to|से|થી|[–—-])\s*Sat\b", mon_sat, out, flags=re.IGNORECASE)
+    out = re.sub(r"\bMonday\s*(?:to|से|થી|[–—-])\s*Saturday\b", mon_sat, out, flags=re.IGNORECASE)
+    out = re.sub(r"\bsq\.?\s*ft\.?(?=\s|,|;|$)", "square feet", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bp\.a\.?(?=\s|,|;|$)", "per annum", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bPvt\.?\s*Ltd\.?(?=\s|,|;|$)", "Private Limited", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bgovt\.?(?=\s|,|;|$)", "government", out, flags=re.IGNORECASE)
+    out = re.sub(r"\bapprox\.?(?=\s|,|;|$)", approx_word, out, flags=re.IGNORECASE)
     out = re.sub(r"\bmin\.?\s+(?=[A-Za-z0-9₹])", "minimum ", out, flags=re.IGNORECASE)
     out = re.sub(r"\bmax\.?\s+(?=[A-Za-z0-9₹])", "maximum ", out, flags=re.IGNORECASE)
-    out = re.sub(r"\byrs\.?\b", "years", out, flags=re.IGNORECASE)
+    out = re.sub(r"\byrs\.?(?=\s|,|;|$)", "years", out, flags=re.IGNORECASE)
     out = re.sub(r"\bDr\.\s*", "Doctor ", out)
     out = re.sub(r"\bProf\.\s*", "Professor ", out)
     out = re.sub(r"\bNo\.\s*(?=\d)", "Number ", out)
