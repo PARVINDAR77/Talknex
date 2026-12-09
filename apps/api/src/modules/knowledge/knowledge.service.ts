@@ -9,6 +9,7 @@ import FileType from 'file-type';
 import pdfParse from 'pdf-parse';
 import mammoth from 'mammoth';
 import * as path from 'node:path';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import {
@@ -152,6 +153,162 @@ export class KnowledgeService {
 
     const key = `hotfacts:${organizationId}:${agentId || 'global'}`;
     await this.cacheService.set(key, { facts }, 3600);
+    // O(1) instant invalidation of all Redis-cached Hybrid RAG queries across Voice Engine & Chat Brain
+    await this.cacheService.incr(`ragver:${organizationId}`);
+  }
+
+  async searchHybridForChat(
+    organizationId: string,
+    agentId: string | null,
+    query: string,
+    topK = 5
+  ): Promise<
+    Array<{
+      id: string;
+      documentId: string | null;
+      content: string;
+      metadata: Record<string, unknown>;
+      rrfScore: number;
+      source: 'redis_cache' | 'postgres_hybrid';
+    }>
+  > {
+    const cleaned = (query || '').trim();
+    if (!organizationId || !cleaned) return [];
+
+    const normalized = cleaned.toLowerCase().replace(/\s+/g, ' ');
+    const queryHash = crypto.createHash('sha256').update(normalized).digest('hex');
+    const verRaw = await this.cacheService.getRaw(`ragver:${organizationId}`);
+    const ragVersion = (verRaw || '0').trim() || '0';
+    const cacheKey = `ragq:${organizationId}:${agentId || 'global'}:${ragVersion}:${queryHash}`;
+
+    const cached = await this.cacheService.get<
+      Array<{
+        id: string;
+        document_id?: string | null;
+        content: string;
+        metadata?: Record<string, unknown>;
+        rrf_score?: number;
+      }>
+    >(cacheKey);
+    if (Array.isArray(cached) && cached.length > 0) {
+      return cached.slice(0, topK).map((item) => ({
+        id: String(item.id || ''),
+        documentId: item.document_id ?? null,
+        content: String(item.content || ''),
+        metadata: (item.metadata as Record<string, unknown>) || {},
+        rrfScore: Number(item.rrf_score || 0),
+        source: 'redis_cache' as const
+      }));
+    }
+
+    // Reuse Redis-cached query embedding (shared with Python Voice Engine)
+    const embKey = `ragemb:${queryHash}`;
+    let embedding = await this.cacheService.get<number[]>(embKey);
+    if (!Array.isArray(embedding) || embedding.length !== EMBEDDING_DIMENSIONS) {
+      embedding = await this.embedText(cleaned);
+      await this.cacheService.set(embKey, embedding, 3600);
+    }
+
+    const vectorLiteral = formatPgVectorLiteral(embedding);
+    const candidateLimit = Math.max(15, topK * 4);
+    const rows = await this.prisma.$queryRawUnsafe<
+      Array<{
+        id: string;
+        document_id: string | null;
+        content: string;
+        metadata: unknown;
+        rrf_score: number | string | null;
+      }>
+    >(
+      `WITH vector_candidates AS (
+        SELECT
+          id,
+          document_id,
+          content,
+          metadata,
+          ROW_NUMBER() OVER (ORDER BY embedding <=> $3::vector ASC) AS vec_rank
+        FROM knowledge_chunks
+        WHERE organization_id = $1
+          AND ($2::text IS NULL OR agent_id = $2 OR agent_id IS NULL)
+          AND embedding IS NOT NULL
+        ORDER BY embedding <=> $3::vector ASC
+        LIMIT $5
+      ),
+      bm25_candidates AS (
+        SELECT
+          id,
+          document_id,
+          content,
+          metadata,
+          ROW_NUMBER() OVER (
+            ORDER BY ts_rank_cd(search_vector, plainto_tsquery('simple', $4)) DESC
+          ) AS fts_rank
+        FROM knowledge_chunks
+        WHERE organization_id = $1
+          AND ($2::text IS NULL OR agent_id = $2 OR agent_id IS NULL)
+          AND search_vector @@ plainto_tsquery('simple', $4)
+        ORDER BY ts_rank_cd(search_vector, plainto_tsquery('simple', $4)) DESC
+        LIMIT $5
+      ),
+      combined AS (
+        SELECT
+          COALESCE(v.id, b.id) AS id,
+          COALESCE(v.document_id, b.document_id) AS document_id,
+          COALESCE(v.content, b.content) AS content,
+          COALESCE(v.metadata, b.metadata) AS metadata,
+          (
+            COALESCE(1.0 / (60.0 + v.vec_rank), 0.0) +
+            COALESCE(1.0 / (60.0 + b.fts_rank), 0.0)
+          ) AS rrf_score
+        FROM vector_candidates v
+        FULL OUTER JOIN bm25_candidates b ON v.id = b.id
+      )
+      SELECT id, document_id, content, metadata, rrf_score
+      FROM combined
+      ORDER BY rrf_score DESC
+      LIMIT $6`,
+      organizationId,
+      agentId,
+      vectorLiteral,
+      cleaned,
+      candidateLimit,
+      topK
+    );
+
+    const normalizedHits = rows.map((row) => {
+      let metadata: Record<string, unknown> = {};
+      if (row.metadata && typeof row.metadata === 'object') {
+        metadata = row.metadata as Record<string, unknown>;
+      } else if (typeof row.metadata === 'string') {
+        try {
+          metadata = JSON.parse(row.metadata);
+        } catch {
+          metadata = {};
+        }
+      }
+      return {
+        id: String(row.id),
+        documentId: row.document_id ?? null,
+        content: String(row.content),
+        metadata,
+        rrfScore: Number(row.rrf_score || 0),
+        source: 'postgres_hybrid' as const
+      };
+    });
+
+    await this.cacheService.set(
+      cacheKey,
+      normalizedHits.map((h) => ({
+        id: h.id,
+        document_id: h.documentId,
+        content: h.content,
+        metadata: h.metadata,
+        rrf_score: h.rrfScore
+      })),
+      900
+    );
+
+    return normalizedHits;
   }
 
   private async indexDocumentChunks(params: {

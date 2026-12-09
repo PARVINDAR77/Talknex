@@ -37,7 +37,7 @@ class Settings(BaseSettings):
 
     # Direct Meta WhatsApp Business Calling WebRTC Media Bridge
     wa_webrtc_port_min: int = Field(default=40000, alias="WA_WEBRTC_PORT_MIN")
-    wa_webrtc_port_max: int = Field(default=40050, alias="WA_WEBRTC_PORT_MAX")
+    wa_webrtc_port_max: int = Field(default=40500, alias="WA_WEBRTC_PORT_MAX")
     public_ip: str = Field(default="", alias="PUBLIC_IP")
 
     # NestJS Control Plane Internal Hooks
@@ -83,21 +83,23 @@ class Settings(BaseSettings):
     circuit_breaker_quota_cooldown_s: float = Field(
         default=1800.0, alias="CIRCUIT_BREAKER_QUOTA_COOLDOWN_S"
     )
-    # Near-Field Speaker Lock & Fast Endpointing (LiveKit + Convoza WhatsApp WebRTC)
-    vad_min_silence_ms: int = Field(default=450, alias="VAD_MIN_SILENCE_MS")
-    vad_activation_threshold: float = Field(default=0.78, alias="VAD_ACTIVATION_THRESHOLD")
-    vad_barge_in_min_ms: int = Field(default=420, alias="VAD_BARGE_IN_MIN_MS")
-    vad_barge_in_min_rms: int = Field(default=1150, alias="VAD_BARGE_IN_MIN_RMS")
-    vad_coalesce_ms: int = Field(default=90, alias="VAD_COALESCE_MS")
-    vad_incomplete_hold_ms: int = Field(default=380, alias="VAD_INCOMPLETE_HOLD_MS")
+    # Comfortable Conversational Mic Lock & Smart Turn Patience (LiveKit + Convoza WhatsApp WebRTC)
+    vad_min_silence_ms: int = Field(default=650, alias="VAD_MIN_SILENCE_MS")
+    vad_activation_threshold: float = Field(default=0.72, alias="VAD_ACTIVATION_THRESHOLD")
+    vad_barge_in_min_ms: int = Field(default=380, alias="VAD_BARGE_IN_MIN_MS")
+    vad_barge_in_min_rms: int = Field(default=620, alias="VAD_BARGE_IN_MIN_RMS")
+    vad_coalesce_ms: int = Field(default=140, alias="VAD_COALESCE_MS")
+    vad_incomplete_hold_ms: int = Field(default=1400, alias="VAD_INCOMPLETE_HOLD_MS")
     vad_post_playback_echo_guard_ms: int = Field(default=350, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
-    wa_speech_min_rms: float = Field(default=680.0, alias="WA_SPEECH_MIN_RMS")
-    wa_barge_in_min_rms: float = Field(default=1150.0, alias="WA_BARGE_IN_MIN_RMS")
-    wa_barge_in_min_ms: int = Field(default=420, alias="WA_BARGE_IN_MIN_MS")
-    wa_silence_end_ms: int = Field(default=420, alias="WA_SILENCE_END_MS")
-    # Fast Energetic Sales Speaking Pace
-    edge_tts_rate: str = Field(default="+25%", alias="EDGE_TTS_RATE")
-    sarvam_tts_pace: float = Field(default=1.22, alias="SARVAM_TTS_PACE")
+    wa_speech_min_rms: float = Field(default=260.0, alias="WA_SPEECH_MIN_RMS")
+    wa_barge_in_min_rms: float = Field(default=620.0, alias="WA_BARGE_IN_MIN_RMS")
+    wa_barge_in_min_ms: int = Field(default=380, alias="WA_BARGE_IN_MIN_MS")
+    wa_silence_end_ms: int = Field(default=700, alias="WA_SILENCE_END_MS")
+    wa_incomplete_hold_ms: int = Field(default=1600, alias="WA_INCOMPLETE_HOLD_MS")
+    # Crisp Smooth Sales Voice Defaults (tunable per agent from TalkNex & Convoza UI)
+    edge_tts_rate: str = Field(default="+18%", alias="EDGE_TTS_RATE")
+    edge_tts_pitch: str = Field(default="+2Hz", alias="EDGE_TTS_PITCH")
+    sarvam_tts_pace: float = Field(default=1.15, alias="SARVAM_TTS_PACE")
     # Active-Call Silence & Smart Hold Watchdog (Convoza WhatsApp WebRTC + LiveKit)
     silence_reprompt_sec: float = Field(default=10.0, alias="SILENCE_REPROMPT_SEC")
     silence_hangup_sec: float = Field(default=8.0, alias="SILENCE_HANGUP_SEC")

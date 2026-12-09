@@ -133,6 +133,8 @@ class EngineState:
             await runner.finalize_call(ended_reason="WORKER_SHUTDOWN")
         self.active_sessions.clear()
 
+        if self.retriever is not None:
+            await self.retriever.aclose()
         if self.redis_client is not None:
             await self.redis_client.aclose()
             self.redis_client = None
@@ -181,6 +183,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "redisConnected": engine_state.redis_client is not None,
             "activeCalls": len(engine_state.active_sessions),
             "activeWhatsAppCalls": len(engine_state.whatsapp_bridge.sessions),
+            "maxWhatsAppConcurrency": engine_state.whatsapp_bridge.max_whatsapp_concurrency,
+            "udpPortPoolSize": engine_state.whatsapp_bridge.udp_port_pool_size,
+            "ragCacheHitRate": engine_state.retriever.cache_hit_rate if engine_state.retriever else 0.0,
         }
 
     @app.get("/metrics")

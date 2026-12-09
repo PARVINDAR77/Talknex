@@ -61,14 +61,19 @@ export class CreateAgentRequestDto {
   @IsIn(['groq', 'gemini_flash', 'openai_gpt4o_mini', 'gemini_live', 'openai_realtime', 'sandbox'])
   llmProvider: string;
 
-  @ApiProperty({ enum: ['azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'] })
-  @IsIn(['azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'])
+  @ApiProperty({ enum: ['edge_neural', 'azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'] })
+  @IsIn(['edge_neural', 'azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'])
   ttsProvider: string;
 
   @ApiProperty()
   @IsString()
   @Length(1, 120)
   voiceId: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  voiceConfig?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -133,7 +138,7 @@ export class UpdateAgentRequestDto {
 
   @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(['azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'])
+  @IsIn(['edge_neural', 'azure_neural', 'sarvam_bulbul', 'cartesia', 'elevenlabs', 'sandbox'])
   ttsProvider?: string;
 
   @ApiPropertyOptional()
@@ -141,6 +146,11 @@ export class UpdateAgentRequestDto {
   @IsString()
   @Length(1, 120)
   voiceId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsObject()
+  voiceConfig?: Record<string, unknown>;
 
   @ApiPropertyOptional()
   @IsOptional()

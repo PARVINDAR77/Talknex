@@ -568,6 +568,8 @@ model Organization {
   leadQualifications  LeadQualification[]
   webhookEndpoints    WebhookEndpoint[]
   webhookDeliveries   WebhookDelivery[]
+  agentApiTools       AgentApiTool[]
+  agentApiToolLogs    AgentApiToolLog[]
 
   @@index([status])
   @@index([slug])
@@ -737,6 +739,7 @@ model VoiceAgent {
   llmProvider           String   @default("gemini_flash") @map("llm_provider")
   ttsProvider           String   @default("azure_neural") @map("tts_provider")
   voiceId               String   @default("hi-IN-SwaraNeural") @map("voice_id")
+  voiceConfig           Json?    @map("voice_config")
   creditMultiplierBps   Int      @default(100) @map("credit_multiplier_bps")
   allowWhatsAppTransfer Boolean  @default(true) @map("allow_whatsapp_transfer")
   transferPhoneNumber   String?  @map("transfer_phone_number")
@@ -751,6 +754,7 @@ model VoiceAgent {
   knowledgeChunks    KnowledgeChunk[]
   campaigns          Campaign[]
   callRecords        CallRecord[]
+  apiTools           AgentApiTool[]
 
   @@index([organizationId, isActive])
   @@map("voice_agents")
@@ -1057,4 +1061,55 @@ model UsageMetric {
 
   @@unique([date])
   @@map("usage_metrics")
+}
+
+model AgentApiTool {
+  id                   String   @id @default(uuid())
+  organizationId       String   @map("organization_id")
+  agentId              String?  @map("agent_id")
+  name                 String
+  displayName          String   @map("display_name")
+  description          String
+  presetType           String   @default("CUSTOM_REST") @map("preset_type")
+  httpMethod           String   @default("GET") @map("http_method")
+  endpointUrl          String   @map("endpoint_url")
+  authType             String   @default("NONE") @map("auth_type")
+  authHeaderName       String?  @map("auth_header_name")
+  encryptedAuthSecret  String?  @map("encrypted_auth_secret")
+  parametersSchema     Json     @default("{}") @map("parameters_schema")
+  responseFields       String[] @default([]) @map("response_fields")
+  requireVerifiedPhone Boolean  @default(true) @map("require_verified_phone")
+  timeoutMs            Int      @default(4000) @map("timeout_ms")
+  isActive             Boolean  @default(true) @map("is_active")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent?       @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  logs         AgentApiToolLog[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, isActive])
+  @@index([organizationId, agentId])
+  @@map("agent_api_tools")
+}
+
+model AgentApiToolLog {
+  id                String   @id @default(uuid())
+  organizationId    String   @map("organization_id")
+  toolId            String   @map("tool_id")
+  channel           String
+  callerPhoneMasked String?  @map("caller_phone_masked")
+  statusCode        Int?     @map("status_code")
+  ok                Boolean  @default(false)
+  durationMs        Int      @default(0) @map("duration_ms")
+  errorSummary      String?  @map("error_summary")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tool         AgentApiTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([toolId, createdAt])
+  @@map("agent_api_tool_logs")
 }

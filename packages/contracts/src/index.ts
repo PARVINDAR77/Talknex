@@ -3,6 +3,7 @@ import {
   LedgerEntryType,
   OrgMemberRole,
   UserRole,
+  VoiceAgentVoiceConfig,
   VoiceChannel,
   OrganizationModel,
   UserModel,
@@ -180,6 +181,7 @@ export interface CreateVoiceAgentDto {
   llmProvider: string;
   ttsProvider: string;
   voiceId: string;
+  voiceConfig?: Partial<VoiceAgentVoiceConfig>;
   allowWhatsAppTransfer?: boolean;
   transferPhoneNumber?: string;
 }

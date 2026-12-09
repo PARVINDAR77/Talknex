@@ -13,12 +13,17 @@ import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { EncryptionService } from '../../infrastructure/crypto/encryption.service';
 import { CacheService } from '../../infrastructure/cache/cache.service';
 import { TelephonyService } from '../telephony/telephony.service';
+import { KnowledgeService } from '../knowledge/knowledge.service';
+import { AgentToolsService } from '../agent-tools/agent-tools.service';
+import { ConvozaChatBrainService } from './convoza-chat-brain.service';
 import { assertSafePublicUrl, safeOutboundFetch } from '../webhooks/ssrf.util';
 import {
   CallStatus,
+  DEFAULT_VOICE_AGENT_CONFIG,
   VoiceChannel,
   isWithinTraiCallingWindow,
-  normalizeIndianPhoneE164
+  normalizeIndianPhoneE164,
+  normalizeVoiceAgentConfig
 } from '@talknex/shared';
 import {
   ConvozaCallSummaryPayload,
@@ -67,7 +72,10 @@ export class ConvozaBridgeService {
     private readonly encryptionService: EncryptionService,
     private readonly configService: ConfigService,
     private readonly telephonyService: TelephonyService,
-    @Optional() private readonly cacheService?: CacheService
+    @Optional() private readonly cacheService?: CacheService,
+    @Optional() private readonly knowledgeService?: KnowledgeService,
+    @Optional() private readonly agentToolsService?: AgentToolsService,
+    @Optional() private readonly chatBrainService?: ConvozaChatBrainService
   ) {}
 
   private extractHeader(
@@ -1286,5 +1294,359 @@ export class ConvozaBridgeService {
         wamid: ''
       };
     }
+  }
+
+  private async resolvePairedAgent(organizationId: string, requestedAgentId?: string) {
+    if (requestedAgentId && typeof requestedAgentId === 'string' && requestedAgentId.trim()) {
+      const exact = await this.prisma.voiceAgent.findFirst({
+        where: { id: requestedAgentId.trim(), organizationId }
+      });
+      if (exact) return exact;
+    }
+    const fallback = await this.prisma.voiceAgent.findFirst({
+      where: { organizationId, isActive: true },
+      orderBy: { createdAt: 'asc' }
+    });
+    if (!fallback) {
+      throw new NotFoundException('No active TalkNex AI Voice Agent found for this paired workspace.');
+    }
+    return fallback;
+  }
+
+  async handleAgentStudioGet(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    const [allAgents, selectedAgent] = await Promise.all([
+      this.prisma.voiceAgent.findMany({
+        where: { organizationId },
+        orderBy: { createdAt: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          industry: true,
+          languagePrimary: true,
+          voiceId: true,
+          isActive: true
+        }
+      }),
+      this.resolvePairedAgent(organizationId, payload?.agentId)
+    ]);
+
+    const docs = await this.prisma.knowledgeDocument.findMany({
+      where: {
+        organizationId,
+        OR: [{ agentId: selectedAgent.id }, { agentId: null }]
+      },
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        agentId: true,
+        title: true,
+        sourceType: true,
+        status: true,
+        chunkCount: true,
+        createdAt: true
+      }
+    });
+
+    return {
+      ok: true,
+      organizationId,
+      defaults: DEFAULT_VOICE_AGENT_CONFIG,
+      agents: allAgents,
+      voiceOptions: [
+        { id: 'priya', label: 'Priya — Young & Bright (Female)', gender: 'female' },
+        { id: 'ritu', label: 'Ritu — Lively & Crisp (Female)', gender: 'female' },
+        { id: 'suhani', label: 'Suhani — Soft & Gentle (Female)', gender: 'female' },
+        { id: 'simran', label: 'Simran — Warm & Friendly (Female)', gender: 'female' },
+        { id: 'shubh', label: 'Shubh — Warm Indian Male', gender: 'male' },
+        { id: 'rohan', label: 'Rohan — Energetic Young Male', gender: 'male' },
+        { id: 'kabir', label: 'Kabir — Calm Executive Male', gender: 'male' }
+      ],
+      agent: {
+        id: selectedAgent.id,
+        name: selectedAgent.name,
+        industry: selectedAgent.industry,
+        languagePrimary: selectedAgent.languagePrimary,
+        voiceId: selectedAgent.voiceId,
+        greetingMessage: selectedAgent.greetingMessage,
+        systemPrompt: selectedAgent.systemPrompt,
+        isActive: selectedAgent.isActive,
+        voiceConfig: normalizeVoiceAgentConfig((selectedAgent as any).voiceConfig)
+      },
+      knowledgeDocuments: docs
+    };
+  }
+
+  async handleAgentStudioUpdate(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    const agent = await this.resolvePairedAgent(organizationId, payload?.agentId);
+
+    const existingVoiceConfig = normalizeVoiceAgentConfig((agent as any).voiceConfig);
+    const nextVoiceConfig =
+      payload?.voiceConfig && typeof payload.voiceConfig === 'object'
+        ? normalizeVoiceAgentConfig({
+            ...existingVoiceConfig,
+            ...payload.voiceConfig
+          })
+        : existingVoiceConfig;
+
+    const updateData: Record<string, unknown> = {
+      voiceConfig: nextVoiceConfig as any
+    };
+    if (typeof payload?.name === 'string' && payload.name.trim().length >= 2) {
+      updateData.name = payload.name.trim().slice(0, 100);
+    }
+    if (typeof payload?.languagePrimary === 'string' && payload.languagePrimary.trim().length >= 2) {
+      updateData.languagePrimary = payload.languagePrimary.trim().slice(0, 20);
+    }
+    if (typeof payload?.voiceId === 'string' && payload.voiceId.trim().length >= 1) {
+      updateData.voiceId = payload.voiceId.trim().slice(0, 120);
+    }
+    if (typeof payload?.greetingMessage === 'string' && payload.greetingMessage.trim().length >= 5) {
+      updateData.greetingMessage = payload.greetingMessage.trim().slice(0, 500);
+    }
+    if (typeof payload?.systemPrompt === 'string' && payload.systemPrompt.trim().length >= 20) {
+      updateData.systemPrompt = payload.systemPrompt.trim().slice(0, 8000);
+    }
+
+    const updated = await this.prisma.voiceAgent.update({
+      where: { id: agent.id },
+      data: updateData
+    });
+
+    return {
+      ok: true,
+      agent: {
+        id: updated.id,
+        name: updated.name,
+        industry: updated.industry,
+        languagePrimary: updated.languagePrimary,
+        voiceId: updated.voiceId,
+        greetingMessage: updated.greetingMessage,
+        systemPrompt: updated.systemPrompt,
+        isActive: updated.isActive,
+        voiceConfig: normalizeVoiceAgentConfig((updated as any).voiceConfig)
+      }
+    };
+  }
+
+  async handleAgentStudioAddKnowledge(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.knowledgeService) {
+      throw new BadGatewayException('Knowledge indexing service is unavailable');
+    }
+    const agent = await this.resolvePairedAgent(organizationId, payload?.agentId);
+    const title = typeof payload?.title === 'string' ? payload.title.trim() : '';
+    const content = typeof payload?.content === 'string' ? payload.content.trim() : '';
+    if (title.length < 2 || content.length < 10) {
+      throw new BadRequestException('Provide a title (2+ chars) and training content (10+ chars).');
+    }
+
+    const doc = await this.knowledgeService.ingestTextOrFaq(organizationId, {
+      agentId: agent.id,
+      title: title.slice(0, 140),
+      sourceType: payload?.sourceType === 'FAQ' ? ('FAQ' as any) : ('TEXT' as any),
+      content: content.slice(0, 25000)
+    });
+
+    return {
+      ok: true,
+      document: doc
+    };
+  }
+
+  async handleAgentStudioDeleteKnowledge(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.knowledgeService) {
+      throw new BadGatewayException('Knowledge indexing service is unavailable');
+    }
+    const documentId = typeof payload?.documentId === 'string' ? payload.documentId.trim() : '';
+    if (!documentId) {
+      throw new BadRequestException('documentId is required');
+    }
+    await this.knowledgeService.deleteDocument(organizationId, documentId);
+    return {
+      ok: true,
+      deleted: true,
+      documentId
+    };
+  }
+
+  async handleChatReply(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId, config } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    this.assertConvozaOrgMatches(payload, config.convozaOrgId);
+
+    if (!this.chatBrainService) {
+      throw new BadGatewayException('Unified AI chat brain service is unavailable');
+    }
+
+    const message = typeof payload?.message === 'string' ? payload.message.trim() : '';
+    if (!message) {
+      throw new BadRequestException('message is required');
+    }
+
+    const history = Array.isArray(payload?.history)
+      ? payload.history
+          .slice(-8)
+          .filter((item: any) => item && typeof item.content === 'string')
+          .map((item: any) => ({
+            role: (item.role === 'assistant' ? 'assistant' : 'user') as 'user' | 'assistant',
+            content: String(item.content).slice(0, 1000)
+          }))
+      : [];
+
+    const result = await this.chatBrainService.generateUnifiedChatReply(organizationId, {
+      message: message.slice(0, 2000),
+      agentId: typeof payload?.agentId === 'string' ? payload.agentId.trim() : undefined,
+      conversationId:
+        typeof payload?.conversationId === 'string' ? payload.conversationId.trim() : undefined,
+      contactPhone:
+        typeof payload?.contactPhone === 'string' ? payload.contactPhone.trim() : undefined,
+      contactName:
+        typeof payload?.contactName === 'string' ? payload.contactName.trim() : undefined,
+      history,
+      handoffKeywords: Array.isArray(payload?.handoffKeywords)
+        ? payload.handoffKeywords.map((k: unknown) => String(k || '').trim()).filter(Boolean)
+        : undefined,
+      handoffMessage:
+        typeof payload?.handoffMessage === 'string' ? payload.handoffMessage.trim() : undefined
+    });
+
+    return {
+      ok: true,
+      ...result
+    };
+  }
+
+  async handleAgentStudioListTools(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.agentToolsService) {
+      throw new BadGatewayException('Live lookup tools service is unavailable');
+    }
+    const agentId = typeof payload?.agentId === 'string' ? payload.agentId.trim() : undefined;
+    const tools = await this.agentToolsService.listTools(organizationId, agentId);
+    return { ok: true, tools };
+  }
+
+  async handleAgentStudioCreateTool(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.agentToolsService) {
+      throw new BadGatewayException('Live lookup tools service is unavailable');
+    }
+    const tool = await this.agentToolsService.createTool(organizationId, {
+      agentId: payload?.agentId ?? null,
+      name: payload?.name,
+      displayName: payload?.displayName,
+      description: payload?.description,
+      presetType: payload?.presetType,
+      storeDomain: payload?.storeDomain,
+      httpMethod: payload?.httpMethod,
+      endpointUrl: payload?.endpointUrl,
+      authType: payload?.authType,
+      authHeaderName: payload?.authHeaderName,
+      authSecret: payload?.authSecret,
+      parametersSchema: payload?.parametersSchema,
+      responseFields: payload?.responseFields,
+      requireVerifiedPhone: payload?.requireVerifiedPhone,
+      timeoutMs: payload?.timeoutMs,
+      isActive: payload?.isActive
+    });
+    return { ok: true, tool };
+  }
+
+  async handleAgentStudioUpdateTool(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.agentToolsService) {
+      throw new BadGatewayException('Live lookup tools service is unavailable');
+    }
+    const toolId = typeof payload?.toolId === 'string' ? payload.toolId.trim() : '';
+    if (!toolId) {
+      throw new BadRequestException('toolId is required');
+    }
+    const tool = await this.agentToolsService.updateTool(organizationId, toolId, {
+      agentId: payload?.agentId,
+      displayName: payload?.displayName,
+      description: payload?.description,
+      httpMethod: payload?.httpMethod,
+      endpointUrl: payload?.endpointUrl,
+      authType: payload?.authType,
+      authHeaderName: payload?.authHeaderName,
+      authSecret: payload?.authSecret,
+      parametersSchema: payload?.parametersSchema,
+      responseFields: payload?.responseFields,
+      requireVerifiedPhone: payload?.requireVerifiedPhone,
+      timeoutMs: payload?.timeoutMs,
+      isActive: payload?.isActive
+    });
+    return { ok: true, tool };
+  }
+
+  async handleAgentStudioDeleteTool(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.agentToolsService) {
+      throw new BadGatewayException('Live lookup tools service is unavailable');
+    }
+    const toolId = typeof payload?.toolId === 'string' ? payload.toolId.trim() : '';
+    if (!toolId) {
+      throw new BadRequestException('toolId is required');
+    }
+    const res = await this.agentToolsService.deleteTool(organizationId, toolId);
+    return { ok: true, ...res };
+  }
+
+  async handleAgentStudioTestTool(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    const { organizationId } = await this.verifyBridgeRequest(headers, rawBody, payload);
+    if (!this.agentToolsService) {
+      throw new BadGatewayException('Live lookup tools service is unavailable');
+    }
+    const toolId = typeof payload?.toolId === 'string' ? payload.toolId.trim() : '';
+    if (!toolId) {
+      throw new BadRequestException('toolId is required');
+    }
+    const result = await this.agentToolsService.testTool(organizationId, toolId, {
+      arguments: payload?.arguments && typeof payload.arguments === 'object' ? payload.arguments : {},
+      callerPhone: typeof payload?.callerPhone === 'string' ? payload.callerPhone : ''
+    });
+    return { ok: true, result };
   }
 }

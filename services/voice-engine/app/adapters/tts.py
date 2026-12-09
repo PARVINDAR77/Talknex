@@ -110,8 +110,10 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
 
     provider_id = "edge_neural"
 
-    def __init__(self, rate: str | None = None) -> None:
-        self.rate = (rate or get_settings().edge_tts_rate or "+25%").strip()
+    def __init__(self, rate: str | None = None, pitch: str | None = None) -> None:
+        settings = get_settings()
+        self.rate = (rate or settings.edge_tts_rate or "+18%").strip()
+        self.pitch = (pitch or settings.edge_tts_pitch or "+2Hz").strip()
 
     def _resolve_voice(self, voice_id: str | None, language: str) -> str:
         if voice_id and voice_id.endswith("Neural") and "-" in voice_id:
@@ -128,6 +130,8 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
         voice_id: str | None = None,
         language: str = "hi-IN",
         sample_rate: int = 24000,
+        rate: str | None = None,
+        pitch: str | None = None,
     ) -> AsyncIterator[TTSAudioFrame]:
         clean = (text or "").strip()
         # Guard against punctuation-only or empty micro-clauses that cause edge-tts to return zero audio
@@ -140,7 +144,14 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
 
         t0 = time.perf_counter()
         selected_voice = self._resolve_voice(voice_id, language)
-        comm = edge_tts.Communicate(clean, selected_voice, rate=self.rate)
+        effective_rate = (rate or self.rate or "+18%").strip()
+        effective_pitch = (pitch or self.pitch or "+2Hz").strip()
+        comm = edge_tts.Communicate(
+            clean,
+            selected_voice,
+            rate=effective_rate,
+            pitch=effective_pitch,
+        )
 
         # Spawn ffmpeg with zero-probe low-delay flags so PCM frames stream out immediately as MP3 chunks arrive
         proc = await asyncio.create_subprocess_exec(

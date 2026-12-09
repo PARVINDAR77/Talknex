@@ -15,7 +15,13 @@ import {
   Trash2,
   X
 } from 'lucide-react';
-import type { VoiceAgentModel } from '@talknex/shared';
+import {
+  DEFAULT_VOICE_AGENT_CONFIG,
+  normalizeVoiceAgentConfig,
+  type VoiceAgentModel,
+  type VoiceAgentVoiceConfig,
+  type VoiceMicSensitivity
+} from '@talknex/shared';
 import type { VoiceTokenResponse } from '@talknex/contracts';
 import { portalApi } from '../../../services/portal';
 import { LiveKitTestCallPanel } from '../../../components/portal/LiveKitTestCallPanel';
@@ -80,9 +86,13 @@ export default function PortalAgentsPage() {
     if (!editingAgent) return;
     setSavingEdit(true);
     try {
+      const normalizedVc = normalizeVoiceAgentConfig(editingAgent.voiceConfig);
       const updated = await portalApi.updateAgent(editingAgent.id, {
         name: editingAgent.name,
         industry: editingAgent.industry,
+        languagePrimary: editingAgent.languagePrimary,
+        voiceId: editingAgent.voiceId,
+        voiceConfig: normalizedVc,
         greetingMessage: editingAgent.greetingMessage,
         systemPrompt: editingAgent.systemPrompt,
         transferPhoneNumber: editingAgent.transferPhoneNumber || undefined,
@@ -90,12 +100,21 @@ export default function PortalAgentsPage() {
       });
       setAgents((prev) => prev.map((a) => (a.id === editingAgent.id ? updated : a)));
       setEditingAgent(null);
-      showToast('Agent configuration saved.');
+      showToast('Agent voice & script settings saved.');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save changes.');
     } finally {
       setSavingEdit(false);
     }
+  };
+
+  const updateEditingVoiceConfig = (patch: Partial<VoiceAgentVoiceConfig>) => {
+    if (!editingAgent) return;
+    const current = normalizeVoiceAgentConfig(editingAgent.voiceConfig);
+    setEditingAgent({
+      ...editingAgent,
+      voiceConfig: normalizeVoiceAgentConfig({ ...current, ...patch })
+    });
   };
 
   const handleConfirmDelete = async () => {
@@ -348,6 +367,149 @@ export default function PortalAgentsPage() {
                     onChange={(e) => setEditingAgent({ ...editingAgent, name: e.target.value })}
                     className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
                   />
+                </div>
+
+                <div className="rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-[#141311]">Voice Pitch, Speed &amp; Listening</span>
+                    <button
+                      type="button"
+                      onClick={() => updateEditingVoiceConfig(DEFAULT_VOICE_AGENT_CONFIG)}
+                      className="text-[11px] font-semibold text-[#D94E28] hover:underline cursor-pointer"
+                    >
+                      Reset Defaults
+                    </button>
+                  </div>
+
+                  {(() => {
+                    const vc = normalizeVoiceAgentConfig(editingAgent.voiceConfig);
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label htmlFor="edit-agent-voice" className="block font-semibold text-[#3D3A35] mb-1">
+                              Voice Style
+                            </label>
+                            <select
+                              id="edit-agent-voice"
+                              value={editingAgent.voiceId || 'priya'}
+                              onChange={(e) => setEditingAgent({ ...editingAgent, voiceId: e.target.value })}
+                              className="w-full bg-white border border-[#E6E0D6] rounded-lg px-2.5 py-2 text-[#141311]"
+                            >
+                              <option value="priya">Priya — Young &amp; Bright</option>
+                              <option value="ritu">Ritu — Lively &amp; Crisp</option>
+                              <option value="suhani">Suhani — Soft &amp; Gentle</option>
+                              <option value="simran">Simran — Warm &amp; Friendly</option>
+                              <option value="shubh">Shubh — Warm Male</option>
+                              <option value="rohan">Rohan — Energetic Male</option>
+                              <option value="kabir">Kabir — Calm Male</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="edit-agent-lang" className="block font-semibold text-[#3D3A35] mb-1">
+                              Primary Language
+                            </label>
+                            <select
+                              id="edit-agent-lang"
+                              value={editingAgent.languagePrimary || 'hi-IN'}
+                              onChange={(e) => setEditingAgent({ ...editingAgent, languagePrimary: e.target.value })}
+                              className="w-full bg-white border border-[#E6E0D6] rounded-lg px-2.5 py-2 text-[#141311]"
+                            >
+                              <option value="hi-IN">Hindi / Hinglish</option>
+                              <option value="en-IN">Indian English</option>
+                              <option value="gu-IN">Gujarati</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between font-semibold text-[#3D3A35] mb-1">
+                            <label htmlFor="edit-agent-pitch">Voice Pitch</label>
+                            <span className="text-[#D94E28]">
+                              {vc.pitchHz >= 0 ? `+${vc.pitchHz} Hz` : `${vc.pitchHz} Hz`}
+                              {vc.pitchHz === 2 ? ' (Default)' : ''}
+                            </span>
+                          </div>
+                          <input
+                            id="edit-agent-pitch"
+                            type="range"
+                            min={-10}
+                            max={12}
+                            step={1}
+                            value={vc.pitchHz}
+                            onChange={(e) => updateEditingVoiceConfig({ pitchHz: Number(e.target.value) })}
+                            className="w-full accent-[#D94E28]"
+                          />
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between font-semibold text-[#3D3A35] mb-1">
+                            <label htmlFor="edit-agent-speed">Speaking Speed</label>
+                            <span className="text-[#D94E28]">
+                              {vc.speedPercent >= 0 ? `+${vc.speedPercent}%` : `${vc.speedPercent}%`}
+                              {vc.speedPercent === 18 ? ' (Default)' : ''}
+                            </span>
+                          </div>
+                          <input
+                            id="edit-agent-speed"
+                            type="range"
+                            min={-15}
+                            max={35}
+                            step={1}
+                            value={vc.speedPercent}
+                            onChange={(e) => updateEditingVoiceConfig({ speedPercent: Number(e.target.value) })}
+                            className="w-full accent-[#D94E28]"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label htmlFor="edit-agent-mic" className="block font-semibold text-[#3D3A35] mb-1">
+                              Mic Pickup Comfort
+                            </label>
+                            <select
+                              id="edit-agent-mic"
+                              value={vc.micSensitivity}
+                              onChange={(e) => {
+                                const sens = e.target.value as VoiceMicSensitivity;
+                                updateEditingVoiceConfig({
+                                  micSensitivity: sens,
+                                  speechMinRms: sens === 'HIGH' ? 180 : sens === 'NOISY_OFFICE' ? 420 : 260,
+                                  bargeInMinRms: sens === 'HIGH' ? 480 : sens === 'NOISY_OFFICE' ? 880 : 620
+                                });
+                              }}
+                              className="w-full bg-white border border-[#E6E0D6] rounded-lg px-2.5 py-2 text-[#141311]"
+                            >
+                              <option value="HIGH">Soft Voice (Quiet Room)</option>
+                              <option value="NORMAL">Normal (Recommended)</option>
+                              <option value="NOISY_OFFICE">Noisy Office Filter</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor="edit-agent-patience" className="block font-semibold text-[#3D3A35] mb-1">
+                              Pause Before Replying
+                            </label>
+                            <select
+                              id="edit-agent-patience"
+                              value={vc.silenceEndMs <= 580 ? '550' : vc.silenceEndMs >= 850 ? '900' : '700'}
+                              onChange={(e) => {
+                                const ms = Number(e.target.value);
+                                updateEditingVoiceConfig({
+                                  silenceEndMs: ms,
+                                  incompleteHoldMs: ms >= 900 ? 2000 : ms <= 550 ? 1200 : 1600
+                                });
+                              }}
+                              className="w-full bg-white border border-[#E6E0D6] rounded-lg px-2.5 py-2 text-[#141311]"
+                            >
+                              <option value="550">Fast Replies</option>
+                              <option value="700">Balanced (Recommended)</option>
+                              <option value="900">Extra Patient (Numbers)</option>
+                            </select>
+                          </div>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div>

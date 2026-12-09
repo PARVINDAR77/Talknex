@@ -85,6 +85,8 @@ class VoiceCallContext:
     callback_summary: str | None = None
     hold_grace_active: bool = False
     tool_events: list[dict[str, Any]] = field(default_factory=list)
+    custom_tools: list[dict[str, Any]] = field(default_factory=list)
+    custom_tools_loaded: bool = False
 
 
 class ToolExecutionResult(BaseModel):
@@ -393,6 +395,85 @@ class VoiceToolRegistry:
             resp = await client.post(url, headers=self._internal_headers(), json=payload)
             resp.raise_for_status()
             return resp.json() if resp.content else {"ok": True}
+
+    async def _get_internal(
+        self, path: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        url = f"{self.settings.internal_api_url.rstrip('/')}{path}"
+        if self._external_http is not None:
+            resp = await self._external_http.get(
+                url, headers=self._internal_headers(), params=params
+            )
+            resp.raise_for_status()
+            return resp.json() if resp.content else {}
+
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            resp = await client.get(
+                url, headers=self._internal_headers(), params=params
+            )
+            resp.raise_for_status()
+            return resp.json() if resp.content else {}
+
+    async def load_custom_tools(self, ctx: VoiceCallContext) -> list[dict[str, Any]]:
+        """Load active per-tenant external API tools (Shopify/WooCommerce/Custom REST) from TalkNex API."""
+        if ctx.custom_tools_loaded:
+            return ctx.custom_tools
+        ctx.custom_tools_loaded = True
+        params: dict[str, Any] = {"organizationId": ctx.organization_id}
+        if ctx.agent_id:
+            params["agentId"] = ctx.agent_id
+        try:
+            res = await self._get_internal("/api/v1/internal/voice/agent-tools", params=params)
+            tools = res.get("tools") if isinstance(res, dict) else None
+            if isinstance(tools, list):
+                ctx.custom_tools = [t for t in tools if isinstance(t, dict) and t.get("name")]
+        except Exception as exc:
+            logger.debug("Dynamic agent-tools fetch skipped: %s", exc)
+        return ctx.custom_tools
+
+    async def execute_custom_tool(
+        self,
+        ctx: VoiceCallContext,
+        *,
+        tool_name: str,
+        arguments: dict[str, Any] | None = None,
+    ) -> ToolExecutionResult:
+        """Invoke a tenant-configured real-time external API tool via TalkNex API with verified caller identity."""
+        channel = "WHATSAPP_VOICE" if ctx.channel == "WHATSAPP" else "PSTN_VOICE"
+        payload = {
+            "organizationId": ctx.organization_id,
+            "agentId": ctx.agent_id,
+            "toolName": tool_name,
+            "arguments": arguments or {},
+            "callerPhone": ctx.caller_number or "",
+            "channel": channel,
+        }
+        try:
+            res = await self._post_internal("/api/v1/internal/voice/tools/execute-custom", payload)
+            ok = bool(res.get("ok", False))
+            summary = str(res.get("summaryText") or res.get("message") or "").strip()
+            ctx.tool_events.append(
+                {
+                    "tool": tool_name,
+                    "custom": True,
+                    "ok": ok,
+                    "durationMs": res.get("durationMs", 0),
+                }
+            )
+            return ToolExecutionResult(
+                ok=ok,
+                tool=tool_name,
+                message=summary or ("Lookup completed." if ok else "Could not complete lookup right now."),
+                data=res.get("data") if isinstance(res.get("data"), dict) else res,
+            )
+        except Exception as exc:
+            logger.warning("execute_custom_tool(%s) failed: %s", tool_name, exc)
+            return ToolExecutionResult(
+                ok=False,
+                tool=tool_name,
+                message="I could not check that live record right now. Please try again in a moment.",
+                data={"error": str(exc)},
+            )
 
     async def lookup_knowledge(
         self, ctx: VoiceCallContext, *, query: str
@@ -788,9 +869,9 @@ class VoiceToolRegistry:
             data={"endedReason": clean_reason},
         )
 
-    def tool_schemas(self) -> list[dict[str, Any]]:
-        """OpenAI/Groq-compatible function schemas for LLM tool calling."""
-        return [
+    def tool_schemas(self, ctx: VoiceCallContext | None = None) -> list[dict[str, Any]]:
+        """OpenAI/Groq-compatible function schemas for LLM tool calling (built-in + dynamic tenant API tools)."""
+        schemas: list[dict[str, Any]] = [
             {
                 "type": "function",
                 "function": {
@@ -926,3 +1007,26 @@ class VoiceToolRegistry:
                 },
             },
         ]
+        if ctx is not None and ctx.custom_tools:
+            existing_names = {s["function"]["name"] for s in schemas}
+            for custom in ctx.custom_tools:
+                cname = str(custom.get("name") or "").strip()
+                if not cname or cname in existing_names:
+                    continue
+                params_schema = custom.get("parametersSchema")
+                if not isinstance(params_schema, dict) or not params_schema:
+                    params_schema = {"type": "object", "properties": {}}
+                schemas.append(
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": cname,
+                            "description": str(
+                                custom.get("description") or f"Run live lookup {cname}"
+                            )[:400],
+                            "parameters": params_schema,
+                        },
+                    }
+                )
+                existing_names.add(cname)
+        return schemas

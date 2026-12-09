@@ -13,7 +13,7 @@ import { LeadsQualificationService } from '../leads-qualification/leads-qualific
 import { AdminAiProvidersService } from '../admin/services/admin-ai-providers.service';
 import { ConvozaBridgeService } from '../convoza-bridge/convoza-bridge.service';
 import { CAMPAIGNS_DIALER_QUEUE } from '../campaigns/campaigns.service';
-import { CallStatus, VoiceChannel } from '@talknex/shared';
+import { CallStatus, VoiceChannel, normalizeVoiceAgentConfig } from '@talknex/shared';
 import {
   BookAppointmentToolDto,
   CaptureQualifiedLeadToolDto,
@@ -576,13 +576,13 @@ export class VoiceService {
         where: { id: agentId, organizationId }
       });
       if (agent) {
-        return agent;
+        return { ...agent, voiceConfig: normalizeVoiceAgentConfig((agent as any).voiceConfig) };
       }
       const showcase = await this.prisma.voiceAgent.findFirst({
         where: { id: agentId, isPublicShowcase: true, isActive: true }
       });
       if (showcase) {
-        return showcase;
+        return { ...showcase, voiceConfig: normalizeVoiceAgentConfig((showcase as any).voiceConfig) };
       }
     }
 
@@ -591,7 +591,7 @@ export class VoiceService {
       orderBy: { createdAt: 'asc' }
     });
     if (firstActive) {
-      return firstActive;
+      return { ...firstActive, voiceConfig: normalizeVoiceAgentConfig((firstActive as any).voiceConfig) };
     }
 
     if (this.configService.get<string>('VOICE_SANDBOX_MODE', 'true') === 'true') {
@@ -610,6 +610,7 @@ export class VoiceService {
         llmProvider: 'groq_llama3',
         ttsProvider: 'sarvam_tts',
         voiceId: 'anushka',
+        voiceConfig: normalizeVoiceAgentConfig(undefined),
         creditMultiplierBps: 100,
         allowWhatsAppTransfer: true,
         transferPhoneNumber: null,

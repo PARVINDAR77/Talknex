@@ -11,7 +11,7 @@ import socket
 import time
 from collections import deque
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
@@ -22,6 +22,7 @@ from app.agent_worker import (
     compute_pcm16_rms,
     fetch_agent_runtime_config,
     fetch_runtime_providers,
+    is_incomplete_utterance,
 )
 from app.config import Settings
 from app.rag import HybridRetriever
@@ -236,8 +237,30 @@ def audio_frame_to_pcm16_16k(frame: Any) -> bytes:
     return b""
 
 
+def _apply_pcm16_ramp(chunk: bytes, *, fade_in: bool = False, fade_out: bool = False, ramp_samples: int = 192) -> bytes:
+    """Apply a tiny 4ms linear fade-in/fade-out ramp on s16le mono PCM to eliminate onset/underrun cracks."""
+    if not chunk or (not fade_in and not fade_out):
+        return chunk
+    n = len(chunk) // 2
+    if n < 4:
+        return chunk
+    r = min(ramp_samples, n // 2)
+    if r <= 1:
+        return chunk
+    samples = array.array("h")
+    samples.frombytes(chunk[: n * 2])
+    if fade_in:
+        for i in range(r):
+            samples[i] = int(samples[i] * (i / float(r)))
+    if fade_out:
+        start = n - r
+        for i in range(r):
+            samples[start + i] = int(samples[start + i] * ((r - 1 - i) / float(r)))
+    return samples.tobytes()
+
+
 class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
-    """WebRTC MediaStreamTrack emitting 48kHz mono s16le 20ms (960-sample) audio frames."""
+    """WebRTC MediaStreamTrack emitting 48kHz mono s16le 20ms (960-sample) audio frames with anti-crack jitter buffering."""
 
     kind = "audio"
 
@@ -247,6 +270,7 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         sample_rate: int = WEBRTC_SAMPLE_RATE,
         pacing: bool = True,
         max_buffer_seconds: float = 60.0,
+        prebuffer_ms: int = 120,
     ) -> None:
         super().__init__()
         self.sample_rate = sample_rate
@@ -254,16 +278,19 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         self.frame_bytes = self.samples_per_frame * 2
         self.pacing = pacing
         self.max_buffer_bytes = int(sample_rate * 2 * max_buffer_seconds)
+        self._prebuffer_bytes = int(sample_rate * 2 * (max(0, prebuffer_ms) / 1000.0)) if pacing else 0
         self._buffer = bytearray()
         self._pts = 0
         self._start_time: float | None = None
         self._ended = False
         self._recv_started = False
+        self._playing_active = False
+        self._stream_flushed = False
         self._drained_event = asyncio.Event()
         self._drained_event.set()
 
-    def enqueue_pcm(self, pcm_bytes: bytes, sample_rate: int = STT_SAMPLE_RATE) -> int:
-        """Queue mono s16le PCM (16kHz/24kHz/48kHz), resampling cleanly to 48kHz."""
+    def enqueue_pcm(self, pcm_bytes: bytes, sample_rate: int = WEBRTC_SAMPLE_RATE) -> int:
+        """Queue mono s16le PCM (48kHz native preferred; resamples 16k/24k cleanly to 48kHz)."""
         if not pcm_bytes or self._ended:
             return 0
         pcm_48k = resample_pcm16_mono(pcm_bytes, sample_rate, self.sample_rate)
@@ -275,12 +302,19 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         if len(pcm_48k) > available:
             pcm_48k = pcm_48k[: available - (available % 2)]
         self._buffer.extend(pcm_48k)
+        self._stream_flushed = False
         self._drained_event.clear()
         return len(pcm_48k)
+
+    def mark_stream_flushed(self) -> None:
+        """Release any short <prebuffer_ms clip (e.g., 'Bye!') immediately without waiting for more PCM."""
+        self._stream_flushed = True
 
     def clear_queue(self) -> None:
         """Immediately flush all queued outbound TTS audio for <100ms barge-in."""
         self._buffer.clear()
+        self._playing_active = False
+        self._stream_flushed = False
         self._drained_event.set()
 
     @property
@@ -293,6 +327,7 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
 
     async def wait_until_drained(self, timeout_s: float = 15.0) -> None:
         """Wait until all queued outbound PCM has been emitted (returns immediately for non-paced test tracks)."""
+        self._stream_flushed = True
         if self._ended or len(self._buffer) == 0:
             return
         if not self.pacing and not self._recv_started:
@@ -305,6 +340,8 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
     def stop(self) -> None:
         self._ended = True
         self._buffer.clear()
+        self._playing_active = False
+        self._stream_flushed = True
         self._drained_event.set()
         super().stop()
 
@@ -325,16 +362,34 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
                 # Resync wall-clock baseline after long scheduling jitter
                 self._start_time = time.monotonic() - (self._pts / float(self.sample_rate))
 
-        if len(self._buffer) >= self.frame_bytes:
+        # Anti-crack jitter pre-buffer: wait for 120ms buffered (or stream flush) before emitting audio
+        if (
+            not self._playing_active
+            and self._prebuffer_bytes > 0
+            and not self._stream_flushed
+            and 0 < len(self._buffer) < self._prebuffer_bytes
+        ):
+            chunk = b"\x00" * self.frame_bytes
+        elif len(self._buffer) >= self.frame_bytes:
+            was_idle = not self._playing_active
+            self._playing_active = True
             chunk = bytes(self._buffer[: self.frame_bytes])
             del self._buffer[: self.frame_bytes]
-            if len(self._buffer) == 0:
+            emitted_tail = len(self._buffer) == 0
+            if was_idle or emitted_tail:
+                chunk = _apply_pcm16_ramp(chunk, fade_in=was_idle, fade_out=emitted_tail)
+            if emitted_tail:
+                self._playing_active = False
                 self._drained_event.set()
         elif len(self._buffer) > 0:
-            chunk = bytes(self._buffer) + b"\x00" * (self.frame_bytes - len(self._buffer))
+            was_idle = not self._playing_active
+            raw_tail = _apply_pcm16_ramp(bytes(self._buffer), fade_in=was_idle, fade_out=True)
+            chunk = raw_tail + b"\x00" * (self.frame_bytes - len(raw_tail))
             self._buffer.clear()
+            self._playing_active = False
             self._drained_event.set()
         else:
+            self._playing_active = False
             chunk = b"\x00" * self.frame_bytes
             self._drained_event.set()
 
@@ -354,13 +409,13 @@ class EnergyUtteranceSegmenter:
         self,
         *,
         sample_rate: int = STT_SAMPLE_RATE,
-        speech_rms_threshold: float = 680.0,
-        barge_in_rms_threshold: float = 1150.0,
-        barge_in_min_ms: int = 420,
-        silence_end_ms: int = 420,
-        min_utterance_ms: int = 300,
-        max_utterance_ms: int = 12000,
-        pre_roll_ms: int = 160,
+        speech_rms_threshold: float = 260.0,
+        barge_in_rms_threshold: float = 620.0,
+        barge_in_min_ms: int = 380,
+        silence_end_ms: int = 700,
+        min_utterance_ms: int = 260,
+        max_utterance_ms: int = 14000,
+        pre_roll_ms: int = 200,
         echo_guard_ms: int = 350,
         adaptive_noise_floor: bool = True,
         clock: Callable[[], float] | None = None,
@@ -391,8 +446,8 @@ class EnergyUtteranceSegmenter:
         self._active_voiced_frames = 0
         self._active_peak_rms = 0.0
 
-        # Adaptive ambient room floor & dynamic near-field caller voice lock
-        self._noise_floor_rms = 180.0
+        # Adaptive ambient room floor & dynamic near-field caller voice lock (comfortable phone levels)
+        self._noise_floor_rms = 90.0
         self._caller_voice_rms = 0.0
         self._was_ai_speaking = False
         self._last_ai_speaking_ended_at = 0.0
@@ -414,7 +469,7 @@ class EnergyUtteranceSegmenter:
             return self.speech_rms_threshold
         return max(
             self.speech_rms_threshold,
-            min(1250.0, self._noise_floor_rms * 2.2),
+            min(580.0, self._noise_floor_rms * 2.1),
             self._caller_voice_rms * 0.35,
         )
 
@@ -423,8 +478,8 @@ class EnergyUtteranceSegmenter:
             return self.barge_in_rms_threshold
         return max(
             self.barge_in_rms_threshold,
-            min(1850.0, self._noise_floor_rms * 3.0),
-            self._caller_voice_rms * 0.55,
+            min(950.0, self._noise_floor_rms * 2.8),
+            self._caller_voice_rms * 0.50,
         )
 
     def _chunk_ms(self, pcm_bytes: bytes) -> float:
@@ -457,11 +512,11 @@ class EnergyUtteranceSegmenter:
             return None
         if self.adaptive_noise_floor and mean_voiced_rms >= self.speech_rms_threshold:
             if self._caller_voice_rms <= 0.0:
-                self._caller_voice_rms = min(6000.0, max(900.0, mean_voiced_rms))
+                self._caller_voice_rms = min(4000.0, max(450.0, mean_voiced_rms))
             else:
                 self._caller_voice_rms = min(
-                    6000.0,
-                    max(900.0, self._caller_voice_rms * 0.75 + mean_voiced_rms * 0.25),
+                    4000.0,
+                    max(450.0, self._caller_voice_rms * 0.75 + mean_voiced_rms * 0.25),
                 )
         utterance = b"".join(self._active_chunks)
         self._reset_active()
@@ -534,8 +589,8 @@ class EnergyUtteranceSegmenter:
                 if self.adaptive_noise_floor and not is_ai_speaking and not in_echo_guard and rms > 15.0:
                     alpha = 0.03 if rms > self._noise_floor_rms else 0.08
                     self._noise_floor_rms = min(
-                        550.0,
-                        max(120.0, self._noise_floor_rms * (1.0 - alpha) + rms * alpha),
+                        260.0,
+                        max(70.0, self._noise_floor_rms * (1.0 - alpha) + rms * alpha),
                     )
                 self._pre_roll.append(pcm_16k)
                 self._pre_roll_len += len(pcm_16k)
@@ -585,7 +640,7 @@ class EnergyUtteranceSegmenter:
 
 _UDP_PATCH_INSTALLED = False
 _UDP_PORT_MIN = 40000
-_UDP_PORT_MAX = 40050
+_UDP_PORT_MAX = 40500
 _ORIG_CREATE_DATAGRAM_ENDPOINT: Any = None
 
 
@@ -729,6 +784,8 @@ class ActiveWhatsAppSession:
     silence_task: asyncio.Task[None] | None = None
     silence_reprompt_sent: bool = False
     silence_hangup_in_progress: bool = False
+    pending_incomplete_pcm: bytes = b""
+    pending_incomplete_hold_task: asyncio.Task[None] | None = None
 
 
 class WhatsAppWebRTCBridge:
@@ -787,6 +844,19 @@ class WhatsAppWebRTCBridge:
                 self.settings.wa_webrtc_port_min,
                 self.settings.wa_webrtc_port_max,
             )
+
+    @property
+    def udp_port_pool_size(self) -> int:
+        if self.settings.wa_webrtc_port_max >= self.settings.wa_webrtc_port_min > 0:
+            return (self.settings.wa_webrtc_port_max - self.settings.wa_webrtc_port_min) + 1
+        return 0
+
+    @property
+    def max_whatsapp_concurrency(self) -> int:
+        pool = self.udp_port_pool_size
+        if pool <= 0:
+            return 120
+        return max(10, min(120, pool // 4))
 
     def _create_peer_connection(self) -> Any:
         if self._peer_connection_factory is not None:
@@ -881,23 +951,13 @@ class WhatsAppWebRTCBridge:
         if conversation_context:
             context_lines.append(f"Recent WhatsApp Chat Context:\n{conversation_context[:2500]}")
         if context_lines:
-            agent_cfg = AgentRuntimeConfig(
-                agent_id=agent_cfg.agent_id,
-                organization_id=agent_cfg.organization_id,
-                name=agent_cfg.name,
-                language_primary=agent_cfg.language_primary,
+            agent_cfg = replace(
+                agent_cfg,
                 system_prompt=(
                     f"{agent_cfg.system_prompt}\n\n"
                     "LIVE WHATSAPP CALL CONTEXT:\n"
                     + "\n".join(context_lines)
                 ),
-                greeting_message=agent_cfg.greeting_message,
-                stt_provider=agent_cfg.stt_provider,
-                llm_provider=agent_cfg.llm_provider,
-                tts_provider=agent_cfg.tts_provider,
-                voice_id=agent_cfg.voice_id,
-                allow_whatsapp_transfer=agent_cfg.allow_whatsapp_transfer,
-                transfer_phone_number=agent_cfg.transfer_phone_number,
             )
 
         call_ctx = VoiceCallContext(
@@ -974,15 +1034,16 @@ class WhatsAppWebRTCBridge:
                 return
             session.outbound_track.enqueue_pcm(
                 fr.audio_bytes,
-                sample_rate=fr.sample_rate or STT_SAMPLE_RATE,
+                sample_rate=fr.sample_rate or WEBRTC_SAMPLE_RATE,
             )
 
         try:
             await session.runner.synthesize_text(
                 spoken,
-                sample_rate=STT_SAMPLE_RATE,
+                sample_rate=WEBRTC_SAMPLE_RATE,
                 on_frame=_emit,
             )
+            session.outbound_track.mark_stream_flushed()
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -1064,7 +1125,8 @@ class WhatsAppWebRTCBridge:
                     await asyncio.sleep(self.greeting_settle_s)
                 if session.terminated:
                     return
-                await session.runner.play_greeting(sample_rate=STT_SAMPLE_RATE)
+                await session.runner.play_greeting(sample_rate=WEBRTC_SAMPLE_RATE)
+                session.outbound_track.mark_stream_flushed()
                 if not session.terminated:
                     self._arm_silence_watchdog(session)
             except asyncio.CancelledError:
@@ -1121,11 +1183,12 @@ class WhatsAppWebRTCBridge:
     async def _consume_inbound_track(
         self, session: ActiveWhatsAppSession, track: Any
     ) -> None:
+        cfg = session.runner.agent_config
         segmenter = EnergyUtteranceSegmenter(
-            speech_rms_threshold=self.settings.wa_speech_min_rms,
-            barge_in_rms_threshold=self.settings.wa_barge_in_min_rms,
+            speech_rms_threshold=cfg.speech_min_rms,
+            barge_in_rms_threshold=cfg.barge_in_min_rms,
             barge_in_min_ms=self.settings.wa_barge_in_min_ms,
-            silence_end_ms=self.settings.wa_silence_end_ms,
+            silence_end_ms=cfg.silence_end_ms,
             echo_guard_ms=self.settings.vad_post_playback_echo_guard_ms,
         )
         try:
@@ -1148,6 +1211,12 @@ class WhatsAppWebRTCBridge:
                 ):
                     session.silence_reprompt_sent = False
                     self._cancel_silence_watchdog(session)
+                    if (
+                        session.pending_incomplete_hold_task is not None
+                        and not session.pending_incomplete_hold_task.done()
+                    ):
+                        session.pending_incomplete_hold_task.cancel()
+                        session.pending_incomplete_hold_task = None
 
                 if barge_in and not session.silence_hangup_in_progress:
                     session.runner.trigger_barge_in()
@@ -1162,7 +1231,7 @@ class WhatsAppWebRTCBridge:
                         session.outbound_track.clear_queue()
                         session.active_turn_task.cancel()
                     session.active_turn_task = asyncio.create_task(
-                        self._handle_utterance(session, utterance_pcm)
+                        self._handle_utterance(session, utterance_pcm, allow_incomplete_hold=True)
                     )
         except asyncio.CancelledError:
             pass
@@ -1173,16 +1242,63 @@ class WhatsAppWebRTCBridge:
                 exc,
             )
 
+    async def _flush_incomplete_after_hold(self, session: ActiveWhatsAppSession) -> None:
+        hold_ms = max(400, int(session.runner.agent_config.incomplete_hold_ms))
+        try:
+            await asyncio.sleep(hold_ms / 1000.0)
+            if session.terminated or session.silence_hangup_in_progress:
+                return
+            held = session.pending_incomplete_pcm
+            session.pending_incomplete_pcm = b""
+            if held:
+                session.active_turn_task = asyncio.create_task(
+                    self._handle_utterance(session, held, allow_incomplete_hold=False)
+                )
+        except asyncio.CancelledError:
+            pass
+
     async def _handle_utterance(
-        self, session: ActiveWhatsAppSession, utterance_pcm: bytes
+        self,
+        session: ActiveWhatsAppSession,
+        utterance_pcm: bytes,
+        *,
+        allow_incomplete_hold: bool = True,
     ) -> None:
+        incomplete_detected = False
+        combined_pcm = utterance_pcm
+        had_prefix = False
+        if session.pending_incomplete_pcm:
+            combined_pcm = session.pending_incomplete_pcm + utterance_pcm
+            session.pending_incomplete_pcm = b""
+            had_prefix = True
+
+        async def _check_incomplete_or_partial_phone(u_text: str, _stt_ms: int) -> None:
+            nonlocal incomplete_detected
+            if (
+                allow_incomplete_hold
+                and is_incomplete_utterance(u_text)
+                and len(combined_pcm) < 384000
+                and (not had_prefix or len(combined_pcm) < 256000)
+            ):
+                incomplete_detected = True
+                session.pending_incomplete_pcm = combined_pcm
+                logger.info(
+                    "Holding incomplete WhatsApp utterance/phone session=%s text=%r for %dms",
+                    session.session_id,
+                    u_text,
+                    session.runner.agent_config.incomplete_hold_ms,
+                )
+                raise asyncio.CancelledError("INCOMPLETE_HOLD")
+
         try:
             self._cancel_silence_watchdog(session)
             await session.runner.process_user_pcm(
-                utterance_pcm,
-                vad_ms=self.settings.wa_silence_end_ms,
-                sample_rate=STT_SAMPLE_RATE,
+                combined_pcm,
+                vad_ms=session.runner.agent_config.silence_end_ms,
+                sample_rate=WEBRTC_SAMPLE_RATE,
+                on_user_transcript=_check_incomplete_or_partial_phone,
             )
+            session.outbound_track.mark_stream_flushed()
             if session.runner.call_ctx.should_end_call and not session.terminated:
                 end_reason = session.runner.call_ctx.ended_reason or "COMPLETED"
                 if end_reason == "CALLER_REQUESTED_HANGUP":
@@ -1204,7 +1320,15 @@ class WhatsAppWebRTCBridge:
             elif not session.terminated:
                 self._arm_silence_watchdog(session)
         except asyncio.CancelledError:
-            pass
+            if incomplete_detected and not session.terminated:
+                if (
+                    session.pending_incomplete_hold_task is not None
+                    and not session.pending_incomplete_hold_task.done()
+                ):
+                    session.pending_incomplete_hold_task.cancel()
+                session.pending_incomplete_hold_task = asyncio.create_task(
+                    self._flush_incomplete_after_hold(session)
+                )
         except Exception as exc:
             logger.exception(
                 "WhatsApp WebRTC turn failed session=%s: %s", session.session_id, exc
@@ -1435,6 +1559,7 @@ class WhatsAppWebRTCBridge:
             session.ttl_task,
             session.greeting_task,
             session.silence_task,
+            session.pending_incomplete_hold_task,
             session.active_turn_task,
             *session.inbound_tasks,
         ):

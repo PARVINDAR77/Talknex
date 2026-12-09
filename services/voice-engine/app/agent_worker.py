@@ -98,6 +98,18 @@ _TOOL_INTENT_KEYWORDS = (
     "appointment",
     "slot",
     "schedule",
+    "order",
+    "status",
+    "track",
+    "tracking",
+    "delivery",
+    "shipment",
+    "invoice",
+    "ticket",
+    "booking",
+    "ऑर्डर",
+    "स्टेटस",
+    "ટ્રેક",
     "brochure",
     "whatsapp",
     "pdf",
@@ -362,11 +374,73 @@ _INCOMPLETE_TRAILING_WORDS = {
 }
 
 
-def is_incomplete_utterance(text: str) -> bool:
-    """Detect mid-sentence cutoffs (trailing ellipsis or dangling Hindi/English connectors)."""
+_SPOKEN_DIGIT_WORDS = {
+    "zero": 1, "oh": 1, "one": 1, "two": 1, "three": 1, "four": 1,
+    "five": 1, "six": 1, "seven": 1, "eight": 1, "nine": 1,
+    "shunya": 1, "ek": 1, "do": 1, "teen": 1, "char": 1, "chaar": 1,
+    "paanch": 1, "panch": 1, "chhe": 1, "che": 1, "saat": 1, "aath": 1, "nau": 1,
+    "शून्य": 1, "एक": 1, "दो": 1, "तीन": 1, "चार": 1, "पांच": 1, "पाँच": 1,
+    "छह": 1, "छे": 1, "सात": 1, "आठ": 1, "नौ": 1,
+    "શૂન્ય": 1, "એક": 1, "બે": 1, "ત્રણ": 1, "ચાર": 1, "પાંચ": 1,
+    "છ": 1, "સાત": 1, "આઠ": 1, "નવ": 1,
+}
+_PHONE_INTRO_RE = re.compile(
+    r"(?:\b(?:my\s+)?(?:mobile|phone|whatsapp|contact)\s*(?:number|no\.?)\s*(?:is|hai|:)?\b"
+    r"|mera\s+(?:mobile\s+|phone\s+)?number"
+    r"|मेरा\s+(?:मोबाइल\s+|फोन\s+)?नंबर"
+    r"|મારો\s+(?:મોબાઇલ\s+|ફોન\s+)?નંબર)",
+    re.IGNORECASE,
+)
+_INDIC_TO_ASCII_DIGITS = str.maketrans("०१२३४५६७८९૦૧૨૩૪૫૬૭૮૯", "01234567890123456789")
+
+
+def is_partial_phone_number(text: str) -> bool:
+    """Detect when caller is partway through dictating a 10-digit Indian mobile number (3-9 digits so far)."""
     cleaned = (text or "").strip()
     if not cleaned:
         return False
+    normalized = cleaned.translate(_INDIC_TO_ASCII_DIGITS)
+    if re.search(r"\b(?:bhk|crore|cr|lakh|lakhs|rupees|rs|inr|sq\s*ft|feet|year|202\d)\b", normalized, re.IGNORECASE):
+        return False
+    digit_runs = re.findall(r"\d+", normalized)
+    raw_digits = sum(len(r) for r in digit_runs)
+    tokens = [w.strip(".,!?।\"'-") for w in normalized.lower().split() if w.strip(".,!?।\"'-")]
+    spoken_digits = 0
+    i = 0
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok == "double" and i + 1 < len(tokens) and (tokens[i + 1] in _SPOKEN_DIGIT_WORDS or tokens[i + 1].isdigit()):
+            spoken_digits += 1
+        elif tok == "triple" and i + 1 < len(tokens) and (tokens[i + 1] in _SPOKEN_DIGIT_WORDS or tokens[i + 1].isdigit()):
+            spoken_digits += 2
+        elif tok in _SPOKEN_DIGIT_WORDS:
+            spoken_digits += 1
+        i += 1
+
+    total_digits = raw_digits + spoken_digits
+    if 3 <= total_digits <= 9:
+        non_digit_words = [
+            t for t in tokens
+            if not t.isdigit() and t not in _SPOKEN_DIGIT_WORDS and t not in ("double", "triple")
+        ]
+        if _PHONE_INTRO_RE.search(normalized) or len(non_digit_words) <= 6:
+            return True
+    if total_digits < 10 and _PHONE_INTRO_RE.search(normalized):
+        if len(tokens) <= 7:
+            return True
+    return False
+
+
+def is_incomplete_utterance(text: str) -> bool:
+    """Detect mid-sentence cutoffs, partial 10-digit mobile numbers, or dangling Hindi/English connectors."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return False
+    if is_pure_greeting(cleaned) or is_explicit_hangup_command(cleaned):
+        return False
+    # Check partial phone numbers BEFORE punctuation check because Whisper often appends '.' or '।' mid-number!
+    if is_partial_phone_number(cleaned):
+        return True
     if cleaned.endswith("...") or cleaned.endswith("…"):
         return True
     if cleaned[-1] in ("?", "!", "।"):
@@ -374,11 +448,8 @@ def is_incomplete_utterance(text: str) -> bool:
     words = [w.strip(".,!?।\"'…") for w in cleaned.lower().split() if w.strip(".,!?।\"'…")]
     if not words:
         return False
-    # Pure greetings ("Hello", "Namaste") and explicit hang-up commands are complete turns
-    if is_pure_greeting(cleaned) or is_explicit_hangup_command(cleaned):
-        return False
     # Short fragments ending with a dangling connector ("Okay, I'm so", "मुझे जानना है कि")
-    if len(words) <= 6 and words[-1] in _INCOMPLETE_TRAILING_WORDS:
+    if len(words) <= 8 and words[-1] in _INCOMPLETE_TRAILING_WORDS:
         return True
     return False
 
@@ -455,10 +526,31 @@ class AgentRuntimeConfig:
     voice_id: str = "hi-IN-SwaraNeural"
     allow_whatsapp_transfer: bool = True
     transfer_phone_number: str | None = None
+    voice_pitch_hz: int = 2
+    voice_speed_percent: int = 18
+    mic_sensitivity: str = "NORMAL"
+    speech_min_rms: float = 260.0
+    barge_in_min_rms: float = 620.0
+    silence_end_ms: int = 700
+    incomplete_hold_ms: int = 1600
 
     @property
     def opening_greeting(self) -> str:
         return self.greeting_message
+
+    @property
+    def edge_rate_str(self) -> str:
+        clamped = max(-25, min(40, int(self.voice_speed_percent)))
+        return f"{clamped:+d}%"
+
+    @property
+    def edge_pitch_str(self) -> str:
+        clamped = max(-12, min(12, int(self.voice_pitch_hz)))
+        return f"{clamped:+d}Hz"
+
+    @property
+    def sarvam_pace(self) -> float:
+        return max(0.75, min(1.5, round(1.0 + (float(self.voice_speed_percent) / 100.0), 2)))
 
 
 @dataclass
@@ -542,12 +634,15 @@ class VoiceSessionRunner:
 
         async def _synth(adapter: Any) -> list[TTSAudioFrame]:
             out: list[TTSAudioFrame] = []
-            async for frame in adapter.synthesize_stream(
-                text,
-                voice_id=self.agent_config.voice_id,
-                language=self.agent_config.language_primary,
-                sample_rate=sample_rate,
-            ):
+            synth_kwargs: dict[str, Any] = {
+                "voice_id": self.agent_config.voice_id,
+                "language": self.agent_config.language_primary,
+                "sample_rate": sample_rate,
+            }
+            if getattr(adapter, "provider_id", "") == "edge_neural":
+                synth_kwargs["rate"] = self.agent_config.edge_rate_str
+                synth_kwargs["pitch"] = self.agent_config.edge_pitch_str
+            async for frame in adapter.synthesize_stream(text, **synth_kwargs):
                 if self._barge_in_event.is_set():
                     break
                 pcm = strip_wav_header(frame.audio_bytes)
@@ -606,9 +701,10 @@ class VoiceSessionRunner:
         self,
         pcm_bytes: bytes,
         *,
-        vad_ms: int = 420,
+        vad_ms: int = 700,
         mean_rms: float | None = None,
-        sample_rate: int = 16000,
+        sample_rate: int = 48000,
+        on_user_transcript: Callable[[str, int], Awaitable[None]] | None = None,
     ) -> tuple[TurnOutput | None, bytes, int]:
         """Run STT -> RAG -> streaming LLM -> concurrent non-blocking TTS worker on raw 16kHz PCM."""
         if not pcm_bytes:
@@ -667,6 +763,7 @@ class VoiceSessionRunner:
                 pcm_bytes,
                 vad_ms=vad_ms,
                 mean_rms=effective_rms,
+                on_user_transcript=on_user_transcript,
                 on_clause=_on_clause,
             )
             await tts_queue.put(None)
@@ -722,6 +819,7 @@ class VoiceSessionRunner:
                 "channel": self.call_ctx.channel,
             },
         )
+        await self.tools.load_custom_tools(self.call_ctx)
         if self.agent_config.greeting_message:
             self._turn_counter += 1
             self.turns.append(
@@ -811,6 +909,14 @@ class VoiceSessionRunner:
                 self.call_ctx, reason=str(args.get("reason") or "COMPLETED")
             )
             return name, res
+        custom_names = {str(t.get("name") or "") for t in self.call_ctx.custom_tools}
+        if name and name in custom_names:
+            res = await self.tools.execute_custom_tool(
+                self.call_ctx,
+                tool_name=name,
+                arguments=args,
+            )
+            return name, res
         return name, None
 
     async def _run_s2s_turn(
@@ -830,7 +936,7 @@ class VoiceSessionRunner:
                 system_prompt=self.agent_config.system_prompt,
                 language=self.agent_config.language_primary,
                 voice_id=self.agent_config.voice_id,
-                tools=self.tools.tool_schemas(),
+                tools=self.tools.tool_schemas(self.call_ctx),
             ):
                 if ev.latency_ms is not None and first_ms is None:
                     first_ms = int(round(ev.latency_ms))
@@ -1016,7 +1122,11 @@ class VoiceSessionRunner:
         turn_messages.append(LLMMessage(role="user", content=user_text))
 
         # 3. Streaming LLM (attach heavy tool schemas ONLY when caller intent requests an action!)
-        active_tools = self.tools.tool_schemas() if needs_tool_schemas(user_text) else None
+        active_tools = (
+            self.tools.tool_schemas(self.call_ctx)
+            if (needs_tool_schemas(user_text) or bool(self.call_ctx.custom_tools))
+            else None
+        )
         llm_t0 = time.perf_counter()
         llm_ttft_ms = 0
         agent_text = ""
@@ -1374,7 +1484,11 @@ class VoiceSessionRunner:
             )
         turn_messages.append(LLMMessage(role="user", content=user_text))
 
-        active_tools = self.tools.tool_schemas() if needs_tool_schemas(user_text) else None
+        active_tools = (
+            self.tools.tool_schemas(self.call_ctx)
+            if (needs_tool_schemas(user_text) or bool(self.call_ctx.custom_tools))
+            else None
+        )
         llm_t0 = time.perf_counter()
         llm_ttft_ms = 0
         used_llm = self.agent_config.llm_provider
@@ -1615,6 +1729,14 @@ async def fetch_agent_runtime_config(
                 if resp.status_code == 200:
                     body = resp.json()
                     data = body.get("data", body)
+                    vc = data.get("voiceConfig") if isinstance(data.get("voiceConfig"), dict) else {}
+                    mic_sens = str(vc.get("micSensitivity") or "NORMAL").upper()
+                    default_speech_rms = (
+                        180.0 if mic_sens == "HIGH" else (420.0 if mic_sens == "NOISY_OFFICE" else settings.wa_speech_min_rms)
+                    )
+                    default_barge_rms = (
+                        480.0 if mic_sens == "HIGH" else (880.0 if mic_sens == "NOISY_OFFICE" else settings.wa_barge_in_min_rms)
+                    )
                     return AgentRuntimeConfig(
                         agent_id=agent_id,
                         organization_id=organization_id,
@@ -1636,6 +1758,13 @@ async def fetch_agent_runtime_config(
                             data.get("allowWhatsAppTransfer", True)
                         ),
                         transfer_phone_number=data.get("transferPhoneNumber"),
+                        voice_pitch_hz=max(-12, min(12, int(vc.get("pitchHz", 2)))),
+                        voice_speed_percent=max(-25, min(40, int(vc.get("speedPercent", 18)))),
+                        mic_sensitivity=mic_sens,
+                        speech_min_rms=float(vc.get("speechMinRms", default_speech_rms)),
+                        barge_in_min_rms=float(vc.get("bargeInMinRms", default_barge_rms)),
+                        silence_end_ms=max(450, min(1400, int(vc.get("silenceEndMs", settings.wa_silence_end_ms)))),
+                        incomplete_hold_ms=max(600, min(2500, int(vc.get("incompleteHoldMs", settings.wa_incomplete_hold_ms)))),
                     )
         except Exception as exc:
             logger.warning("Falling back to default AgentRuntimeConfig: %s", exc)
@@ -1821,9 +1950,9 @@ class LiveTurnController:
         """Track ambient noise floor and evaluate Strict Near-Field Smart Barge-In while AI is speaking."""
         st = self.state
         if not st.speech_active and not st.is_ai_speaking and rms > 15.0:
-            if rms < max(680.0, st.noise_floor_rms * 2.2):
+            if rms < max(360.0, st.noise_floor_rms * 2.1):
                 alpha = 0.03 if rms > st.noise_floor_rms else 0.08
-                st.noise_floor_rms = min(550.0, max(120.0, st.noise_floor_rms * (1.0 - alpha) + rms * alpha))
+                st.noise_floor_rms = min(260.0, max(70.0, st.noise_floor_rms * (1.0 - alpha) + rms * alpha))
             return False
         if not (st.is_ai_speaking and st.speech_active and st.allow_barge_in):
             return False
@@ -1833,8 +1962,8 @@ class LiveTurnController:
             return False
         dyn_barge_thr = max(
             float(self.settings.vad_barge_in_min_rms),
-            min(1850.0, st.noise_floor_rms * 3.0),
-            st.caller_nearfield_rms * 0.52,
+            min(950.0, st.noise_floor_rms * 2.8),
+            st.caller_nearfield_rms * 0.48,
         )
         avg_rms = sum(st.speech_rms_samples) / max(1, len(st.speech_rms_samples))
         recent = st.speech_rms_samples[-6:]
@@ -2053,9 +2182,9 @@ class LiveTurnController:
                 return
 
             dyn_listen_thr = max(
-                380.0,
-                min(1250.0, st.noise_floor_rms * 2.2),
-                st.caller_nearfield_rms * 0.32,
+                220.0,
+                min(580.0, st.noise_floor_rms * 2.1),
+                st.caller_nearfield_rms * 0.28,
             )
             if len(pcm_bytes) < 5600 or mean_rms < dyn_listen_thr:
                 logger.debug(
@@ -2233,7 +2362,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
             language=agent_cfg.language_primary,
             model=primary_tts_adapter.model,
             sample_rate=OUT_SAMPLE_RATE,
-            pace=settings.sarvam_tts_pace,
+            pace=agent_cfg.sarvam_pace,
         )
         asyncio.create_task(sarvam_ws_session.connect())
 

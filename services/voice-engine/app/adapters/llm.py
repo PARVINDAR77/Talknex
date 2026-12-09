@@ -25,13 +25,13 @@ def _format_openai_messages(messages: list[LLMMessage]) -> list[dict[str, str]]:
     return formatted
 
 
+# Live verified multilingual Groq chat models (excludes Arabic-only allam-2-7b and 404 llama-3.1-8b-instant)
 GROQ_FAST_FALLBACK_MODELS = (
     "qwen/qwen3.8-27b",
-    "allam-2-7b",
     "openai/gpt-oss-20b",
-    "llama-3.1-8b-instant",
+    "openai/gpt-oss-120b",
 )
-_GROQ_NO_TOOL_MODELS = {"allam-2-7b"}
+_GROQ_NO_TOOL_MODELS: set[str] = set()
 
 
 class GroqLLMAdapter(BaseLLMAdapter):

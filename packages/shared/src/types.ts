@@ -424,6 +424,53 @@ export interface OverviewDashboardData {
 // TALKNEX VOICE AI, RAG & TELEPHONY MODELS
 // ==========================================
 
+export type VoiceMicSensitivity = 'HIGH' | 'NORMAL' | 'NOISY_OFFICE';
+
+export interface VoiceAgentVoiceConfig {
+  pitchHz: number;
+  speedPercent: number;
+  micSensitivity: VoiceMicSensitivity;
+  speechMinRms: number;
+  bargeInMinRms: number;
+  silenceEndMs: number;
+  incompleteHoldMs: number;
+}
+
+export const DEFAULT_VOICE_AGENT_CONFIG: VoiceAgentVoiceConfig = {
+  pitchHz: 2,
+  speedPercent: 18,
+  micSensitivity: 'NORMAL',
+  speechMinRms: 260,
+  bargeInMinRms: 620,
+  silenceEndMs: 700,
+  incompleteHoldMs: 1600
+};
+
+export function normalizeVoiceAgentConfig(raw: unknown): VoiceAgentVoiceConfig {
+  const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  const rawSens = String(obj.micSensitivity || 'NORMAL').toUpperCase();
+  const micSensitivity: VoiceMicSensitivity =
+    rawSens === 'HIGH' || rawSens === 'NOISY_OFFICE' ? rawSens : 'NORMAL';
+  const defaultSpeechRms = micSensitivity === 'HIGH' ? 180 : micSensitivity === 'NOISY_OFFICE' ? 420 : 260;
+  const defaultBargeRms = micSensitivity === 'HIGH' ? 480 : micSensitivity === 'NOISY_OFFICE' ? 880 : 620;
+
+  const clampNum = (v: unknown, fallback: number, min: number, max: number) => {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(n)));
+  };
+
+  return {
+    pitchHz: clampNum(obj.pitchHz, DEFAULT_VOICE_AGENT_CONFIG.pitchHz, -12, 12),
+    speedPercent: clampNum(obj.speedPercent, DEFAULT_VOICE_AGENT_CONFIG.speedPercent, -20, 35),
+    micSensitivity,
+    speechMinRms: clampNum(obj.speechMinRms, defaultSpeechRms, 120, 700),
+    bargeInMinRms: clampNum(obj.bargeInMinRms, defaultBargeRms, 320, 1400),
+    silenceEndMs: clampNum(obj.silenceEndMs, DEFAULT_VOICE_AGENT_CONFIG.silenceEndMs, 450, 1400),
+    incompleteHoldMs: clampNum(obj.incompleteHoldMs, DEFAULT_VOICE_AGENT_CONFIG.incompleteHoldMs, 600, 2500)
+  };
+}
+
 export interface VoiceAgentModel {
   id: string;
   organizationId: string;
@@ -437,6 +484,7 @@ export interface VoiceAgentModel {
   llmProvider: string;
   ttsProvider: string;
   voiceId: string;
+  voiceConfig?: VoiceAgentVoiceConfig;
   creditMultiplierBps: number;
   allowWhatsAppTransfer: boolean;
   transferPhoneNumber?: string | null;

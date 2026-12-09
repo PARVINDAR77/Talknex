@@ -23,6 +23,7 @@ import {
   type ConvozaBridgeConfigData,
   type PortalWebhookDelivery
 } from '../../../services/portal';
+import { AgentToolsPanel } from '../../../components/portal/AgentToolsPanel';
 
 export default function PortalIntegrationsPage() {
   const [loading, setLoading] = useState(true);
@@ -838,6 +839,8 @@ export default function PortalIntegrationsPage() {
           )}
         </div>
       </div>
+
+      <AgentToolsPanel />
 
       {deletingHook && (
         <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">

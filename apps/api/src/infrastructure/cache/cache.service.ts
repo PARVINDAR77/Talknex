@@ -156,6 +156,33 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     this.inMemoryCache.delete(key);
   }
 
+  async incr(key: string): Promise<number> {
+    try {
+      if (this.isRedisConnected && this.redisClient) {
+        return await this.redisClient.incr(key);
+      }
+    } catch {
+      // Fallback to bounded LRU
+    }
+
+    const raw = this.getMemoryLru(key);
+    const next = (raw ? Number(raw) : 0) + 1;
+    this.setMemoryLru(key, String(next), 86400 * 30);
+    return next;
+  }
+
+  async getRaw(key: string): Promise<string | null> {
+    try {
+      if (this.isRedisConnected && this.redisClient) {
+        return await this.redisClient.get(key);
+      }
+    } catch {
+      // Fallback to bounded LRU
+    }
+
+    return this.getMemoryLru(key);
+  }
+
   async incrWithExpiry(key: string, ttlSeconds: number): Promise<number> {
     try {
       if (this.isRedisConnected && this.redisClient) {

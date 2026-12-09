@@ -99,8 +99,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: 768M
+          cpus: "4.0"
+          memory: 3G
     depends_on:
       postgres:
         condition: service_healthy
@@ -124,11 +124,11 @@ services:
       INTERNAL_API_URL: http://api:4000
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
       WA_WEBRTC_PORT_MIN: "40000"
-      WA_WEBRTC_PORT_MAX: "40050"
+      WA_WEBRTC_PORT_MAX: "40500"
       PUBLIC_IP: "${PUBLIC_IP:-95.111.242.173}"
     ports:
       - "127.0.0.1:${VOICE_ENGINE_HOST_PORT:-8081}:8081"
-      - "40000-40050:40000-40050/udp"
+      - "40000-40500:40000-40500/udp"
 
   voice-worker:
     build:
@@ -144,8 +144,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: 1G
+          cpus: "3.0"
+          memory: 2G
     depends_on:
       postgres:
         condition: service_healthy
@@ -183,8 +183,8 @@ services:
     deploy:
       resources:
         limits:
-          cpus: "1.5"
-          memory: 768M
+          cpus: "2.0"
+          memory: 1536M
     depends_on:
       postgres:
         condition: service_healthy

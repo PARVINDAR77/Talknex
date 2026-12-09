@@ -13,6 +13,8 @@ import {
   WhatsAppTerminateMetaRequestDto
 } from './dto/voice.dto';
 import { VoiceService } from './voice.service';
+import { AgentToolsService } from '../agent-tools/agent-tools.service';
+import { ExecuteCustomToolInternalDto } from '../agent-tools/dto/agent-tools.dto';
 
 @ApiTags('Internal Voice Engine Hooks')
 @Controller('internal/voice')
@@ -20,7 +22,10 @@ import { VoiceService } from './voice.service';
 @SkipCsrf()
 @UseGuards(InternalServiceGuard)
 export class VoiceInternalController {
-  constructor(private readonly voiceService: VoiceService) {}
+  constructor(
+    private readonly voiceService: VoiceService,
+    private readonly agentToolsService: AgentToolsService
+  ) {}
 
   @Get('agent-config')
   @ApiOperation({ summary: 'Fetch runtime voice agent persona, prompts, and providers' })
@@ -83,5 +88,31 @@ export class VoiceInternalController {
   @ApiOperation({ summary: 'Forward signed Meta WhatsApp call termination signal to CONVOZA immediately' })
   async terminateWhatsAppMetaCall(@Body() dto: WhatsAppTerminateMetaRequestDto) {
     return this.voiceService.terminateWhatsAppMetaCall(dto);
+  }
+
+  @Get('agent-tools')
+  @ApiOperation({ summary: 'List active dynamic external API tool schemas for a voice agent' })
+  async getAgentTools(
+    @Query('organizationId') organizationId: string,
+    @Query('agentId') agentId?: string
+  ) {
+    const tools = await this.agentToolsService.getRuntimeToolDefinitionsForAgent(
+      organizationId,
+      agentId || null
+    );
+    return { tools };
+  }
+
+  @Post('tools/execute-custom')
+  @ApiOperation({ summary: 'Execute a tenant-configured external API tool on behalf of a live voice caller' })
+  async executeCustomTool(@Body() dto: ExecuteCustomToolInternalDto) {
+    return this.agentToolsService.executeToolForCaller({
+      organizationId: dto.organizationId,
+      agentId: dto.agentId ?? null,
+      toolName: dto.toolName,
+      arguments: dto.arguments || {},
+      callerPhone: dto.callerPhone || '',
+      channel: dto.channel || 'WHATSAPP_VOICE'
+    });
   }
 }

@@ -6,6 +6,7 @@ import { WebhooksModule } from '../webhooks/webhooks.module';
 import { LeadsQualificationModule } from '../leads-qualification/leads-qualification.module';
 import { AdminModule } from '../admin/admin.module';
 import { ConvozaBridgeModule } from '../convoza-bridge/convoza-bridge.module';
+import { AgentToolsModule } from '../agent-tools/agent-tools.module';
 import { CAMPAIGNS_DIALER_QUEUE } from '../campaigns/campaigns.service';
 import { VoiceController } from './voice.controller';
 import { VoiceInternalController } from './voice-internal.controller';
@@ -19,7 +20,8 @@ import { VoiceService } from './voice.service';
     WebhooksModule,
     LeadsQualificationModule,
     AdminModule,
-    ConvozaBridgeModule
+    ConvozaBridgeModule,
+    AgentToolsModule
   ],
   controllers: [VoiceController, VoiceInternalController],
   providers: [VoiceService],

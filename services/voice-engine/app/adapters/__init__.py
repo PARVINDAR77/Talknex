@@ -260,7 +260,10 @@ def build_tts_router(
     resolved_el_key = (el_key or settings.elevenlabs_api_key or "").strip()
 
     registry: dict[str, BaseTTSAdapter] = {
-        "edge_neural": EdgeNeuralTTSAdapter(rate=settings.edge_tts_rate),
+        "edge_neural": EdgeNeuralTTSAdapter(
+            rate=settings.edge_tts_rate,
+            pitch=settings.edge_tts_pitch,
+        ),
         "sarvam_bulbul": SarvamBulbulTTSAdapter(
             resolved_sv_key,
             model=sv_model or settings.sarvam_tts_model,

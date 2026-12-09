@@ -647,5 +647,100 @@ export const portalApi = {
       method: 'PATCH',
       body: JSON.stringify(cleanPayload)
     });
+  },
+
+  // Live External Lookups (Shopify, WooCommerce, Custom Business Systems)
+  listAgentTools(agentId?: string): Promise<AgentApiToolItem[]> {
+    const qs = agentId ? `?agentId=${encodeURIComponent(agentId)}` : '';
+    return apiFetch<AgentApiToolItem[]>(`/app/agent-tools${qs}`);
+  },
+  createAgentTool(dto: {
+    agentId?: string | null;
+    name?: string;
+    displayName?: string;
+    description?: string;
+    presetType?: 'CUSTOM_REST' | 'SHOPIFY_ORDER_LOOKUP' | 'WOOCOMMERCE_ORDER_LOOKUP';
+    storeDomain?: string;
+    httpMethod?: 'GET' | 'POST';
+    endpointUrl?: string;
+    authType?: 'NONE' | 'BEARER' | 'API_KEY_HEADER' | 'BASIC';
+    authHeaderName?: string;
+    authSecret?: string;
+    responseFields?: string[];
+    requireVerifiedPhone?: boolean;
+    timeoutMs?: number;
+    isActive?: boolean;
+  }): Promise<AgentApiToolItem> {
+    return apiFetch<AgentApiToolItem>('/app/agent-tools', {
+      method: 'POST',
+      body: JSON.stringify(dto)
+    });
+  },
+  updateAgentTool(
+    id: string,
+    dto: Partial<{
+      displayName: string;
+      description: string;
+      endpointUrl: string;
+      authType: 'NONE' | 'BEARER' | 'API_KEY_HEADER' | 'BASIC';
+      authHeaderName: string | null;
+      authSecret: string;
+      responseFields: string[];
+      requireVerifiedPhone: boolean;
+      timeoutMs: number;
+      isActive: boolean;
+    }>
+  ): Promise<AgentApiToolItem> {
+    return apiFetch<AgentApiToolItem>(`/app/agent-tools/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(dto)
+    });
+  },
+  deleteAgentTool(id: string): Promise<{ deleted: true; id: string }> {
+    return apiFetch<{ deleted: true; id: string }>(`/app/agent-tools/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+  testAgentTool(
+    id: string,
+    dto: { arguments?: Record<string, unknown>; callerPhone?: string }
+  ): Promise<AgentApiToolTestResult> {
+    return apiFetch<AgentApiToolTestResult>(`/app/agent-tools/${encodeURIComponent(id)}/test`, {
+      method: 'POST',
+      body: JSON.stringify(dto)
+    });
   }
 };
+
+export interface AgentApiToolItem {
+  id: string;
+  organizationId: string;
+  agentId: string | null;
+  name: string;
+  displayName: string;
+  description: string;
+  presetType: 'CUSTOM_REST' | 'SHOPIFY_ORDER_LOOKUP' | 'WOOCOMMERCE_ORDER_LOOKUP';
+  httpMethod: 'GET' | 'POST';
+  endpointUrl: string;
+  authType: 'NONE' | 'BEARER' | 'API_KEY_HEADER' | 'BASIC';
+  authHeaderName: string | null;
+  hasAuthSecret: boolean;
+  parametersSchema: Record<string, unknown>;
+  responseFields: string[];
+  requireVerifiedPhone: boolean;
+  timeoutMs: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentApiToolTestResult {
+  ok: boolean;
+  toolName: string;
+  displayName: string;
+  statusCode: number | null;
+  durationMs: number;
+  data?: Record<string, unknown>;
+  summaryText: string;
+  error?: string;
+}

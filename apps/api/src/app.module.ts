@@ -35,6 +35,7 @@ import { CampaignsModule } from './modules/campaigns/campaigns.module';
 import { VoiceModule } from './modules/voice/voice.module';
 import { AppPortalModule } from './modules/app-portal/app-portal.module';
 import { ConvozaBridgeModule } from './modules/convoza-bridge/convoza-bridge.module';
+import { AgentToolsModule } from './modules/agent-tools/agent-tools.module';
 
 const bullRootImports = isBullMqEnabled()
   ? [
@@ -116,7 +117,8 @@ const bullRootImports = isBullMqEnabled()
     CampaignsModule,
     VoiceModule,
     AppPortalModule,
-    ConvozaBridgeModule
+    ConvozaBridgeModule,
+    AgentToolsModule
   ],
   providers: [
     {

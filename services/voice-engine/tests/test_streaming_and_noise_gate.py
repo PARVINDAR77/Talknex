@@ -73,13 +73,13 @@ def test_groq_candidate_models_prioritize_qwen_fast_then_fallbacks() -> None:
     adapter = GroqLLMAdapter("gsk_test")
     candidates = adapter._candidate_models()
     assert candidates[0] == "qwen/qwen3.8-27b"
-    assert "allam-2-7b" in candidates
     assert "openai/gpt-oss-20b" in candidates
-    # When tool schemas are attached, models that do not support tool calling must be skipped!
+    assert "openai/gpt-oss-120b" in candidates
+    # Arabic-only allam-2-7b and unavailable 404 llama-3.1-8b-instant must NEVER be used!
+    assert "allam-2-7b" not in candidates
+    assert "llama-3.1-8b-instant" not in candidates
     tool_candidates = adapter._candidate_models(require_tools=True)
-    assert "allam-2-7b" not in tool_candidates
-    assert "openai/gpt-oss-20b" in tool_candidates
-    assert "llama-3.1-8b-instant" in tool_candidates
+    assert tool_candidates == ["qwen/qwen3.8-27b", "openai/gpt-oss-20b", "openai/gpt-oss-120b"]
 
 
 def test_incomplete_utterance_detector_holds_mid_sentence_pauses() -> None:
@@ -582,19 +582,38 @@ async def test_edge_neural_tts_uses_fast_rate_skips_punctuation_and_sarvam_uses_
     from app.adapters.tts import EdgeNeuralTTSAdapter
 
     edge = EdgeNeuralTTSAdapter()
-    assert edge.rate == "+25%"
+    assert edge.rate == "+18%"
+    assert edge.pitch == "+2Hz"
 
     # Punctuation-only clauses MUST yield zero frames cleanly without raising!
     frames = []
-    async for fr in edge.synthesize_stream("... । !", language="hi-IN", sample_rate=16000):
+    async for fr in edge.synthesize_stream("... । !", language="hi-IN", sample_rate=48000):
         frames.append(fr)
     assert frames == []
 
-    # Sarvam WS & REST adapters default to crisp fast sales pace (1.22x)
+    # Sarvam WS & REST adapters default to crisp smooth sales pace (1.15x)
     sarvam_ws = SarvamPersistentWSSession("sk_test", speaker="priya", language="hi-IN")
-    assert sarvam_ws.pace == pytest.approx(1.22, abs=0.01)
+    assert sarvam_ws.pace == pytest.approx(1.15, abs=0.01)
     sarvam_rest = SarvamBulbulTTSAdapter("sk_test")
-    assert sarvam_rest.pace == pytest.approx(1.22, abs=0.01)
+    assert sarvam_rest.pace == pytest.approx(1.15, abs=0.01)
+
+
+def test_partial_phone_number_and_incomplete_utterance_detection() -> None:
+    from app.agent_worker import is_partial_phone_number
+
+    # Mid-mobile-number pauses (even when Whisper appends '.' or '।') MUST hold!
+    assert is_partial_phone_number("Mera number hai 98765.") is True
+    assert is_incomplete_utterance("Mera number hai 98765.") is True
+    assert is_partial_phone_number("63591।") is True
+    assert is_incomplete_utterance("63591।") is True
+    assert is_partial_phone_number("nine eight seven six five") is True
+    assert is_partial_phone_number("मेरा नंबर है छह तीन पांच नौ एक") is True
+    assert is_partial_phone_number("My mobile number is") is True
+
+    # Full 10-digit number and normal price/BHK queries must NOT be held!
+    assert is_partial_phone_number("Mera number hai 9876543210") is False
+    assert is_partial_phone_number("3 BHK ka rate 1.08 crore hai kya?") is False
+    assert is_partial_phone_number("Website aur CRM dono banwana hai") is False
 
 
 def test_groq_whisper_rejects_office_chatter_compression_and_no_speech_hallucinations() -> None:

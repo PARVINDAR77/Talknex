@@ -22,6 +22,7 @@ import {
   UserRole,
   VoiceAgentModel,
   VoiceChannel,
+  normalizeVoiceAgentConfig,
   paiseToInrNumber
 } from '@talknex/shared';
 import { resolveAgentCreditMultiplierBps } from '@talknex/config';
@@ -60,6 +61,7 @@ export class AppPortalService {
       llmProvider: row.llmProvider,
       ttsProvider: row.ttsProvider,
       voiceId: row.voiceId,
+      voiceConfig: normalizeVoiceAgentConfig(row.voiceConfig),
       creditMultiplierBps: row.creditMultiplierBps ?? 100,
       allowWhatsAppTransfer: Boolean(row.allowWhatsAppTransfer),
       transferPhoneNumber: row.transferPhoneNumber ?? null,
@@ -331,6 +333,7 @@ export class AppPortalService {
         llmProvider: dto.llmProvider,
         ttsProvider: dto.ttsProvider,
         voiceId: dto.voiceId.trim(),
+        voiceConfig: normalizeVoiceAgentConfig(dto.voiceConfig) as any,
         creditMultiplierBps: multiplierBps,
         allowWhatsAppTransfer: dto.allowWhatsAppTransfer ?? true,
         transferPhoneNumber: dto.transferPhoneNumber?.trim() || null,
@@ -378,6 +381,14 @@ export class AppPortalService {
         ...(dto.llmProvider !== undefined ? { llmProvider: dto.llmProvider } : {}),
         ...(dto.ttsProvider !== undefined ? { ttsProvider: dto.ttsProvider } : {}),
         ...(dto.voiceId !== undefined ? { voiceId: dto.voiceId.trim() } : {}),
+        ...(dto.voiceConfig !== undefined
+          ? {
+              voiceConfig: normalizeVoiceAgentConfig({
+                ...normalizeVoiceAgentConfig((existing as any).voiceConfig),
+                ...dto.voiceConfig
+              }) as any
+            }
+          : {}),
         ...(dto.allowWhatsAppTransfer !== undefined
           ? { allowWhatsAppTransfer: dto.allowWhatsAppTransfer }
           : {}),

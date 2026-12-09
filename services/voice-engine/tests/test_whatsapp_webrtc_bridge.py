@@ -1015,7 +1015,7 @@ async def test_whatsapp_bridge_silence_watchdog_resets_when_caller_speaks_and_ho
     loud_48k = _make_sine_pcm16(48000, 20, amp=4500)
     silent_48k = b"\x00\x00" * 960
     frames = [_build_audio_frame(loud_48k, pts=i * 960) for i in range(20)]
-    frames += [_build_audio_frame(silent_48k, pts=(20 + i) * 960) for i in range(25)]
+    frames += [_build_audio_frame(silent_48k, pts=(20 + i) * 960) for i in range(38)]
     frames.append(None)
     # Mark explicit hold grace as if caller said "ek minute ruko"
     sess.runner.call_ctx.hold_grace_active = True
@@ -1033,6 +1033,152 @@ async def test_whatsapp_bridge_silence_watchdog_resets_when_caller_speaks_and_ho
     assert sess.silence_reprompt_sent is False  # Still patiently holding (110ms < 260ms)!
     await asyncio.sleep(0.20)
     assert sess.silence_reprompt_sent is True   # Now 310ms > 260ms -> check-in fired cleanly!
+
+    await bridge.shutdown()
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_outbound_track_anti_crack_prebuffer_and_smooth_fade_ramps() -> None:
+    track = OutboundAIAudioTrack(pacing=True, prebuffer_ms=120)
+    # Enqueue only 40ms of 48kHz PCM (< 120ms prebuffer) -> recv emits silence while prebuffering
+    pcm_40ms = _make_sine_pcm16(48000, 40, amp=12000)
+    track.enqueue_pcm(pcm_40ms, sample_rate=48000)
+    f_pre = await track.recv()
+    assert bytes(f_pre.planes[0]) == b"\x00" * 1920
+
+    # Flush stream (e.g. short clip finished) -> next frame plays with smooth 4ms fade-in (sample 0 == 0)
+    track.mark_stream_flushed()
+    f_on = await track.recv()
+    s_on = array.array("h")
+    s_on.frombytes(bytes(f_on.planes[0]))
+    assert s_on[0] == 0
+    assert max(abs(x) for x in s_on) > 4000
+
+    # Last frame fades smoothly to 0 at end (no pop/crack on tail!)
+    f_tail = await track.recv()
+    s_tail = array.array("h")
+    s_tail.frombytes(bytes(f_tail.planes[0]))
+    assert s_tail[-1] == 0
+    track.stop()
+
+
+def test_energy_segmenter_captures_comfortable_320_rms_phone_voice_without_shouting() -> None:
+    now = [50.0]
+    seg = EnergyUtteranceSegmenter(clock=lambda: now[0])
+    hum_100 = _make_sine_pcm16(16000, 20, amp=145)       # ~102 RMS (quiet room/AC)
+    normal_340 = _make_sine_pcm16(16000, 20, amp=490)    # ~346 RMS (comfortable phone speaking voice)
+    sil = b"\x00\x00" * 320
+
+    for _ in range(30):
+        now[0] += 0.02
+        bi, utt = seg.push_pcm(hum_100, is_ai_speaking=False)
+        assert bi is False and utt is None
+
+    emitted: bytes | None = None
+    for _ in range(25):  # 500ms comfortable speech
+        now[0] += 0.02
+        _bi, utt = seg.push_pcm(normal_340, is_ai_speaking=False)
+    for _ in range(40):  # 800ms silence (> 700ms default)
+        now[0] += 0.02
+        _bi, utt = seg.push_pcm(sil, is_ai_speaking=False)
+        if utt is not None:
+            emitted = utt
+            break
+    assert emitted is not None
+    assert len(emitted) >= 320 * 2 * 20
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_bridge_holds_partial_mobile_number_and_combines_complete_number() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="secret-min-32-chars-for-wa-phone-hold",
+        PUBLIC_IP="95.111.242.173",
+    )
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"ok": True}))
+    )
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever, http_client=http_client)
+    seen_transcripts: list[str] = []
+
+    async def _runner_factory(**kwargs: Any) -> VoiceSessionRunner:
+        runner = VoiceSessionRunner(
+            settings=settings,
+            call_ctx=VoiceCallContext(
+                call_record_id=kwargs["call_record_id"],
+                organization_id=kwargs["organization_id"],
+                agent_id=kwargs["agent_id"],
+                room_name=kwargs["session_id"],
+                channel="WHATSAPP",
+                caller_number=kwargs["caller_number"],
+            ),
+            agent_config=AgentRuntimeConfig(
+                agent_id=kwargs["agent_id"],
+                organization_id=kwargs["organization_id"],
+                name="Riya",
+                stt_provider="sandbox",
+                llm_provider="sandbox",
+                tts_provider="sandbox",
+                incomplete_hold_ms=400,
+            ),
+            retriever=retriever,
+            tools=tools,
+            http_client=http_client,
+            audio_output_callback=kwargs["audio_output_callback"],
+        )
+        orig_stt = runner.stt_router.chain[0]
+
+        async def _split_phone_stt(audio_bytes: bytes, *, language: str = "hi-IN", sample_rate: int = 16000):
+            from app.adapters.base import STTTranscript
+
+            # Part 1 alone (~16KB) -> partial 5 digits; Part 1 + Part 2 (~32KB) -> full 10 digits!
+            txt = "Mera number hai 98765." if len(audio_bytes) < 20000 else "Mera number hai 9876543210."
+            seen_transcripts.append(txt)
+            return STTTranscript(text=txt, language="hi-IN", confidence=0.98, is_final=True, latency_ms=10.0, provider_id="sandbox")
+
+        orig_stt.transcribe = _split_phone_stt  # type: ignore[method-assign]
+        return runner
+
+    bridge = WhatsAppWebRTCBridge(
+        settings=settings,
+        retriever=retriever,
+        tools=tools,
+        ice_gather_timeout_s=0.1,
+        unanswered_ttl_s=5.0,
+        greeting_settle_s=0.01,
+        silence_reprompt_sec=5.0,
+        peer_connection_factory=lambda stun: _FakePeerConnection(stun),
+        runner_factory=_runner_factory,
+        track_pacing=False,
+    )
+    await bridge.create_outbound_offer(
+        session_id="wa-phone-hold-1",
+        call_record_id="call-phone-hold-1",
+        organization_id="org-1",
+        agent_id="agent-riya",
+        caller_number="+919876543210",
+    )
+    sess = bridge.sessions["wa-phone-hold-1"]
+    part1 = _make_sine_pcm16(16000, 400, amp=2000)  # 12800B
+    part2 = _make_sine_pcm16(16000, 400, amp=2000)  # 12800B
+
+    # Part 1 ("Mera number hai 98765.") MUST be held without replying yet!
+    await bridge._handle_utterance(sess, part1, allow_incomplete_hold=True)
+    assert sess.pending_incomplete_pcm == part1
+    assert not any(t["speaker"] == "USER" for t in sess.runner.turns)
+
+    # Caller speaks Part 2 ("43210") within hold window -> combined into ONE complete 10-digit turn!
+    await bridge._handle_utterance(sess, part2, allow_incomplete_hold=True)
+    assert sess.pending_incomplete_pcm == b""
+    user_turns = [t["text"] for t in sess.runner.turns if t["speaker"] == "USER"]
+    assert user_turns == ["Mera number hai 9876543210."]
+    assert len(seen_transcripts) == 2
 
     await bridge.shutdown()
     await http_client.aclose()
