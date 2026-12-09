@@ -9,7 +9,8 @@ import {
   SendWhatsAppBrochureToolDto,
   TransferHumanToolDto,
   VoiceCallCompletedRequestDto,
-  VoiceCallStartedRequestDto
+  VoiceCallStartedRequestDto,
+  WhatsAppTerminateMetaRequestDto
 } from './dto/voice.dto';
 import { VoiceService } from './voice.service';
 
@@ -76,5 +77,11 @@ export class VoiceInternalController {
   @ApiOperation({ summary: 'Execute dual-channel human handoff (PSTN SIP REFER vs WhatsApp WebRTC Inbox)' })
   async transferHuman(@Body() dto: TransferHumanToolDto) {
     return this.voiceService.transferHuman(dto);
+  }
+
+  @Post('whatsapp-call/terminate-meta')
+  @ApiOperation({ summary: 'Forward signed Meta WhatsApp call termination signal to CONVOZA immediately' })
+  async terminateWhatsAppMetaCall(@Body() dto: WhatsAppTerminateMetaRequestDto) {
+    return this.voiceService.terminateWhatsAppMetaCall(dto);
   }
 }

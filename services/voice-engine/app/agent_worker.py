@@ -231,7 +231,13 @@ def is_noise_hallucination(
     duration_ms = (pcm_bytes_len / 2.0) / 16.0  # @ 16kHz
     if mean_rms < 240.0 and len(words) <= 3:
         return True
-    if duration_ms < 450.0 and len(words) == 1 and lowered not in _PURE_GREETING_TOKENS and mean_rms < 500.0:
+    if (
+        duration_ms < 450.0
+        and len(words) == 1
+        and lowered not in _PURE_GREETING_TOKENS
+        and not is_explicit_hangup_command(cleaned)
+        and mean_rms < 500.0
+    ):
         return True
     return False
 
@@ -239,6 +245,76 @@ def is_noise_hallucination(
 def is_pure_greeting(text: str) -> bool:
     words = [w.strip(".,!?।") for w in (text or "").strip().lower().split() if w.strip(".,!?।")]
     return 1 <= len(words) <= 2 and all(w in _PURE_GREETING_TOKENS for w in words)
+
+
+_HANGUP_NEGATION_OR_HOLD_RE = re.compile(
+    r"(?:"
+    r"\b(?:don'?t|do\s+not|dont|never)\s+(?:cut|hang\s*up|hangup|disconnect|end|drop|say\s+bye)\b"
+    r"|\b(?:mat|na|nahi|nahin)\s+(?:kaat\w*|kat\w*|cut|rakh\w*|band)\b"
+    r"|\b(?:cut|kaat\w*|kat\w*|rakh\w*|band)\s+(?:mat|nahi|nahin)\b"
+    r"|(?<![\u0900-\u097F])(?:मत|नहीं)\s+(?:काट\w*|रख\w*|बंद|कट)"
+    r"|(?:काट\w*|रख\w*|बंद|कट)\s+(?:मत|नहीं)(?![\u0900-\u097F])"
+    r"|(?<![\u0A80-\u0AFF])(?:ન|નથી)\s+(?:કાપ\w*|મૂક\w*|બંધ)"
+    r"|\bwait\b"
+    r")",
+    re.IGNORECASE,
+)
+
+_EXPLICIT_CUT_CALL_RE = re.compile(
+    r"(?:"
+    r"\b(?:cut\s+(?:the\s+)?call|hang\s*up(?:\s+(?:the\s+)?(?:call|phone))?|hangup|disconnect(?:\s+(?:the\s+)?(?:call|phone))?|end\s+(?:the\s+)?call|drop\s+(?:the\s+)?call)\b"
+    r"|\b(?:phone|call)\s+(?:rakho|rakh\s*do|rakh\s*dijiye|rakhna|rakh|kaat(?:\s*do|\s*dijiye|o)?|kat(?:\s*do|o)?|cut(?:\s*karo|\s*kar\s*do|\s*kar\s*dijiye)?|band\s*kar(?:o|\s*do|\s*dijiye)?)\b"
+    r"|\b(?:call\s+cut\s+kar(?:o|\s*do|\s*dijiye)?|cut\s+karo|cut\s+kar\s+do)\b"
+    r"|(?:फोन\s*रख(?:ो|\s*दो|\s*दीजिए)?|कॉल\s*रख(?:ो|\s*दो|\s*दीजिए)?|कॉल\s*काट(?:ो|\s*दो|\s*दीजिए)?|फोन\s*काट(?:ो|\s*दो|\s*दीजिए)?|कॉल\s*बंद\s*कर(?:ो|\s*दो|\s*दीजिए)?|फोन\s*बंद\s*कर(?:ो|\s*दो|\s*दीजिए)?)"
+    r"|(?:ફોન\s*મૂક(?:ો|\s*દો|\s*દીજીએ)?|કોલ\s*મૂક(?:ો|\s*દો)?|કોલ\s*કાપ(?:ો|\s*દો)?|ફોન\s*કાપ(?:ો|\s*દો)?|કોલ\s*બંધ\s*કર(?:ો|\s*દો)?|ફોન\s*બંધ\s*કર(?:ો|\s*દો)?)"
+    r")",
+    re.IGNORECASE,
+)
+
+_SHORT_FAREWELL_RE = re.compile(
+    r"(?:"
+    r"\b(?:bye(?:[\s-]+bye)?|goodbye|good\s+bye|alvida)\b"
+    r"|(?:बाय|अलविदा|બાય|આવજો)"
+    r")",
+    re.IGNORECASE,
+)
+
+_NON_FAREWELL_ACTION_RE = re.compile(
+    r"\b(?:price|rate|cost|fee|book|visit|appointment|brochure|whatsapp|transfer|demo|quote|quotation|proposal|callback|call\s+back|tell|send|batao|bataiye|bhej|bhejo|email)\b",
+    re.IGNORECASE,
+)
+
+
+def is_explicit_hangup_command(user_text: str) -> bool:
+    """Detect explicit immediate cut/disconnect or short farewell phrases across EN/Hinglish/HI/GU.
+
+    Guards against negations ('don't cut', 'mat kaato'), holds ('hold on', 'wait'),
+    and callback requests so callers asking to hold or reschedule are never dropped early.
+    """
+    clean = re.sub(r"\s+", " ", (user_text or "").strip())
+    if not clean:
+        return False
+    if detect_explicit_hold_request(clean) or _HANGUP_NEGATION_OR_HOLD_RE.search(clean):
+        return False
+    if detect_explicit_callback_request(clean):
+        return False
+    if _EXPLICIT_CUT_CALL_RE.search(clean):
+        return True
+    if "?" not in clean and _SHORT_FAREWELL_RE.search(clean):
+        words = [w for w in re.split(r"[\s,!.;।]+", clean) if w]
+        if 1 <= len(words) <= 6 and not _NON_FAREWELL_ACTION_RE.search(clean):
+            return True
+    return False
+
+
+def build_ultra_short_goodbye(language: str) -> str:
+    """Return a crisp 1-2 word farewell so TTS finishes in <0.6s on explicit caller hang-up."""
+    lang = (language or "hi-IN").strip().lower()
+    if lang.startswith("en"):
+        return "Bye!"
+    if lang.startswith("gu"):
+        return "આવજો!"
+    return "जी, बाय!"
 
 
 _INCOMPLETE_TRAILING_WORDS = {
@@ -298,8 +374,8 @@ def is_incomplete_utterance(text: str) -> bool:
     words = [w.strip(".,!?।\"'…") for w in cleaned.lower().split() if w.strip(".,!?।\"'…")]
     if not words:
         return False
-    # Pure greetings ("Hello", "Namaste") are complete turns
-    if is_pure_greeting(cleaned):
+    # Pure greetings ("Hello", "Namaste") and explicit hang-up commands are complete turns
+    if is_pure_greeting(cleaned) or is_explicit_hangup_command(cleaned):
         return False
     # Short fragments ending with a dangling connector ("Okay, I'm so", "मुझे जानना है कि")
     if len(words) <= 6 and words[-1] in _INCOMPLETE_TRAILING_WORDS:
@@ -1165,6 +1241,84 @@ class VoiceSessionRunner:
             }
         )
 
+        # Fast-path explicit hang-up: bypass RAG + LLM completely and speak ultra-short <0.6s farewell
+        if is_explicit_hangup_command(user_text):
+            self.call_ctx.should_end_call = True
+            self.call_ctx.ended_reason = "CALLER_REQUESTED_HANGUP"
+            self.call_ctx.hold_grace_active = False
+            agent_text = build_ultra_short_goodbye(speech_style.tts_language)
+
+            fast_audio_frames: list[TTSAudioFrame] = []
+            fast_tts_ttfb_ms = 0
+            used_tts_fast = self._last_tts_provider or self.agent_config.tts_provider
+
+            if on_clause is not None:
+                await on_clause(agent_text)
+                self._tts_chars_used += len(agent_text)
+            else:
+                tts_t0 = time.perf_counter()
+
+                async def _emit_fast_frame(fr: TTSAudioFrame) -> None:
+                    nonlocal fast_tts_ttfb_ms
+                    if fast_tts_ttfb_ms == 0:
+                        fast_tts_ttfb_ms = int(
+                            round(
+                                fr.ttfb_ms
+                                if fr.ttfb_ms is not None
+                                else (time.perf_counter() - tts_t0) * 1000.0
+                            )
+                        )
+                    if self.audio_output_callback is not None and fr.audio_bytes:
+                        await self.audio_output_callback(fr.audio_bytes, fr.sample_rate or 16000)
+
+                fast_audio_frames, used_tts_fast = await self.synthesize_text(
+                    agent_text,
+                    sample_rate=16000,
+                    on_frame=_emit_fast_frame,
+                )
+
+            self._stt_seconds_used += max(0.5, len(audio_bytes) / (16000.0 * 2.0))
+            self._last_stt_provider = used_stt
+
+            total_ms = int(round((time.perf_counter() - turn_start) * 1000.0)) + vad_ms
+            self.turn_latencies_ms.append(total_ms)
+            self.history.append(LLMMessage(role="user", content=user_text))
+            self.history.append(LLMMessage(role="assistant", content=agent_text))
+
+            self._turn_counter += 1
+            self.turns.append(
+                {
+                    "turnIndex": self._turn_counter,
+                    "speaker": "AGENT",
+                    "text": agent_text,
+                    "language": self.agent_config.language_primary,
+                    "ragMs": 0,
+                    "llmTtftMs": 0,
+                }
+            )
+            logger.info(
+                "Fast explicit hang-up triggered room=%s lang=%s user=%r reply=%r",
+                self.call_ctx.room_name,
+                speech_style.tts_language,
+                user_text[:80],
+                agent_text,
+            )
+            return TurnOutput(
+                user_text=user_text,
+                agent_text=agent_text,
+                audio_frames=fast_audio_frames,
+                vad_ms=vad_ms,
+                stt_ms=stt_ms,
+                rag_ms=0,
+                llm_ttft_ms=0,
+                tts_ttfb_ms=fast_tts_ttfb_ms,
+                total_ms=total_ms,
+                stt_provider=used_stt,
+                llm_provider=self._last_llm_provider or self.agent_config.llm_provider,
+                tts_provider=used_tts_fast,
+                interrupted=self._barge_in_event.is_set(),
+            )
+
         # Hybrid RAG (bypass on pure greetings)
         rag_t0 = time.perf_counter()
         if is_pure_greeting(user_text):
@@ -1195,7 +1349,7 @@ class VoiceSessionRunner:
             "after X minutes/hours or at a specific time, confirm the callback time in 1 crisp polite sentence in the caller's language "
             "AND call schedule_callback (do NOT ask extra questions).\n"
             "- If the caller says goodbye, asks to hang up / cut the call, says not interested, or wrong number, "
-            "say 1 crisp polite goodbye sentence in the caller's language AND call end_call."
+            "say a super crisp polite goodbye of at most 8 words in the caller's language (no extra questions) AND call end_call."
         )
         if rag_context:
             turn_messages.append(

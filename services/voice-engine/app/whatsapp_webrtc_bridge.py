@@ -14,6 +14,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+import httpx
+
 from app.agent_worker import (
     AgentRuntimeConfig,
     VoiceSessionRunner,
@@ -747,6 +749,7 @@ class WhatsAppWebRTCBridge:
         peer_connection_factory: Callable[[Any], Any] | None = None,
         runner_factory: Callable[..., Awaitable[VoiceSessionRunner]] | None = None,
         track_pacing: bool = True,
+        http_client: httpx.AsyncClient | None = None,
     ) -> None:
         self.settings = settings
         self.retriever = retriever
@@ -772,7 +775,9 @@ class WhatsAppWebRTCBridge:
         self._peer_connection_factory = peer_connection_factory
         self._runner_factory = runner_factory
         self._track_pacing = track_pacing
+        self._http_client = http_client
         self.sessions: dict[str, ActiveWhatsAppSession] = {}
+        self._background_finalize_tasks: set[asyncio.Task[Any]] = set()
 
         if (
             self.settings.wa_webrtc_port_min > 0
@@ -1030,13 +1035,14 @@ class WhatsAppWebRTCBridge:
                     session.session_id,
                 )
                 await self._speak_watchdog_line(session, goodbye)
-                await session.outbound_track.wait_until_drained(timeout_s=10.0)
+                await session.outbound_track.wait_until_drained(timeout_s=4.5)
                 if self._track_pacing and not session.terminated:
-                    await asyncio.sleep(0.40)
+                    await asyncio.sleep(0.12)
                 if not session.terminated:
                     await self.terminate_session(
                         session_id=session.session_id,
                         reason="SILENCE_TIMEOUT",
+                        notify_meta=True,
                     )
         except asyncio.CancelledError:
             pass
@@ -1178,14 +1184,22 @@ class WhatsAppWebRTCBridge:
                 sample_rate=STT_SAMPLE_RATE,
             )
             if session.runner.call_ctx.should_end_call and not session.terminated:
+                end_reason = session.runner.call_ctx.ended_reason or "COMPLETED"
+                if end_reason == "CALLER_REQUESTED_HANGUP":
+                    drain_timeout = 2.0
+                    settle_sleep = 0.10
+                else:
+                    drain_timeout = 4.5
+                    settle_sleep = 0.12
                 # Allow queued goodbye audio to play out cleanly before tearing down WebRTC
-                await session.outbound_track.wait_until_drained(timeout_s=10.0)
+                await session.outbound_track.wait_until_drained(timeout_s=drain_timeout)
                 if self._track_pacing and not session.terminated:
-                    await asyncio.sleep(0.40)
+                    await asyncio.sleep(settle_sleep)
                 if not session.terminated:
                     await self.terminate_session(
                         session_id=session.session_id,
-                        reason=session.runner.call_ctx.ended_reason or "COMPLETED",
+                        reason=end_reason,
+                        notify_meta=True,
                     )
             elif not session.terminated:
                 self._arm_silence_watchdog(session)
@@ -1359,11 +1373,47 @@ class WhatsAppWebRTCBridge:
             "sdpAnswer": sdp_answer,
         }
 
+    async def _notify_meta_terminate(
+        self, session: ActiveWhatsAppSession, reason: str
+    ) -> None:
+        base_url = (self.settings.internal_api_url or "").strip()
+        if not base_url:
+            return
+        url = f"{base_url.rstrip('/')}/api/v1/internal/voice/whatsapp-call/terminate-meta"
+        headers = {
+            "X-TalkNex-Internal-Secret": self.settings.internal_service_secret,
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "organizationId": session.organization_id,
+            "sessionId": session.session_id,
+            "callRecordId": session.call_record_id,
+            "reason": reason,
+        }
+        try:
+            shared_client = self._http_client or session.runner.http_client
+            if shared_client is not None:
+                resp = await shared_client.post(url, headers=headers, json=payload, timeout=4.0)
+                resp.raise_for_status()
+            else:
+                async with httpx.AsyncClient(timeout=4.0) as client:
+                    resp = await client.post(url, headers=headers, json=payload)
+                    resp.raise_for_status()
+        except Exception as exc:
+            logger.warning(
+                "WhatsApp terminate-meta notify failed session=%s reason=%s: %s",
+                session.session_id,
+                reason,
+                exc,
+            )
+
     async def terminate_session(
         self,
         *,
         session_id: str,
         reason: str = "COMPLETED",
+        notify_meta: bool = True,
+        await_finalize: bool = False,
     ) -> dict[str, Any]:
         session = self.sessions.pop(session_id, None)
         if session is None or session.terminated:
@@ -1394,23 +1444,61 @@ class WhatsAppWebRTCBridge:
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
-        try:
-            close_fn = getattr(session.pc, "close", None)
-            if callable(close_fn):
-                await close_fn()
-        except Exception as exc:
-            logger.debug("RTCPeerConnection close warning session=%s: %s", session_id, exc)
+        async def _close_pc() -> None:
+            try:
+                close_fn = getattr(session.pc, "close", None)
+                if callable(close_fn):
+                    await close_fn()
+            except Exception as exc:
+                logger.debug("RTCPeerConnection close warning session=%s: %s", session_id, exc)
 
-        finalize_payload = await session.runner.finalize_call(ended_reason=reason)
+        teardown_coros: list[Awaitable[Any]] = [_close_pc()]
+        if notify_meta:
+            teardown_coros.append(self._notify_meta_terminate(session, reason))
+        await asyncio.gather(*teardown_coros, return_exceptions=True)
+
+        if await_finalize:
+            finalize_payload = await session.runner.finalize_call(ended_reason=reason)
+            return {
+                "ok": True,
+                "sessionId": session_id,
+                "status": "COMPLETED",
+                "reason": reason,
+                "alreadyTerminated": False,
+                "payload": finalize_payload,
+            }
+
+        async def _run_finalize() -> None:
+            try:
+                await session.runner.finalize_call(ended_reason=reason)
+            except Exception as exc:
+                logger.warning(
+                    "Background finalize_call failed session=%s reason=%s: %s",
+                    session_id,
+                    reason,
+                    exc,
+                )
+
+        finalize_task = asyncio.create_task(_run_finalize())
+        self._background_finalize_tasks.add(finalize_task)
+        finalize_task.add_done_callback(self._background_finalize_tasks.discard)
+
         return {
             "ok": True,
             "sessionId": session_id,
             "status": "COMPLETED",
             "reason": reason,
             "alreadyTerminated": False,
-            "payload": finalize_payload,
         }
 
     async def shutdown(self) -> None:
         for sid in list(self.sessions.keys()):
-            await self.terminate_session(session_id=sid, reason="WORKER_SHUTDOWN")
+            await self.terminate_session(
+                session_id=sid,
+                reason="WORKER_SHUTDOWN",
+                notify_meta=True,
+                await_finalize=False,
+            )
+        if self._background_finalize_tasks:
+            pending = list(self._background_finalize_tasks)
+            await asyncio.gather(*pending, return_exceptions=True)

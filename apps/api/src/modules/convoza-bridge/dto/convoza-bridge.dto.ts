@@ -110,8 +110,28 @@ export class TriggerConvozaCallDto {
   reason?: string;
 }
 
+export interface ConvozaCallSummaryExtractedDetails {
+  customerName?: string | null;
+  company?: string | null;
+  email?: string | null;
+  budget?: string | null;
+  authority?: string | null;
+  need?: string | null;
+  timeline?: string | null;
+  languageDetected?: string | null;
+}
+
+export interface ConvozaCallSummaryTranscriptTurn {
+  turnIndex: number;
+  speaker: string;
+  text: string;
+  language?: string | null;
+  createdAt?: string;
+}
+
 export interface ConvozaCallSummaryPayload {
   callRecordId: string;
+  sessionId?: string;
   contactPhone: string;
   contactName?: string;
   agentName: string;
@@ -124,6 +144,8 @@ export interface ConvozaCallSummaryPayload {
   nextAction: string;
   recordingUrl?: string | null;
   endedReason?: string | null;
+  extractedDetails?: ConvozaCallSummaryExtractedDetails;
+  transcriptTurns?: ConvozaCallSummaryTranscriptTurn[];
 }
 
 export interface SendConvozaTemplateParams {

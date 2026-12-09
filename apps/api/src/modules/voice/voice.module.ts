@@ -5,6 +5,7 @@ import { WhatsAppCallingModule } from '../whatsapp-calling/whatsapp-calling.modu
 import { WebhooksModule } from '../webhooks/webhooks.module';
 import { LeadsQualificationModule } from '../leads-qualification/leads-qualification.module';
 import { AdminModule } from '../admin/admin.module';
+import { ConvozaBridgeModule } from '../convoza-bridge/convoza-bridge.module';
 import { CAMPAIGNS_DIALER_QUEUE } from '../campaigns/campaigns.service';
 import { VoiceController } from './voice.controller';
 import { VoiceInternalController } from './voice-internal.controller';
@@ -17,7 +18,8 @@ import { VoiceService } from './voice.service';
     WhatsAppCallingModule,
     WebhooksModule,
     LeadsQualificationModule,
-    AdminModule
+    AdminModule,
+    ConvozaBridgeModule
   ],
   controllers: [VoiceController, VoiceInternalController],
   providers: [VoiceService],

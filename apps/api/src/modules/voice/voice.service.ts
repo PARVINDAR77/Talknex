@@ -11,6 +11,7 @@ import { WhatsAppCallingService } from '../whatsapp-calling/whatsapp-calling.ser
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { LeadsQualificationService } from '../leads-qualification/leads-qualification.service';
 import { AdminAiProvidersService } from '../admin/services/admin-ai-providers.service';
+import { ConvozaBridgeService } from '../convoza-bridge/convoza-bridge.service';
 import { CAMPAIGNS_DIALER_QUEUE } from '../campaigns/campaigns.service';
 import { CallStatus, VoiceChannel } from '@talknex/shared';
 import {
@@ -22,7 +23,8 @@ import {
   ShowcaseChatRequestDto,
   TransferHumanToolDto,
   VoiceCallCompletedRequestDto,
-  VoiceCallStartedRequestDto
+  VoiceCallStartedRequestDto,
+  WhatsAppTerminateMetaRequestDto
 } from './dto/voice.dto';
 
 @Injectable()
@@ -39,7 +41,8 @@ export class VoiceService {
     private readonly webhooksService: WebhooksService,
     private readonly leadsQualificationService: LeadsQualificationService,
     private readonly adminAiProvidersService: AdminAiProvidersService,
-    @Optional() @InjectQueue(CAMPAIGNS_DIALER_QUEUE) private readonly dialerQueue?: Queue
+    @Optional() @InjectQueue(CAMPAIGNS_DIALER_QUEUE) private readonly dialerQueue?: Queue,
+    @Optional() private readonly convozaBridge?: ConvozaBridgeService
   ) {}
 
   async listShowcaseAgents(industry?: string) {
@@ -1221,6 +1224,17 @@ export class VoiceService {
       callerNumber: callRecord?.callerNumber,
       agentName: callRecord?.agentName,
       sipReferExecuted: dto.sipReferExecuted
+    });
+  }
+
+  async terminateWhatsAppMetaCall(dto: WhatsAppTerminateMetaRequestDto) {
+    if (!this.convozaBridge) {
+      return { pushed: false, reason: 'bridge_unavailable' };
+    }
+    return this.convozaBridge.pushWhatsAppTerminateToConvoza(dto.organizationId, {
+      sessionId: dto.sessionId,
+      callRecordId: dto.callRecordId,
+      reason: dto.reason
     });
   }
 }

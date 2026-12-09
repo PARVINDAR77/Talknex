@@ -615,4 +615,26 @@ export class TransferHumanToolDto {
   sipReferExecuted?: boolean;
 }
 
+export class WhatsAppTerminateMetaRequestDto {
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  organizationId: string;
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  sessionId: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  callRecordId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
 export { TransferHumanToolDto as TransferHumanRequestDto };

@@ -125,3 +125,86 @@ async def test_live_llm_json_extraction_and_malformed_fallback() -> None:
     res_fallback = await scorer_bad.qualify("Not interested, stop calling.")
     assert res_fallback.temperature == "COLD"
     assert res_fallback.language_detected == "en"
+
+
+@pytest.mark.asyncio
+async def test_heuristic_extracts_caller_name_company_email_from_user_turns_only() -> None:
+    scorer = LeadQualificationScorer(sandbox_mode=True)
+
+    # 1. Agent introduces herself as Riya from Emperor Smart Solutions, caller introduces himself with company & email
+    transcript = [
+        {
+            "speaker": "AGENT",
+            "text": "Hello! I am Riya from Emperor Smart Solutions. How can I help you today?",
+        },
+        {
+            "speaker": "USER",
+            "text": "Hi, my name is Rahul Mehta from Apex Builders, email rahul.mehta@apexbuilders.in. We need a 3 BHK CRM demo tomorrow, budget 5 lakh.",
+        },
+    ]
+    res = await scorer.qualify(transcript)
+    assert res.customer_name == "Rahul Mehta"
+    assert res.company == "Apex Builders"
+    assert res.email == "rahul.mehta@apexbuilders.in"
+    payload = res.to_internal_payload()
+    assert payload["extractedData"]["customerName"] == "Rahul Mehta"
+    assert payload["extractedData"]["company"] == "Apex Builders"
+    assert payload["extractedData"]["email"] == "rahul.mehta@apexbuilders.in"
+    assert payload["extractedData"]["budget"] == res.budget
+    assert payload["extractedData"]["timeline"] == "Tomorrow"
+
+    # 2. Hinglish intro ("mera naam ...", "company ...")
+    hinglish_transcript = [
+        {"speaker": "AGENT", "text": "नमस्ते! मैं रिया बोल रही हूँ Emperor Smart Solutions से।"},
+        {
+            "speaker": "USER",
+            "text": "Mera naam Karan Patel hai, company Shreeji Textiles hai. Demo book karna hai.",
+        },
+    ]
+    res_hi = await scorer.qualify(hinglish_transcript)
+    assert res_hi.customer_name == "Karan Patel"
+    assert res_hi.company == "Shreeji Textiles"
+    assert res_hi.email is None
+
+    # 3. Caller does NOT give name/company -> MUST NOT leak agent name "Riya" or "Emperor Smart Solutions"!
+    no_identity_transcript = [
+        {"speaker": "AGENT", "text": "Hello! I am Riya from Emperor Smart Solutions. Email sales@emperorsmartsolutions.com."},
+        {"speaker": "USER", "text": "What is the price of a website and CRM?"},
+    ]
+    res_none = await scorer.qualify(no_identity_transcript)
+    assert res_none.customer_name is None
+    assert res_none.company is None
+    assert res_none.email is None
+
+    # 4. Live LLM JSON returns customer_name, company, email -> preserved in model & internal payload
+    llm_json = json.dumps(
+        {
+            "temperature": "HOT",
+            "score": 88,
+            "customer_name": "Neha Sharma",
+            "company": "Zenith Logistics",
+            "email": "Neha@ZenithLogistics.in",
+            "budget": "₹8 Lakh",
+            "authority": "Founder",
+            "need": "Custom ERP",
+            "timeline": "This week",
+            "language_detected": "en",
+            "summary": "Neha Sharma from Zenith Logistics wants a Custom ERP demo this week.",
+            "next_action": "Send proposal to neha@zenithlogistics.in.",
+        }
+    )
+    router_llm = FailoverRouter(
+        category="llm",
+        adapters=[MockJsonLLMAdapter(llm_json)],
+        sandbox_mode=False,
+    )
+    scorer_llm = LeadQualificationScorer(llm_router=router_llm, sandbox_mode=False)
+    res_llm = await scorer_llm.qualify(
+        [{"speaker": "USER", "text": "This is Neha Sharma from Zenith Logistics."}]
+    )
+    assert res_llm.customer_name == "Neha Sharma"
+    assert res_llm.company == "Zenith Logistics"
+    assert res_llm.email == "neha@zenithlogistics.in"
+    assert res_llm.to_internal_payload()["extractedData"]["customerName"] == "Neha Sharma"
+    assert res_llm.to_internal_payload()["extractedData"]["company"] == "Zenith Logistics"
+    assert res_llm.to_internal_payload()["extractedData"]["email"] == "neha@zenithlogistics.in"

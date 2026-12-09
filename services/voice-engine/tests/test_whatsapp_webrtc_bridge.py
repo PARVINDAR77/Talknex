@@ -21,7 +21,12 @@ from app.adapters import (
     build_stt_router,
     build_tts_router,
 )
-from app.agent_worker import AgentRuntimeConfig, VoiceSessionRunner
+from app.agent_worker import (
+    AgentRuntimeConfig,
+    VoiceSessionRunner,
+    build_ultra_short_goodbye,
+    is_explicit_hangup_command,
+)
 from app.config import Settings
 from app.main import create_app
 from app.rag.hybrid_retriever import HybridRetriever
@@ -328,12 +333,17 @@ async def test_whatsapp_webrtc_bridge_full_outbound_and_inbound_lifecycle() -> N
     assert len(sess_out.runner.turns) >= 2  # Greeting + USER + AGENT
     assert sess_out.outbound_track.buffered_bytes > 0
 
-    # 4. Terminate session -> closes pc + posts completed summary to TalkNex API (idempotent!)
-    term_res = await bridge.terminate_session(session_id="wa-convoza-out1", reason="COMPLETED")
+    # 4. Terminate session -> closes pc + notifies Meta terminate + posts completed summary (idempotent!)
+    term_res = await bridge.terminate_session(
+        session_id="wa-convoza-out1",
+        reason="COMPLETED",
+        await_finalize=True,
+    )
     assert term_res["ok"] is True
     assert term_res["alreadyTerminated"] is False
     assert pc_out.closed is True
     assert "wa-convoza-out1" not in bridge.sessions
+    assert any(url.endswith("/api/v1/internal/voice/whatsapp-call/terminate-meta") for url, _ in http_calls)
     assert any(url.endswith("/api/v1/internal/voice/calls/completed") for url, _ in http_calls)
 
     term_again = await bridge.terminate_session(session_id="wa-convoza-out1", reason="COMPLETED")
@@ -898,8 +908,10 @@ async def test_whatsapp_bridge_silence_watchdog_checks_in_then_auto_hangs_up() -
     pc.iceConnectionState = "connected"
     pc.emit("iceconnectionstatechange")
 
-    # Wait through greeting + 60ms reprompt + 60ms hang-up
+    # Wait through greeting + 60ms reprompt + 60ms hang-up + background finalize
     await asyncio.sleep(0.32)
+    if bridge._background_finalize_tasks:
+        await asyncio.gather(*list(bridge._background_finalize_tasks), return_exceptions=True)
 
     assert "wa-silence-1" not in bridge.sessions
     assert pc.closed is True
@@ -1023,4 +1035,295 @@ async def test_whatsapp_bridge_silence_watchdog_resets_when_caller_speaks_and_ho
     assert sess.silence_reprompt_sent is True   # Now 310ms > 260ms -> check-in fired cleanly!
 
     await bridge.shutdown()
+    await http_client.aclose()
+
+
+def test_is_explicit_hangup_command_and_ultra_short_goodbye_multilingual() -> None:
+    # Explicit cut/disconnect commands across EN, Hinglish, HI, GU -> True
+    positive_cases = [
+        "cut the call",
+        "Please cut call now",
+        "hang up",
+        "hangup",
+        "disconnect",
+        "end call",
+        "end the call",
+        "phone rakho",
+        "call rakho",
+        "call kaat",
+        "phone kaat",
+        "phone rakh do",
+        "call band karo",
+        "फोन रखो",
+        "कॉल काटो",
+        "फोन काटो",
+        "ફોન મૂકો",
+        "કોલ કાપો",
+        "bye",
+        "bye bye",
+        "goodbye",
+        "ok bye",
+        "okay bye",
+        "theek hai bye",
+        "chalo bye",
+        "alvida",
+        "बाय",
+        "બાય",
+        "આવજો",
+    ]
+    for phrase in positive_cases:
+        assert is_explicit_hangup_command(phrase) is True, f"Expected True for {phrase!r}"
+
+    # Negations, holds, callbacks, and real questions -> False
+    negative_cases = [
+        "",
+        "   ",
+        "don't cut",
+        "don't cut the call",
+        "do not hang up",
+        "mat kaato",
+        "phone mat rakho",
+        "phone cut mat karo",
+        "कॉल मत काटो",
+        "ફોન ન મૂકશો",
+        "hold on",
+        "wait",
+        "wait a second, let me check",
+        "ek minute ruko",
+        "I am busy, call me after 2 hours, bye",
+        "What is the price of 3 BHK?",
+        "Before goodbye, what is the fee?",
+        "Send brochure on WhatsApp, bye",
+    ]
+    for phrase in negative_cases:
+        assert is_explicit_hangup_command(phrase) is False, f"Expected False for {phrase!r}"
+
+    assert build_ultra_short_goodbye("en-IN") == "Bye!"
+    assert build_ultra_short_goodbye("en") == "Bye!"
+    assert build_ultra_short_goodbye("hi-IN") == "जी, बाय!"
+    assert build_ultra_short_goodbye("hinglish") == "जी, बाय!"
+    assert build_ultra_short_goodbye("gu-IN") == "આવજો!"
+
+
+@pytest.mark.asyncio
+async def test_process_user_pcm_fast_hangup_skips_rag_and_llm_and_streams_goodbye(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+    )
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever)
+
+    rag_called = False
+    llm_called = False
+
+    async def _fail_rag(*args: Any, **kwargs: Any):
+        nonlocal rag_called
+        rag_called = True
+        raise AssertionError("RAG must be skipped on explicit hang-up")
+
+    async def _fail_llm(*args: Any, **kwargs: Any):
+        nonlocal llm_called
+        llm_called = True
+        raise AssertionError("LLM must be skipped on explicit hang-up")
+
+    emitted_audio: list[tuple[bytes, int]] = []
+
+    async def _on_audio(pcm: bytes, sr: int) -> None:
+        emitted_audio.append((pcm, sr))
+
+    runner = VoiceSessionRunner(
+        settings=settings,
+        call_ctx=VoiceCallContext(
+            call_record_id="call-fast-hangup",
+            organization_id="org-1",
+            agent_id="agent-1",
+            room_name="wa-fast-hangup",
+            channel="WHATSAPP",
+        ),
+        agent_config=AgentRuntimeConfig(
+            agent_id="agent-1",
+            organization_id="org-1",
+            name="Riya",
+            language_primary="hi-IN",
+            stt_provider="sandbox",
+            llm_provider="sandbox",
+            tts_provider="sandbox",
+        ),
+        retriever=retriever,
+        tools=tools,
+        audio_output_callback=_on_audio,
+    )
+    monkeypatch.setattr(retriever, "retrieve", _fail_rag)
+    monkeypatch.setattr(runner.llm_router, "execute", _fail_llm)
+
+    turn_out, audio_bytes, out_sr = await runner.process_user_pcm(
+        b"TEXT:Please cut the call",
+        vad_ms=420,
+        mean_rms=1800.0,
+        sample_rate=16000,
+    )
+
+    assert rag_called is False
+    assert llm_called is False
+    assert turn_out is not None
+    assert turn_out.agent_text == "Bye!"
+    assert turn_out.rag_ms == 0
+    assert turn_out.llm_ttft_ms == 0
+    assert runner.call_ctx.should_end_call is True
+    assert runner.call_ctx.ended_reason == "CALLER_REQUESTED_HANGUP"
+    assert len(audio_bytes) > 0
+    assert len(emitted_audio) >= 1
+    assert out_sr == 16000
+    assert [t["speaker"] for t in runner.turns] == ["USER", "AGENT"]
+    assert runner.turns[1]["text"] == "Bye!"
+    assert [m.role for m in runner.history[-2:]] == ["user", "assistant"]
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_terminate_session_instant_meta_notify_true_vs_false_and_nonblocking_finalize(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "secret-min-32-chars-for-meta-term-test"
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET=secret,
+        PUBLIC_IP="95.111.242.173",
+    )
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+
+    async def _http_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8")) if request.content else {}
+        http_calls.append((str(request.url), dict(request.headers), body))
+        return httpx.Response(200, json={"ok": True})
+
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(_http_handler))
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever, http_client=http_client)
+    created_pcs: list[_FakePeerConnection] = []
+    finalize_finished = asyncio.Event()
+
+    def _pc_factory(stun_url: str) -> _FakePeerConnection:
+        pc = _FakePeerConnection(stun_url=stun_url)
+        created_pcs.append(pc)
+        return pc
+
+    async def _runner_factory(**kwargs: Any) -> VoiceSessionRunner:
+        runner = VoiceSessionRunner(
+            settings=settings,
+            call_ctx=VoiceCallContext(
+                call_record_id=kwargs["call_record_id"],
+                organization_id=kwargs["organization_id"],
+                agent_id=kwargs["agent_id"],
+                room_name=kwargs["session_id"],
+                channel="WHATSAPP",
+                caller_number=kwargs["caller_number"],
+            ),
+            agent_config=AgentRuntimeConfig(
+                agent_id=kwargs["agent_id"],
+                organization_id=kwargs["organization_id"],
+                name="Riya",
+                stt_provider="sandbox",
+                llm_provider="sandbox",
+                tts_provider="sandbox",
+            ),
+            retriever=retriever,
+            tools=tools,
+            http_client=http_client,
+            audio_output_callback=kwargs["audio_output_callback"],
+        )
+        orig_finalize = runner.finalize_call
+
+        async def _slow_finalize(*, ended_reason: str | None = None) -> dict[str, Any]:
+            await asyncio.sleep(0.25)
+            res = await orig_finalize(ended_reason=ended_reason)
+            finalize_finished.set()
+            return res
+
+        monkeypatch.setattr(runner, "finalize_call", _slow_finalize)
+        return runner
+
+    bridge = WhatsAppWebRTCBridge(
+        settings=settings,
+        retriever=retriever,
+        tools=tools,
+        ice_gather_timeout_s=0.1,
+        unanswered_ttl_s=5.0,
+        greeting_settle_s=0.01,
+        peer_connection_factory=_pc_factory,
+        runner_factory=_runner_factory,
+        track_pacing=False,
+    )
+
+    # Case 1: notify_meta=True (AI-initiated hang-up) -> returns immediately without waiting for 250ms finalize
+    await bridge.create_outbound_offer(
+        session_id="wa-meta-notify-1",
+        call_record_id="call-meta-1",
+        organization_id="org-1",
+        caller_number="+919876543210",
+    )
+    t0 = asyncio.get_running_loop().time()
+    res1 = await bridge.terminate_session(
+        session_id="wa-meta-notify-1",
+        reason="CALLER_REQUESTED_HANGUP",
+        notify_meta=True,
+    )
+    elapsed = asyncio.get_running_loop().time() - t0
+
+    assert res1["ok"] is True
+    assert res1["alreadyTerminated"] is False
+    assert "payload" not in res1
+    assert elapsed < 0.18
+    assert created_pcs[0].closed is True
+    assert finalize_finished.is_set() is False
+
+    meta_calls = [
+        (url, hdrs, body)
+        for url, hdrs, body in http_calls
+        if url.endswith("/api/v1/internal/voice/whatsapp-call/terminate-meta")
+    ]
+    assert len(meta_calls) == 1
+    assert meta_calls[0][1].get("x-talknex-internal-secret") == secret
+    assert meta_calls[0][2] == {
+        "organizationId": "org-1",
+        "sessionId": "wa-meta-notify-1",
+        "callRecordId": "call-meta-1",
+        "reason": "CALLER_REQUESTED_HANGUP",
+    }
+
+    # Case 2: notify_meta=False (external CONVOZA/Meta terminate) -> MUST NOT loop back to terminate-meta
+    await bridge.create_outbound_offer(
+        session_id="wa-meta-notify-2",
+        call_record_id="call-meta-2",
+        organization_id="org-1",
+        caller_number="+919876543210",
+    )
+    res2 = await bridge.terminate_session(
+        session_id="wa-meta-notify-2",
+        reason="CALLER_HANGUP",
+        notify_meta=False,
+    )
+    assert res2["ok"] is True
+    assert created_pcs[1].closed is True
+    meta_calls_after = [
+        url for url, _, _ in http_calls if url.endswith("/api/v1/internal/voice/whatsapp-call/terminate-meta")
+    ]
+    assert len(meta_calls_after) == 1  # unchanged!
+
+    # shutdown() MUST cleanly await all tracked background finalize tasks
+    await bridge.shutdown()
+    assert finalize_finished.is_set() is True
+    assert len(bridge._background_finalize_tasks) == 0
+    completed_calls = [
+        url for url, _, _ in http_calls if url.endswith("/api/v1/internal/voice/calls/completed")
+    ]
+    assert len(completed_calls) == 2
     await http_client.aclose()

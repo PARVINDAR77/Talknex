@@ -565,4 +565,150 @@ describe('ConvozaBridgeService', () => {
       fetchMock.mockRestore();
     }
   });
+
+  it('pushes HMAC-SHA256 signed call.terminate_meta event to CONVOZA via pushWhatsAppTerminateToConvoza', async () => {
+    const ssrfUtil = require('../webhooks/ssrf.util');
+    const assertSpy = jest
+      .spyOn(ssrfUtil, 'assertSafePublicUrl')
+      .mockResolvedValue(new URL('https://convoza.emperorsmartsolutions.com/api/v1/webhooks/talknex'));
+    const fetchSpy = jest
+      .spyOn(ssrfUtil, 'safeOutboundFetch')
+      .mockResolvedValue({ ok: true, status: 200, text: async () => '' } as any);
+
+    try {
+      // Should still push terminate_meta even when syncCallSummaries is disabled
+      storedConfig.syncCallSummaries = false;
+      const res = await service.pushWhatsAppTerminateToConvoza(ORG_ID, {
+        sessionId: 'wa-convoza-term-1',
+        callRecordId: 'call-rec-1',
+        reason: 'CALLER_REQUESTED_HANGUP'
+      });
+
+      expect(res).toEqual({ pushed: true, status: 200 });
+      expect(assertSpy).toHaveBeenCalledWith(
+        'https://convoza.emperorsmartsolutions.com/api/v1/webhooks/talknex'
+      );
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const [calledUrl, init, opts] = fetchSpy.mock.calls[0] as [string, any, any];
+      expect(calledUrl).toBe('https://convoza.emperorsmartsolutions.com/api/v1/webhooks/talknex');
+      expect(init.method).toBe('POST');
+      expect(opts).toEqual({ timeoutMs: 5000 });
+      expect(init.headers['X-ESS-Bridge-Org']).toBe(CONVOZA_ORG_ID);
+      expect(init.headers['X-ESS-Bridge-Signature']).toMatch(/^sha256=[a-f0-9]{64}$/);
+
+      // Verify HMAC signature matches timestamp.nonce.rawBody
+      const expectedSig =
+        'sha256=' +
+        crypto
+          .createHmac('sha256', BRIDGE_SECRET)
+          .update(`${init.headers['X-ESS-Timestamp']}.${init.headers['X-ESS-Nonce']}.${init.body}`)
+          .digest('hex');
+      expect(init.headers['X-ESS-Bridge-Signature']).toBe(expectedSig);
+
+      const parsedBody = JSON.parse(init.body);
+      expect(parsedBody).toEqual({
+        event: 'call.terminate_meta',
+        convozaOrgId: CONVOZA_ORG_ID,
+        talknexOrgId: ORG_ID,
+        sessionId: 'wa-convoza-term-1',
+        callRecordId: 'call-rec-1',
+        reason: 'CALLER_REQUESTED_HANGUP'
+      });
+
+      // Disabled bridge returns bridge_disabled without outbound fetch
+      storedConfig.enabled = false;
+      const disabledRes = await service.pushWhatsAppTerminateToConvoza(ORG_ID, {
+        sessionId: 'wa-convoza-term-2',
+        reason: 'COMPLETED'
+      });
+      expect(disabledRes).toEqual({ pushed: false, reason: 'bridge_disabled' });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      assertSpy.mockRestore();
+      fetchSpy.mockRestore();
+    }
+  });
+
+  it('pushes enriched call.completed summary with sessionId, extractedDetails, and transcriptTurns', async () => {
+    const ssrfUtil = require('../webhooks/ssrf.util');
+    const assertSpy = jest
+      .spyOn(ssrfUtil, 'assertSafePublicUrl')
+      .mockResolvedValue(new URL('https://convoza.emperorsmartsolutions.com/api/v1/webhooks/talknex'));
+    const fetchSpy = jest
+      .spyOn(ssrfUtil, 'safeOutboundFetch')
+      .mockResolvedValue({ ok: true, status: 201, text: async () => '' } as any);
+
+    try {
+      const res = await service.pushCallSummaryToConvoza(ORG_ID, {
+        callRecordId: 'call-rich-1',
+        sessionId: 'wa-convoza-rich-1',
+        contactPhone: '+919876543210',
+        contactName: 'Rahul Mehta',
+        agentName: 'Riya Sales Advisor',
+        channel: 'WHATSAPP',
+        status: 'COMPLETED',
+        durationSeconds: 74,
+        summary: 'Rahul Mehta from Apex Builders wants a custom CRM demo tomorrow.',
+        temperature: 'HOT',
+        score: 91,
+        nextAction: 'Send proposal to rahul@apexbuilders.in',
+        recordingUrl: null,
+        endedReason: 'CALLER_REQUESTED_HANGUP',
+        extractedDetails: {
+          customerName: 'Rahul Mehta',
+          company: 'Apex Builders',
+          email: 'rahul@apexbuilders.in',
+          budget: '₹5 Lakh',
+          authority: 'Primary Decision Maker',
+          need: 'Product Demo & Evaluation',
+          timeline: 'Tomorrow',
+          languageDetected: 'hinglish'
+        },
+        transcriptTurns: [
+          {
+            turnIndex: 1,
+            speaker: 'AGENT',
+            text: 'Namaste! Main Riya bol rahi hoon.',
+            language: 'hi-IN',
+            createdAt: '2026-12-09T07:00:00.000Z'
+          },
+          {
+            turnIndex: 2,
+            speaker: 'USER',
+            text: 'My name is Rahul Mehta from Apex Builders, email rahul@apexbuilders.in.',
+            language: 'en-IN',
+            createdAt: '2026-12-09T07:00:08.000Z'
+          }
+        ]
+      });
+
+      expect(res).toEqual({ pushed: true, status: 201 });
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const [, init] = fetchSpy.mock.calls[0] as [string, any];
+      const parsedBody = JSON.parse(init.body);
+      expect(parsedBody.event).toBe('call.completed');
+      expect(parsedBody.sessionId).toBe('wa-convoza-rich-1');
+      expect(parsedBody.extractedDetails).toEqual({
+        customerName: 'Rahul Mehta',
+        company: 'Apex Builders',
+        email: 'rahul@apexbuilders.in',
+        budget: '₹5 Lakh',
+        authority: 'Primary Decision Maker',
+        need: 'Product Demo & Evaluation',
+        timeline: 'Tomorrow',
+        languageDetected: 'hinglish'
+      });
+      expect(parsedBody.transcriptTurns).toHaveLength(2);
+      expect(parsedBody.transcriptTurns[1]).toMatchObject({
+        turnIndex: 2,
+        speaker: 'USER',
+        language: 'en-IN'
+      });
+    } finally {
+      assertSpy.mockRestore();
+      fetchSpy.mockRestore();
+    }
+  });
 });

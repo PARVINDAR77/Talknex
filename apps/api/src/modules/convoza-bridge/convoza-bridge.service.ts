@@ -1114,6 +1114,59 @@ export class ConvozaBridgeService {
     };
   }
 
+  async pushWhatsAppTerminateToConvoza(
+    organizationId: string,
+    params: { sessionId: string; callRecordId?: string; reason?: string }
+  ): Promise<{ pushed: boolean; status?: number; reason?: string }> {
+    try {
+      const cfg = await this.prisma.convozaBridgeConfig?.findUnique({
+        where: { organizationId }
+      });
+
+      if (!cfg || !cfg.enabled || !cfg.encryptedBridgeSecret) {
+        return { pushed: false, reason: 'bridge_disabled' };
+      }
+
+      const bridgeSecret = this.encryptionService.decrypt(cfg.encryptedBridgeSecret);
+      const targetUrl = `${cfg.convozaBaseUrl.replace(/\/+$/, '')}/api/v1/webhooks/talknex`;
+      await assertSafePublicUrl(targetUrl);
+
+      const signed = this.signBridgePayload(cfg.convozaOrgId, bridgeSecret, {
+        event: 'call.terminate_meta',
+        convozaOrgId: cfg.convozaOrgId,
+        talknexOrgId: organizationId,
+        sessionId: params.sessionId,
+        callRecordId: params.callRecordId,
+        reason: params.reason || 'COMPLETED'
+      });
+
+      const res = await safeOutboundFetch(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: signed.headers,
+          body: signed.rawBody
+        },
+        { timeoutMs: 5000 }
+      );
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        this.logger.warn(
+          `CONVOZA terminate_meta push failed (HTTP ${res.status}) for org ${organizationId} session ${params.sessionId}: ${text.slice(0, 200)}`
+        );
+        return { pushed: false, status: res.status };
+      }
+
+      return { pushed: true, status: res.status };
+    } catch (err) {
+      this.logger.warn(
+        `CONVOZA terminate_meta push error for org ${organizationId} session ${params.sessionId}: ${err instanceof Error ? err.message : err}`
+      );
+      return { pushed: false, reason: err instanceof Error ? err.message : 'push_error' };
+    }
+  }
+
   async pushCallSummaryToConvoza(
     organizationId: string,
     payload: ConvozaCallSummaryPayload

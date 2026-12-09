@@ -482,6 +482,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return await engine_state.whatsapp_bridge.terminate_session(
             session_id=req.sessionId,
             reason=req.reason,
+            notify_meta=False,
         )
 
     return app

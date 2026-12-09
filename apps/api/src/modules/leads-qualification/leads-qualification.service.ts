@@ -449,15 +449,87 @@ export class LeadsQualificationService {
     // Push signed post-call summary to paired CONVOZA workspace (non-blocking)
     if (this.convozaBridge) {
       const extracted = (savedQual.extractedData || {}) as Record<string, unknown>;
+      const extractedCustomerName =
+        typeof extracted.customerName === 'string' && extracted.customerName.trim()
+          ? extracted.customerName.trim()
+          : null;
+      const extractedCompany =
+        typeof extracted.company === 'string' && extracted.company.trim()
+          ? extracted.company.trim()
+          : typeof extracted.companyName === 'string' && extracted.companyName.trim()
+            ? extracted.companyName.trim()
+            : null;
+      const extractedEmail =
+        typeof extracted.email === 'string' && extracted.email.trim()
+          ? extracted.email.trim()
+          : null;
+
       const contactName =
-        (typeof extracted.customerName === 'string' && extracted.customerName.trim()) ||
+        extractedCustomerName ||
         resolvedLeadName ||
         callRecord.callerLabel ||
         undefined;
 
+      const rawTurns = this.prisma.callTranscriptTurn?.findMany
+        ? await this.prisma.callTranscriptTurn
+            .findMany({
+              where: { callRecordId: callRecord.id },
+              orderBy: { turnIndex: 'asc' },
+              take: 120
+            })
+            .catch(() => [])
+        : [];
+
+      const transcriptTurns = Array.isArray(rawTurns)
+        ? rawTurns.map((t: any) => ({
+            turnIndex: t.turnIndex,
+            speaker: t.speaker,
+            text: t.text,
+            language: t.language ?? null,
+            createdAt:
+              t.createdAt instanceof Date
+                ? t.createdAt.toISOString()
+                : typeof t.createdAt === 'string'
+                  ? t.createdAt
+                  : undefined
+          }))
+        : [];
+
+      const extractedDetails = {
+        customerName: extractedCustomerName,
+        company: extractedCompany,
+        email: extractedEmail,
+        budget:
+          savedQual.budget ??
+          (typeof extracted.budget === 'string' && extracted.budget.trim()
+            ? extracted.budget.trim()
+            : null),
+        authority:
+          savedQual.authority ??
+          (typeof extracted.authority === 'string' && extracted.authority.trim()
+            ? extracted.authority.trim()
+            : null),
+        need:
+          savedQual.need ??
+          (typeof extracted.need === 'string' && extracted.need.trim()
+            ? extracted.need.trim()
+            : null),
+        timeline:
+          savedQual.timeline ??
+          (typeof extracted.timeline === 'string' && extracted.timeline.trim()
+            ? extracted.timeline.trim()
+            : null),
+        languageDetected:
+          savedQual.languageDetected ??
+          (typeof extracted.languageDetected === 'string' && extracted.languageDetected.trim()
+            ? extracted.languageDetected.trim()
+            : null)
+      };
+
       await this.convozaBridge
         .pushCallSummaryToConvoza(payload.organizationId, {
           callRecordId: callRecord.id,
+          sessionId: callRecord.livekitRoomName || undefined,
           contactPhone: callRecord.callerNumber,
           contactName,
           agentName: callRecord.agentName,
@@ -469,7 +541,9 @@ export class LeadsQualificationService {
           score: savedQual.score,
           nextAction: savedQual.nextAction,
           recordingUrl: callRecord.recordingUrl ?? null,
-          endedReason: callRecord.endedReason ?? null
+          endedReason: callRecord.endedReason ?? null,
+          extractedDetails,
+          transcriptTurns
         })
         .catch(() => {});
     }
