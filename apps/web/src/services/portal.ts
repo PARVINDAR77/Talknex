@@ -179,6 +179,31 @@ export interface PortalWebhookDelivery {
   createdAt: string;
 }
 
+export interface ConvozaBridgeConfigData {
+  configured: boolean;
+  enabled: boolean;
+  organizationId: string;
+  convozaBaseUrl: string;
+  convozaOrgId: string;
+  defaultPhoneNumberId: string | null;
+  syncCallSummaries: boolean;
+  routeBrochureViaConvoza: boolean;
+  hasBridgeSecret: boolean;
+  lastVerifiedAt: string | null;
+  generatedBridgeSecret?: string;
+}
+
+export interface UpsertConvozaBridgePayload {
+  enabled?: boolean;
+  convozaBaseUrl?: string;
+  convozaOrgId?: string;
+  bridgeSecret?: string;
+  generateSecret?: boolean;
+  defaultPhoneNumberId?: string | null;
+  syncCallSummaries?: boolean;
+  routeBrochureViaConvoza?: boolean;
+}
+
 export interface PortalWalletSummary extends WalletSummaryResponse {
   subscription?: {
     id: string;
@@ -481,6 +506,15 @@ export const portalApi = {
   },
 
   // Integrations
+  getConvozaBridgeConfig(): Promise<ConvozaBridgeConfigData> {
+    return apiFetch<ConvozaBridgeConfigData>('/app/integrations/convoza');
+  },
+  upsertConvozaBridgeConfig(dto: UpsertConvozaBridgePayload): Promise<ConvozaBridgeConfigData> {
+    return apiFetch<ConvozaBridgeConfigData>('/app/integrations/convoza', {
+      method: 'PUT',
+      body: JSON.stringify(dto)
+    });
+  },
   getWhatsAppConfig(): Promise<WhatsAppChannelConfigModel | null> {
     return apiFetch<WhatsAppChannelConfigModel | null>('/app/integrations/whatsapp');
   },

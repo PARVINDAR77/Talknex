@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Generic, TypeVar
 
+from app.adapters.base import ProviderQuotaExhaustedError
 from app.metrics import (
     record_circuit_breaker_state,
     record_provider_error,
@@ -38,10 +39,12 @@ class CircuitBreaker:
     name: str
     failure_threshold: int = 3
     recovery_timeout_s: float = 30.0
+    quota_cooldown_s: float = 1800.0
     clock: Callable[[], float] = field(default=time.monotonic)
     _state: CircuitState = field(default=CircuitState.CLOSED, init=False)
     _failure_count: int = field(default=0, init=False)
     _opened_at: float | None = field(default=None, init=False)
+    _quota_tripped: bool = field(default=False, init=False)
     _half_open_in_flight: bool = field(default=False, init=False)
     _lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
 
@@ -60,10 +63,11 @@ class CircuitBreaker:
 
     @property
     def state(self) -> CircuitState:
+        cooldown_s = self.quota_cooldown_s if self._quota_tripped else self.recovery_timeout_s
         if (
             self._state == CircuitState.OPEN
             and self._opened_at is not None
-            and (self.clock() - self._opened_at) >= self.recovery_timeout_s
+            and (self.clock() - self._opened_at) >= cooldown_s
         ):
             return CircuitState.HALF_OPEN
         return self._state
@@ -97,27 +101,37 @@ class CircuitBreaker:
             self._state = CircuitState.CLOSED
             self._failure_count = 0
             self._opened_at = None
+            self._quota_tripped = False
             self._half_open_in_flight = False
             self._publish_state(CircuitState.CLOSED)
 
-    async def record_failure(self) -> None:
+    async def record_failure(self, *, immediate: bool = False) -> None:
         async with self._lock:
             self._half_open_in_flight = False
             if self._state == CircuitState.HALF_OPEN:
+                self._quota_tripped = immediate
                 self._trip_locked()
                 return
             self._failure_count += 1
+            if immediate:
+                self._failure_count = max(self._failure_count, self.failure_threshold)
+                self._quota_tripped = True
+                self._trip_locked()
+                return
             if self._failure_count >= self.failure_threshold:
+                self._quota_tripped = False
                 self._trip_locked()
 
     def _trip_locked(self) -> None:
         self._state = CircuitState.OPEN
         self._opened_at = self.clock()
         self._publish_state(CircuitState.OPEN)
+        cooldown_s = self.quota_cooldown_s if self._quota_tripped else self.recovery_timeout_s
         logger.warning(
-            "CircuitBreaker tripped OPEN for provider=%s after failures=%d",
+            "CircuitBreaker tripped OPEN for provider=%s after failures=%d cooldown_s=%.0f",
             self.name,
             self._failure_count,
+            cooldown_s,
         )
 
 
@@ -133,6 +147,7 @@ class FailoverRouter(Generic[AdapterT]):
         sandbox_mode: bool = False,
         failure_threshold: int = 3,
         recovery_timeout_s: float = 30.0,
+        quota_cooldown_s: float = 1800.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if not adapters and sandbox_adapter is None:
@@ -150,6 +165,7 @@ class FailoverRouter(Generic[AdapterT]):
                 name=f"{category}:{pid}",
                 failure_threshold=failure_threshold,
                 recovery_timeout_s=recovery_timeout_s,
+                quota_cooldown_s=quota_cooldown_s,
                 clock=clock,
             )
 
@@ -193,7 +209,17 @@ class FailoverRouter(Generic[AdapterT]):
                 return result, pid
             except Exception as exc:
                 elapsed_ms = (time.perf_counter() - t0) * 1000.0
-                await breaker.record_failure()
+                err_lower = str(exc).lower()
+                is_quota_exhausted = isinstance(exc, ProviderQuotaExhaustedError) or (
+                    "402" in err_lower
+                    and (
+                        "http 402" in err_lower
+                        or "credit" in err_lower
+                        or "payment" in err_lower
+                        or "quota" in err_lower
+                    )
+                )
+                await breaker.record_failure(immediate=is_quota_exhausted)
                 completed_cleanly = True
                 record_provider_latency(pid, self.category, elapsed_ms)
                 record_provider_error(pid, type(exc).__name__)

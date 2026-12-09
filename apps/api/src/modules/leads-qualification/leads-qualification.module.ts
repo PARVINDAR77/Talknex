@@ -4,6 +4,7 @@ import { WalletModule } from '../wallet/wallet.module';
 import { TelephonyModule } from '../telephony/telephony.module';
 import { WhatsAppCallingModule } from '../whatsapp-calling/whatsapp-calling.module';
 import { WebhooksModule, isBullMqEnabled } from '../webhooks/webhooks.module';
+import { ConvozaBridgeModule } from '../convoza-bridge/convoza-bridge.module';
 import {
   LeadsQualificationService,
   POST_CALL_QUEUE
@@ -22,6 +23,7 @@ const bullProviders = isBullMqEnabled() ? [LeadsQualificationProcessor] : [];
     TelephonyModule,
     WhatsAppCallingModule,
     WebhooksModule,
+    ConvozaBridgeModule,
     ...bullImports
   ],
   providers: [LeadsQualificationService, ...bullProviders],

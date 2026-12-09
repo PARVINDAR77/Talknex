@@ -10,6 +10,10 @@ class ProviderUnavailableError(RuntimeError):
     """Raised when an AI voice provider is unconfigured, rate-limited, or unreachable."""
 
 
+class ProviderQuotaExhaustedError(ProviderUnavailableError):
+    """Raised on HTTP 402 / exhausted credits so the circuit breaker opens immediately."""
+
+
 @dataclass(slots=True)
 class STTTranscript:
     text: str

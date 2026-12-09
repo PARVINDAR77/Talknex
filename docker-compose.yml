@@ -123,8 +123,12 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-change_me_livekit_secret_min_32_chars}
       INTERNAL_API_URL: http://api:4000
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
+      WA_WEBRTC_PORT_MIN: "40000"
+      WA_WEBRTC_PORT_MAX: "40050"
+      PUBLIC_IP: "${PUBLIC_IP:-95.111.242.173}"
     ports:
       - "127.0.0.1:${VOICE_ENGINE_HOST_PORT:-8081}:8081"
+      - "40000-40050:40000-40050/udp"
 
   voice-worker:
     build:

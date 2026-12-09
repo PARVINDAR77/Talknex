@@ -6,7 +6,12 @@ import wave
 
 import httpx
 
-from app.adapters.base import BaseSTTAdapter, ProviderUnavailableError, STTTranscript
+from app.adapters.base import (
+    BaseSTTAdapter,
+    ProviderQuotaExhaustedError,
+    ProviderUnavailableError,
+    STTTranscript,
+)
 
 
 def _pcm16_to_wav(pcm_bytes: bytes, sample_rate: int = 16000) -> bytes:
@@ -65,6 +70,10 @@ class SarvamSTTAdapter(BaseSTTAdapter):
             data=form_data,
             files={"file": ("audio.wav", wav_bytes, "audio/wav")},
         )
+        if resp.status_code == 402:
+            raise ProviderQuotaExhaustedError(
+                f"Sarvam STT HTTP 402: {resp.text[:200]}"
+            )
         if resp.status_code >= 400:
             raise ProviderUnavailableError(
                 f"Sarvam STT HTTP {resp.status_code}: {resp.text[:200]}"
@@ -117,6 +126,10 @@ class DeepgramSTTAdapter(BaseSTTAdapter):
                 },
                 content=wav_bytes,
             )
+            if resp.status_code == 402:
+                raise ProviderQuotaExhaustedError(
+                    f"Deepgram STT HTTP 402: {resp.text[:200]}"
+                )
             if resp.status_code >= 400:
                 raise ProviderUnavailableError(
                     f"Deepgram STT HTTP {resp.status_code}: {resp.text[:200]}"
@@ -167,7 +180,7 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
             no_speech = float(seg.get("no_speech_prob", 0.0) or 0.0)
             avg_logprob = float(seg.get("avg_logprob", -0.2) or -0.2)
             compression = float(seg.get("compression_ratio", 1.0) or 1.0)
-            if no_speech > 0.55 or avg_logprob < -0.85 or compression > 2.4:
+            if no_speech >= 0.48 or avg_logprob <= -0.78 or compression >= 2.3:
                 continue
             seg_txt = str(seg.get("text", "")).strip()
             if seg_txt:
@@ -203,6 +216,10 @@ class GroqWhisperSTTAdapter(BaseSTTAdapter):
             data=whisper_data,
             files={"file": ("audio.wav", wav_bytes, "audio/wav")},
         )
+        if resp.status_code == 402:
+            raise ProviderQuotaExhaustedError(
+                f"Groq Whisper HTTP 402: {resp.text[:200]}"
+            )
         if resp.status_code >= 400:
             raise ProviderUnavailableError(
                 f"Groq Whisper HTTP {resp.status_code}: {resp.text[:200]}"
@@ -262,3 +279,6 @@ class SandboxSTTAdapter(BaseSTTAdapter):
             latency_ms=elapsed_ms,
             provider_id=self.provider_id,
         )
+
+
+SarvamSaarasSTTAdapter = SarvamSTTAdapter

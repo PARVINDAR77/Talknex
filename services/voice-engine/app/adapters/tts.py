@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -11,7 +12,13 @@ from xml.sax.saxutils import escape
 
 import httpx
 
-from app.adapters.base import BaseTTSAdapter, ProviderUnavailableError, TTSAudioFrame
+from app.adapters.base import (
+    BaseTTSAdapter,
+    ProviderQuotaExhaustedError,
+    ProviderUnavailableError,
+    TTSAudioFrame,
+)
+from app.config import get_settings
 
 logger = logging.getLogger("talknex.tts")
 
@@ -91,10 +98,20 @@ def _is_male_voice_hint(voice_id: str | None) -> bool:
     return raw in MALE_VOICE_HINTS or any(tok in raw for tok in ("madhur", "prabhat", "niranjan", "abhilash", "shubh", "male"))
 
 
+# Match real spoken letters/digits across Latin + Indic scripts, explicitly excluding danda (।/॥) & punctuation
+_SPEAKABLE_TEXT_RE = re.compile(
+    r"[A-Za-z0-9\u0904-\u0939\u0958-\u0961\u0966-\u096F\u0985-\u09B9\u0A85-\u0AB9\u0AE6-\u0AEF\u0B85-\u0BB9\u0C05-\u0C39\u0C85-\u0CB9\u0D05-\u0D39]",
+    re.UNICODE,
+)
+
+
 class EdgeNeuralTTSAdapter(BaseTTSAdapter):
-    """Zero-cost Indian neural voice TTS (Swara/Madhur/Dhwani/Neerja) streamed as 24kHz PCM via ffmpeg."""
+    """Zero-cost Indian neural voice TTS (Swara/Madhur/Dhwani/Neerja) streamed live as PCM via piped ffmpeg."""
 
     provider_id = "edge_neural"
+
+    def __init__(self, rate: str | None = None) -> None:
+        self.rate = (rate or get_settings().edge_tts_rate or "+25%").strip()
 
     def _resolve_voice(self, voice_id: str | None, language: str) -> str:
         if voice_id and voice_id.endswith("Neural") and "-" in voice_id:
@@ -113,7 +130,8 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
         sample_rate: int = 24000,
     ) -> AsyncIterator[TTSAudioFrame]:
         clean = (text or "").strip()
-        if not clean:
+        # Guard against punctuation-only or empty micro-clauses that cause edge-tts to return zero audio
+        if not clean or not _SPEAKABLE_TEXT_RE.search(clean):
             return
         try:
             import edge_tts  # type: ignore[import-untyped]
@@ -122,24 +140,24 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
 
         t0 = time.perf_counter()
         selected_voice = self._resolve_voice(voice_id, language)
-        mp3_parts: list[bytes] = []
-        try:
-            comm = edge_tts.Communicate(clean, selected_voice)
-            async for chunk in comm.stream():
-                if chunk.get("type") == "audio" and chunk.get("data"):
-                    mp3_parts.append(chunk["data"])
-        except Exception as exc:
-            raise ProviderUnavailableError(f"Edge Neural TTS stream failed: {exc}") from exc
+        comm = edge_tts.Communicate(clean, selected_voice, rate=self.rate)
 
-        mp3_bytes = b"".join(mp3_parts)
-        if not mp3_bytes:
-            raise ProviderUnavailableError("Edge Neural TTS returned empty audio")
-
+        # Spawn ffmpeg with zero-probe low-delay flags so PCM frames stream out immediately as MP3 chunks arrive
         proc = await asyncio.create_subprocess_exec(
             "ffmpeg",
             "-hide_banner",
             "-loglevel",
             "error",
+            "-fflags",
+            "+nobuffer",
+            "-flags",
+            "+low_delay",
+            "-probesize",
+            "32",
+            "-analyzeduration",
+            "0",
+            "-f",
+            "mp3",
             "-i",
             "pipe:0",
             "-f",
@@ -150,30 +168,96 @@ class EdgeNeuralTTSAdapter(BaseTTSAdapter):
             str(sample_rate),
             "-ac",
             "1",
+            "-flush_packets",
+            "1",
             "pipe:1",
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        pcm_bytes, err_bytes = await proc.communicate(input=mp3_bytes)
-        if proc.returncode != 0 or not pcm_bytes:
-            err_msg = err_bytes.decode("utf-8", errors="ignore")[:200]
-            raise ProviderUnavailableError(f"ffmpeg PCM decode failed: {err_msg}")
 
-        ttfb = (time.perf_counter() - t0) * 1000.0
-        chunk_size = 3200  # 100ms chunks at 16kHz 16-bit mono
+        stream_error: list[Exception] = []
+        mp3_bytes_written = 0
+
+        async def _feed_mp3_to_ffmpeg() -> None:
+            nonlocal mp3_bytes_written
+            try:
+                async for chunk in comm.stream():
+                    if chunk.get("type") == "audio" and chunk.get("data"):
+                        data = chunk["data"]
+                        mp3_bytes_written += len(data)
+                        if proc.stdin is not None and not proc.stdin.is_closing():
+                            proc.stdin.write(data)
+                            await proc.stdin.drain()
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                stream_error.append(exc)
+            finally:
+                if proc.stdin is not None and not proc.stdin.is_closing():
+                    try:
+                        proc.stdin.close()
+                        await proc.stdin.wait_closed()
+                    except Exception:
+                        pass
+
+        writer_task = asyncio.create_task(_feed_mp3_to_ffmpeg())
+        # 40ms PCM chunks (even byte count): 1280B @ 16kHz, 1920B @ 24kHz
+        chunk_size = max(640, (int(sample_rate * 2 * 0.04) // 2) * 2)
         first = True
-        for offset in range(0, len(pcm_bytes), chunk_size):
-            piece = pcm_bytes[offset : offset + chunk_size]
-            if piece:
+        total_pcm_bytes = 0
+        carry = b""
+
+        try:
+            assert proc.stdout is not None
+            while True:
+                raw = await proc.stdout.read(chunk_size)
+                if not raw:
+                    break
+                buf = carry + raw
+                usable_len = (len(buf) // 2) * 2
+                if usable_len <= 0:
+                    carry = buf
+                    continue
+                piece = buf[:usable_len]
+                carry = buf[usable_len:]
+                total_pcm_bytes += len(piece)
+                ttfb = (time.perf_counter() - t0) * 1000.0 if first else None
+                first = False
                 yield TTSAudioFrame(
                     audio_bytes=piece,
                     sample_rate=sample_rate,
                     mime_type="audio/pcm",
-                    ttfb_ms=ttfb if first else None,
+                    ttfb_ms=ttfb,
                     provider_id=self.provider_id,
                 )
-                first = False
+
+            await writer_task
+            err_bytes = await proc.stderr.read() if proc.stderr is not None else b""
+            await proc.wait()
+
+            if stream_error and total_pcm_bytes == 0:
+                raise ProviderUnavailableError(f"Edge Neural TTS stream failed: {stream_error[0]}") from stream_error[0]
+            if mp3_bytes_written == 0 or total_pcm_bytes == 0:
+                err_msg = err_bytes.decode("utf-8", errors="ignore")[:200]
+                detail = err_msg or "Edge Neural TTS returned empty audio"
+                raise ProviderUnavailableError(f"Edge Neural TTS decode failed: {detail}")
+        finally:
+            if not writer_task.done():
+                writer_task.cancel()
+                try:
+                    await writer_task
+                except BaseException:
+                    pass
+            if proc.returncode is None:
+                try:
+                    proc.kill()
+                except ProcessLookupError:
+                    pass
+                try:
+                    await proc.wait()
+                except Exception:
+                    pass
 
 
 def strip_wav_header(audio_bytes: bytes) -> bytes:
@@ -319,12 +403,15 @@ class SarvamPersistentWSSession:
         language: str = "hi-IN",
         model: str = "bulbul:v3",
         sample_rate: int = 24000,
+        pace: float | None = None,
     ) -> None:
         self.api_key = api_key.strip()
         self.speaker = speaker
         self.language = language
         self.model = "bulbul:v3" if model == "bulbul:v2" else model
         self.sample_rate = sample_rate
+        raw_pace = pace if pace is not None else get_settings().sarvam_tts_pace
+        self.pace = max(0.5, min(2.0, float(raw_pace)))
         self._ws: Any = None
         self._lock = asyncio.Lock()
 
@@ -351,7 +438,7 @@ class SarvamPersistentWSSession:
                         "speech_sample_rate": self.sample_rate,
                         "output_audio_codec": "linear16",
                         "enable_preprocessing": True,
-                        "pace": 1.02,
+                        "pace": self.pace,
                         "temperature": 0.68,
                     },
                 }
@@ -402,7 +489,10 @@ class SarvamPersistentWSSession:
                         return
                     elif mtype == "error":
                         await self._drop_ws()
-                        raise ProviderUnavailableError(f"Sarvam WS error: {msg}")
+                        err_txt = str(msg)
+                        if "402" in err_txt or "credit" in err_txt.lower() or "payment" in err_txt.lower():
+                            raise ProviderQuotaExhaustedError(f"Sarvam WS HTTP 402: {err_txt[:200]}")
+                        raise ProviderUnavailableError(f"Sarvam WS error: {err_txt[:200]}")
             except Exception:
                 await self._drop_ws()
                 raise
@@ -444,9 +534,11 @@ class SarvamPersistentWSSession:
 class SarvamBulbulTTSAdapter(BaseTTSAdapter):
     provider_id = "sarvam_bulbul"
 
-    def __init__(self, api_key: str, model: str = "bulbul:v3") -> None:
+    def __init__(self, api_key: str, model: str = "bulbul:v3", pace: float | None = None) -> None:
         self.api_key = api_key.strip()
         self.model = "bulbul:v3" if model == "bulbul:v2" else model
+        raw_pace = pace if pace is not None else get_settings().sarvam_tts_pace
+        self.pace = max(0.5, min(2.0, float(raw_pace)))
 
     def _resolve_speaker(self, voice_id: str | None) -> str:
         raw = (voice_id or "").strip().lower()
@@ -477,6 +569,7 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                 language=language,
                 model=self.model,
                 sample_rate=sample_rate,
+                pace=self.pace,
             )
             try:
                 got_audio = False
@@ -487,7 +580,17 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                     return
             finally:
                 await ws_session.close()
+        except ProviderQuotaExhaustedError:
+            raise
         except Exception as exc:
+            exc_lower = str(exc).lower()
+            if "402" in exc_lower and (
+                "http 402" in exc_lower
+                or "status 402" in exc_lower
+                or "credit" in exc_lower
+                or "payment" in exc_lower
+            ):
+                raise ProviderQuotaExhaustedError(f"Sarvam TTS WS HTTP 402: {exc}") from exc
             logger.debug("Sarvam WS fallback to REST: %s", exc)
 
         t0 = time.perf_counter()
@@ -504,11 +607,15 @@ class SarvamBulbulTTSAdapter(BaseTTSAdapter):
                     "speaker": speaker,
                     "model": self.model,
                     "enable_preprocessing": True,
-                    "pace": 1.02,
+                    "pace": self.pace,
                     "temperature": 0.68,
                     "speech_sample_rate": sample_rate,
                 },
             )
+            if resp.status_code == 402:
+                raise ProviderQuotaExhaustedError(
+                    f"Sarvam TTS HTTP 402: {resp.text[:200]}"
+                )
             if resp.status_code >= 400:
                 raise ProviderUnavailableError(
                     f"Sarvam TTS HTTP {resp.status_code}: {resp.text[:200]}"

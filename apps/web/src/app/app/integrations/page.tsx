@@ -4,9 +4,13 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Blocks,
+  Check,
   CheckCircle2,
+  Copy,
   Eye,
   EyeOff,
+  KeyRound,
+  Link2,
   MessageSquare,
   Plus,
   RefreshCw,
@@ -14,14 +18,33 @@ import {
   Webhook
 } from 'lucide-react';
 import type { WebhookEndpointModel } from '@talknex/shared';
-import { portalApi, type PortalWebhookDelivery } from '../../../services/portal';
+import {
+  portalApi,
+  type ConvozaBridgeConfigData,
+  type PortalWebhookDelivery
+} from '../../../services/portal';
 
 export default function PortalIntegrationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [savingBridge, setSavingBridge] = useState(false);
   const [savingWa, setSavingWa] = useState(false);
   const [savingHook, setSavingHook] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // CONVOZA WhatsApp Bridge form
+  const [bridgeMeta, setBridgeMeta] = useState<ConvozaBridgeConfigData | null>(null);
+  const [bridgeEnabled, setBridgeEnabled] = useState(false);
+  const [convozaBaseUrl, setConvozaBaseUrl] = useState('https://convoza.emperorsmartsolutions.com');
+  const [convozaOrgId, setConvozaOrgId] = useState('');
+  const [bridgePhoneNumberId, setBridgePhoneNumberId] = useState('');
+  const [bridgeSecret, setBridgeSecret] = useState('');
+  const [showBridgeSecret, setShowBridgeSecret] = useState(false);
+  const [revealedBridgeSecret, setRevealedBridgeSecret] = useState<string | null>(null);
+  const [syncCallSummaries, setSyncCallSummaries] = useState(true);
+  const [routeBrochureViaConvoza, setRouteBrochureViaConvoza] = useState(true);
+  const [copiedWorkspaceId, setCopiedWorkspaceId] = useState(false);
+  const [copiedKey, setCopiedKey] = useState(false);
 
   // WhatsApp form
   const [wabaId, setWabaId] = useState('');
@@ -54,11 +77,21 @@ export default function PortalIntegrationsPage() {
     setLoading(true);
     setError(null);
     try {
-      const [wa, hooks, deliveryRes] = await Promise.all([
+      const [bridge, wa, hooks, deliveryRes] = await Promise.all([
+        portalApi.getConvozaBridgeConfig().catch(() => null),
         portalApi.getWhatsAppConfig().catch(() => null),
         portalApi.listWebhookEndpoints().catch(() => []),
         portalApi.listWebhookDeliveries().catch(() => ({ items: [], total: 0 }))
       ]);
+      if (bridge) {
+        setBridgeMeta(bridge);
+        setBridgeEnabled(Boolean(bridge.enabled));
+        setConvozaBaseUrl(bridge.convozaBaseUrl || 'https://convoza.emperorsmartsolutions.com');
+        setConvozaOrgId(bridge.convozaOrgId || '');
+        setBridgePhoneNumberId(bridge.defaultPhoneNumberId || '');
+        setSyncCallSummaries(Boolean(bridge.syncCallSummaries));
+        setRouteBrochureViaConvoza(Boolean(bridge.routeBrochureViaConvoza));
+      }
       if (wa) {
         setWabaId(wa.wabaId || '');
         setPhoneNumberId(wa.phoneNumberId || '');
@@ -79,6 +112,72 @@ export default function PortalIntegrationsPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  const handleCopyText = async (value: string, kind: 'workspace' | 'key') => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      if (kind === 'workspace') {
+        setCopiedWorkspaceId(true);
+        setTimeout(() => setCopiedWorkspaceId(false), 2000);
+      } else {
+        setCopiedKey(true);
+        setTimeout(() => setCopiedKey(false), 2000);
+      }
+      showToast(kind === 'workspace' ? 'TalkNex Workspace ID copied.' : 'Shared pairing key copied.');
+    } catch {
+      showToast('Copy failed. Please copy the text manually.');
+    }
+  };
+
+  const handleGenerateBridgeKey = () => {
+    const bytes = new Uint8Array(32);
+    window.crypto.getRandomValues(bytes);
+    const keyHex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    setBridgeSecret(keyHex);
+    setShowBridgeSecret(true);
+    setRevealedBridgeSecret(keyHex);
+    showToast('New pairing key generated. Copy it into CONVOZA and save.');
+  };
+
+  const handleSaveConvozaBridge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!convozaOrgId.trim()) {
+      showToast('Enter your CONVOZA Workspace ID before saving.');
+      return;
+    }
+    setSavingBridge(true);
+    try {
+      const saved = await portalApi.upsertConvozaBridgeConfig({
+        enabled: bridgeEnabled,
+        convozaBaseUrl: convozaBaseUrl.trim() || 'https://convoza.emperorsmartsolutions.com',
+        convozaOrgId: convozaOrgId.trim(),
+        defaultPhoneNumberId: bridgePhoneNumberId.trim() || null,
+        ...(bridgeSecret.trim() ? { bridgeSecret: bridgeSecret.trim() } : {}),
+        syncCallSummaries,
+        routeBrochureViaConvoza
+      });
+      setBridgeMeta(saved);
+      setBridgeEnabled(Boolean(saved.enabled));
+      setConvozaBaseUrl(saved.convozaBaseUrl);
+      setConvozaOrgId(saved.convozaOrgId);
+      setBridgePhoneNumberId(saved.defaultPhoneNumberId || '');
+      setSyncCallSummaries(Boolean(saved.syncCallSummaries));
+      setRouteBrochureViaConvoza(Boolean(saved.routeBrochureViaConvoza));
+      if (saved.generatedBridgeSecret) {
+        setRevealedBridgeSecret(saved.generatedBridgeSecret);
+      } else if (bridgeSecret.trim()) {
+        setRevealedBridgeSecret(bridgeSecret.trim());
+      }
+      setBridgeSecret('');
+      setShowBridgeSecret(false);
+      showToast('CONVOZA WhatsApp Bridge settings saved.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save CONVOZA Bridge settings.');
+    } finally {
+      setSavingBridge(false);
+    }
+  };
 
   const handleSaveWhatsApp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,9 +292,229 @@ export default function PortalIntegrationsPage() {
       <div>
         <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Integrations</h2>
         <p className="text-xs text-[#57534E] mt-0.5">
-          Connect Meta WhatsApp Business Calling and signed CRM webhooks for automatic lead syncing.
+          Pair with CONVOZA WhatsApp, configure Meta WhatsApp Business Calling, and connect your team tools for automatic lead updates.
         </p>
       </div>
+
+      {/* CONVOZA WhatsApp Bridge */}
+      <form
+        onSubmit={handleSaveConvozaBridge}
+        className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4 text-xs"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Link2 className="w-4 h-4 text-[#D94E28]" />
+              <h3 className="text-sm font-bold text-[#141311]">CONVOZA WhatsApp Bridge</h3>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  bridgeMeta?.enabled && bridgeMeta?.lastVerifiedAt
+                    ? 'bg-[#ECFDF3] text-[#166534] border-[#BBF7D0]'
+                    : bridgeMeta?.configured && bridgeMeta?.enabled
+                    ? 'bg-amber-50 text-[#B45309] border-amber-200'
+                    : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6]'
+                }`}
+              >
+                {bridgeMeta?.enabled && bridgeMeta?.lastVerifiedAt
+                  ? 'Paired & Verified'
+                  : bridgeMeta?.configured && bridgeMeta?.enabled
+                  ? 'Saved — Awaiting Handshake'
+                  : bridgeMeta?.configured
+                  ? 'Paused'
+                  : 'Not Paired'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#57534E]">
+              Launch AI voice calls directly from CONVOZA WhatsApp conversations and automatically sync call summaries and brochures between both workspaces.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={bridgeEnabled}
+              onChange={(e) => setBridgeEnabled(e.target.checked)}
+              className="rounded accent-[#D94E28]"
+            />
+            <span className="font-semibold text-[#141311]">Enable Bridge</span>
+          </label>
+        </div>
+
+        {/* TalkNex Workspace ID for pairing in CONVOZA */}
+        <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold text-[#3D3A35]">TalkNex Workspace ID</div>
+            <div className="text-xs font-mono text-[#141311] truncate mt-0.5">
+              {bridgeMeta?.organizationId || 'Loading workspace ID...'}
+            </div>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            {bridgeMeta?.lastVerifiedAt && (
+              <span className="text-[11px] text-[#57534E]">
+                Last verified {new Date(bridgeMeta.lastVerifiedAt).toLocaleString()}
+              </span>
+            )}
+            <button
+              type="button"
+              disabled={!bridgeMeta?.organizationId}
+              onClick={() => handleCopyText(bridgeMeta?.organizationId || '', 'workspace')}
+              className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {copiedWorkspaceId ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedWorkspaceId ? 'Copied' : 'Copy ID'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label htmlFor="convoza-url" className="block font-bold text-[#3D3A35] mb-1">
+              CONVOZA URL *
+            </label>
+            <input
+              id="convoza-url"
+              type="url"
+              required
+              value={convozaBaseUrl}
+              onChange={(e) => setConvozaBaseUrl(e.target.value)}
+              placeholder="https://convoza.emperorsmartsolutions.com"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="convoza-org-id" className="block font-bold text-[#3D3A35] mb-1">
+              CONVOZA Workspace ID *
+            </label>
+            <input
+              id="convoza-org-id"
+              type="text"
+              required
+              value={convozaOrgId}
+              onChange={(e) => setConvozaOrgId(e.target.value)}
+              placeholder="Paste your CONVOZA Workspace ID"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="convoza-phone-id" className="block font-bold text-[#3D3A35] mb-1">
+              Default WhatsApp Number ID (Optional)
+            </label>
+            <input
+              id="convoza-phone-id"
+              type="text"
+              value={bridgePhoneNumberId}
+              onChange={(e) => setBridgePhoneNumberId(e.target.value)}
+              placeholder="Leave blank to use CONVOZA default"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="convoza-pairing-key" className="block font-bold text-[#3D3A35]">
+            Shared Pairing Key
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <input
+                id="convoza-pairing-key"
+                type={showBridgeSecret ? 'text' : 'password'}
+                value={bridgeSecret}
+                onChange={(e) => setBridgeSecret(e.target.value)}
+                placeholder={
+                  bridgeMeta?.hasBridgeSecret
+                    ? 'Leave blank to keep your saved pairing key'
+                    : 'Enter a shared pairing key or generate a new one'
+                }
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-10 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setShowBridgeSecret((prev) => !prev)}
+                aria-label={showBridgeSecret ? 'Hide pairing key' : 'Show pairing key'}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#78716C] hover:text-[#141311] p-1 cursor-pointer"
+              >
+                {showBridgeSecret ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleGenerateBridgeKey}
+              className="px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+            >
+              <KeyRound className="w-3.5 h-3.5 text-[#D94E28]" />
+              <span>Generate New Key</span>
+            </button>
+          </div>
+          {revealedBridgeSecret && (
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[#92400E]">
+                  Copy this pairing key into your CONVOZA workspace — it is shown once for safety.
+                </p>
+                <p className="text-[11px] font-mono text-[#141311] truncate mt-0.5">
+                  {revealedBridgeSecret}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopyText(revealedBridgeSecret, 'key')}
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+              >
+                {copiedKey ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedKey ? 'Copied' : 'Copy Key'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={syncCallSummaries}
+              onChange={(e) => setSyncCallSummaries(e.target.checked)}
+              className="mt-0.5 rounded accent-[#D94E28]"
+            />
+            <div>
+              <span className="block font-bold text-[#141311]">
+                Sync AI Call Summaries to CONVOZA Inbox
+              </span>
+              <span className="block text-[11px] text-[#57534E] mt-0.5">
+                Post call outcomes, lead score, and next actions straight onto the customer&rsquo;s WhatsApp thread.
+              </span>
+            </div>
+          </label>
+
+          <label className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={routeBrochureViaConvoza}
+              onChange={(e) => setRouteBrochureViaConvoza(e.target.checked)}
+              className="mt-0.5 rounded accent-[#D94E28]"
+            />
+            <div>
+              <span className="block font-bold text-[#141311]">
+                Send WhatsApp Brochures via CONVOZA
+              </span>
+              <span className="block text-[11px] text-[#57534E] mt-0.5">
+                Deliver post-call brochures and missed-call follow-up templates through your paired CONVOZA WhatsApp number.
+              </span>
+            </div>
+          </label>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            disabled={savingBridge}
+            className="px-5 py-2.5 rounded-xl bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] font-extrabold disabled:opacity-50 cursor-pointer"
+          >
+            {savingBridge ? 'Saving...' : 'Save CONVOZA Bridge'}
+          </button>
+        </div>
+      </form>
 
       {/* Meta WhatsApp Business Calling */}
       <form

@@ -22,6 +22,7 @@ from app.config import Settings, get_settings
 from app.metrics import render_prometheus_metrics
 from app.rag import HybridRetriever
 from app.tools import VoiceCallContext, VoiceChannelType, VoiceToolRegistry
+from app.whatsapp_webrtc_bridge import WhatsAppWebRTCBridge
 
 logger = logging.getLogger("talknex.voice_engine")
 
@@ -44,6 +45,40 @@ class DispatchCallRequest(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class WhatsAppWebRTCCreateOfferRequest(BaseModel):
+    sessionId: str = Field(min_length=1, max_length=160)
+    callRecordId: str = Field(min_length=1, max_length=160)
+    organizationId: str = Field(min_length=1, max_length=160)
+    agentId: str | None = None
+    callerNumber: str = ""
+    contactName: str | None = None
+    conversationId: str | None = None
+    conversationContext: str | None = None
+    reason: str | None = None
+
+
+class WhatsAppWebRTCSetAnswerRequest(BaseModel):
+    sessionId: str = Field(min_length=1, max_length=160)
+    sdpAnswer: str = Field(min_length=1)
+
+
+class WhatsAppWebRTCAcceptOfferRequest(BaseModel):
+    sessionId: str = Field(min_length=1, max_length=160)
+    callRecordId: str = Field(min_length=1, max_length=160)
+    organizationId: str = Field(min_length=1, max_length=160)
+    agentId: str | None = None
+    callerNumber: str = ""
+    contactName: str | None = None
+    conversationId: str | None = None
+    sdpOffer: str = Field(min_length=1)
+    conversationContext: str | None = None
+
+
+class WhatsAppWebRTCTerminateRequest(BaseModel):
+    sessionId: str = Field(min_length=1, max_length=160)
+    reason: str = Field(default="COMPLETED", min_length=1, max_length=64)
+
+
 class EngineState:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -52,6 +87,9 @@ class EngineState:
         self.retriever: HybridRetriever | None = None
         self.tools: VoiceToolRegistry | None = None
         self.active_sessions: dict[str, VoiceSessionRunner] = {}
+        self.whatsapp_bridge: WhatsAppWebRTCBridge = WhatsAppWebRTCBridge(
+            settings=settings,
+        )
 
     async def startup(self) -> None:
         try:
@@ -86,8 +124,11 @@ class EngineState:
             settings=self.settings,
             retriever=self.retriever,
         )
+        self.whatsapp_bridge.retriever = self.retriever
+        self.whatsapp_bridge.tools = self.tools
 
     async def shutdown(self) -> None:
+        await self.whatsapp_bridge.shutdown()
         for runner in list(self.active_sessions.values()):
             await runner.finalize_call(ended_reason="WORKER_SHUTDOWN")
         self.active_sessions.clear()
@@ -98,6 +139,16 @@ class EngineState:
         if self.pg_pool is not None:
             await self.pg_pool.close()
             self.pg_pool = None
+
+
+def _verify_internal_secret(cfg: Settings, provided_header: str | None) -> None:
+    expected = cfg.internal_service_secret
+    provided = provided_header or ""
+    if not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid internal service secret",
+        )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -129,6 +180,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "dbConnected": engine_state.pg_pool is not None,
             "redisConnected": engine_state.redis_client is not None,
             "activeCalls": len(engine_state.active_sessions),
+            "activeWhatsAppCalls": len(engine_state.whatsapp_bridge.sessions),
         }
 
     @app.get("/metrics")
@@ -303,14 +355,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         pcm_parts: list[bytes] = []
         sample_rate = 24000
         if sarvam_key:
-            adapter = SarvamBulbulTTSAdapter(api_key=sarvam_key, model=cfg.sarvam_tts_model)
-            async for frame in adapter.synthesize_stream(
-                sample_text, voice_id=voice_id, language=lang, sample_rate=sample_rate
-            ):
-                if frame.audio_bytes:
-                    pcm_parts.append(frame.audio_bytes)
-                    sample_rate = frame.sample_rate or sample_rate
-        else:
+            try:
+                adapter = SarvamBulbulTTSAdapter(api_key=sarvam_key, model=cfg.sarvam_tts_model)
+                async for frame in adapter.synthesize_stream(
+                    sample_text, voice_id=voice_id, language=lang, sample_rate=sample_rate
+                ):
+                    if frame.audio_bytes:
+                        pcm_parts.append(frame.audio_bytes)
+                        sample_rate = frame.sample_rate or sample_rate
+            except Exception as exc:
+                logger.warning("Sarvam preview failed (%s); falling back to Edge Neural TTS", exc)
+                pcm_parts.clear()
+
+        if not pcm_parts:
             edge = EdgeNeuralTTSAdapter()
             async for frame in edge.synthesize_stream(
                 sample_text, voice_id=voice_id, language=lang, sample_rate=sample_rate
@@ -334,6 +391,98 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "cached": False,
             "audioBase64": b64_wav,
         }
+
+    @app.post("/internal/whatsapp-webrtc/create-offer")
+    async def whatsapp_webrtc_create_offer(
+        req: WhatsAppWebRTCCreateOfferRequest,
+        x_talknex_internal_secret: str | None = Header(
+            default=None, alias="X-TalkNex-Internal-Secret"
+        ),
+    ) -> dict[str, Any]:
+        _verify_internal_secret(cfg, x_talknex_internal_secret)
+        try:
+            return await engine_state.whatsapp_bridge.create_outbound_offer(
+                session_id=req.sessionId,
+                call_record_id=req.callRecordId,
+                organization_id=req.organizationId,
+                agent_id=req.agentId,
+                caller_number=req.callerNumber,
+                contact_name=req.contactName,
+                conversation_id=req.conversationId,
+                conversation_context=req.conversationContext,
+                reason=req.reason,
+            )
+        except Exception as exc:
+            logger.exception("Failed creating WhatsApp WebRTC offer session=%s", req.sessionId)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Failed to create WhatsApp WebRTC offer: {exc}",
+            ) from exc
+
+    @app.post("/internal/whatsapp-webrtc/set-answer")
+    async def whatsapp_webrtc_set_answer(
+        req: WhatsAppWebRTCSetAnswerRequest,
+        x_talknex_internal_secret: str | None = Header(
+            default=None, alias="X-TalkNex-Internal-Secret"
+        ),
+    ) -> dict[str, Any]:
+        _verify_internal_secret(cfg, x_talknex_internal_secret)
+        try:
+            return await engine_state.whatsapp_bridge.set_outbound_answer(
+                session_id=req.sessionId,
+                sdp_answer=req.sdpAnswer,
+            )
+        except KeyError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(exc),
+            ) from exc
+        except Exception as exc:
+            logger.exception("Failed setting WhatsApp WebRTC answer session=%s", req.sessionId)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Failed to apply WhatsApp WebRTC answer: {exc}",
+            ) from exc
+
+    @app.post("/internal/whatsapp-webrtc/accept-offer")
+    async def whatsapp_webrtc_accept_offer(
+        req: WhatsAppWebRTCAcceptOfferRequest,
+        x_talknex_internal_secret: str | None = Header(
+            default=None, alias="X-TalkNex-Internal-Secret"
+        ),
+    ) -> dict[str, Any]:
+        _verify_internal_secret(cfg, x_talknex_internal_secret)
+        try:
+            return await engine_state.whatsapp_bridge.accept_inbound_offer(
+                session_id=req.sessionId,
+                call_record_id=req.callRecordId,
+                organization_id=req.organizationId,
+                agent_id=req.agentId,
+                caller_number=req.callerNumber,
+                contact_name=req.contactName,
+                conversation_id=req.conversationId,
+                sdp_offer=req.sdpOffer,
+                conversation_context=req.conversationContext,
+            )
+        except Exception as exc:
+            logger.exception("Failed accepting inbound WhatsApp WebRTC offer session=%s", req.sessionId)
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail=f"Failed to accept inbound WhatsApp WebRTC offer: {exc}",
+            ) from exc
+
+    @app.post("/internal/whatsapp-webrtc/terminate")
+    async def whatsapp_webrtc_terminate(
+        req: WhatsAppWebRTCTerminateRequest,
+        x_talknex_internal_secret: str | None = Header(
+            default=None, alias="X-TalkNex-Internal-Secret"
+        ),
+    ) -> dict[str, Any]:
+        _verify_internal_secret(cfg, x_talknex_internal_secret)
+        return await engine_state.whatsapp_bridge.terminate_session(
+            session_id=req.sessionId,
+            reason=req.reason,
+        )
 
     return app
 

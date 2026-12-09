@@ -18,6 +18,7 @@ from redis import asyncio as aioredis
 
 from app.adapters import (
     LLMMessage,
+    ProviderQuotaExhaustedError,
     STTTranscript,
     SarvamBulbulTTSAdapter,
     SarvamPersistentWSSession,
@@ -378,6 +379,10 @@ class AgentRuntimeConfig:
     allow_whatsapp_transfer: bool = True
     transfer_phone_number: str | None = None
 
+    @property
+    def opening_greeting(self) -> str:
+        return self.greeting_message
+
 
 @dataclass
 class TurnOutput:
@@ -407,6 +412,7 @@ class VoiceSessionRunner:
     tools: VoiceToolRegistry
     http_client: httpx.AsyncClient | None = None
     on_finalize: Callable[[str], None] | None = None
+    audio_output_callback: Callable[[bytes, int], Awaitable[None]] | None = None
     runtime_providers: dict[str, list[dict[str, Any]]] | None = None
     user_id: str | None = None
     caller_label: str | None = None
@@ -446,8 +452,14 @@ class VoiceSessionRunner:
             LLMMessage(role="system", content=self.agent_config.system_prompt)
         ]
 
-    async def synthesize_text(self, text: str, *, sample_rate: int = 24000) -> tuple[list[TTSAudioFrame], str]:
-        """Synthesize arbitrary text (e.g., greeting) through the active failover TTS router."""
+    async def synthesize_text(
+        self,
+        text: str,
+        *,
+        sample_rate: int = 24000,
+        on_frame: Callable[[TTSAudioFrame], Awaitable[None]] | None = None,
+    ) -> tuple[list[TTSAudioFrame], str]:
+        """Synthesize arbitrary text through the active failover TTS router, streaming frames immediately when on_frame is set."""
         if not text.strip():
             return [], self.agent_config.tts_provider
 
@@ -466,12 +478,131 @@ class VoiceSessionRunner:
                     frame.audio_bytes = pcm
                     frame.mime_type = "audio/pcm"
                     out.append(frame)
+                    if on_frame is not None:
+                        await on_frame(frame)
             return out
 
         frames, used_tts = await self.tts_router.execute(_synth)
         self._tts_chars_used += len(text)
         self._last_tts_provider = used_tts
         return frames, used_tts
+
+    async def play_greeting(self, *, sample_rate: int = 16000) -> tuple[bytes, int]:
+        """Synthesize and stream the agent's opening greeting through the failover TTS router."""
+        self.clear_barge_in()
+        greeting_raw = (self.agent_config.greeting_message or "").strip()
+        if not greeting_raw:
+            lang = (self.agent_config.language_primary or "hi-IN").lower()
+            if lang.startswith("en"):
+                greeting_raw = (
+                    f"Hello! I am {self.agent_config.name}. How can I help you today?"
+                )
+            elif lang.startswith("gu"):
+                greeting_raw = (
+                    f"નમસ્તે! હું {self.agent_config.name} બોલું છું. આજે હું તમારી શું મદદ કરી શકું?"
+                )
+            else:
+                greeting_raw = (
+                    f"नमस्ते! मैं {self.agent_config.name} बोल रही हूँ। बताइए मैं आपकी क्या सहायता कर सकती हूँ?"
+                )
+
+        spoken = (
+            verbalize_for_speech(greeting_raw, language=self.agent_config.language_primary)
+            or greeting_raw
+        )
+        out_sr = sample_rate
+        chunks: list[bytes] = []
+
+        async def _emit_frame(fr: TTSAudioFrame) -> None:
+            nonlocal out_sr
+            if self._barge_in_event.is_set() or not fr.audio_bytes:
+                return
+            out_sr = fr.sample_rate or out_sr
+            chunks.append(fr.audio_bytes)
+            if self.audio_output_callback is not None:
+                await self.audio_output_callback(fr.audio_bytes, out_sr)
+
+        await self.synthesize_text(spoken, sample_rate=sample_rate, on_frame=_emit_frame)
+        return b"".join(chunks), out_sr
+
+    async def process_user_pcm(
+        self,
+        pcm_bytes: bytes,
+        *,
+        vad_ms: int = 420,
+        mean_rms: float | None = None,
+        sample_rate: int = 16000,
+    ) -> tuple[TurnOutput | None, bytes, int]:
+        """Run STT -> RAG -> streaming LLM -> concurrent non-blocking TTS worker on raw 16kHz PCM."""
+        if not pcm_bytes:
+            return None, b"", sample_rate
+
+        effective_rms = (
+            mean_rms
+            if mean_rms is not None
+            else (1000.0 if pcm_bytes.startswith(b"TEXT:") else compute_pcm16_rms(pcm_bytes))
+        )
+        synthesized_chunks: list[bytes] = []
+        out_sr = sample_rate
+        tts_queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def _emit_frame(fr: TTSAudioFrame) -> None:
+            nonlocal out_sr
+            if self._barge_in_event.is_set() or not fr.audio_bytes:
+                return
+            out_sr = fr.sample_rate or out_sr
+            synthesized_chunks.append(fr.audio_bytes)
+            if self.audio_output_callback is not None:
+                await self.audio_output_callback(fr.audio_bytes, out_sr)
+
+        async def _tts_worker() -> None:
+            while True:
+                clause = await tts_queue.get()
+                if clause is None:
+                    return
+                if self._barge_in_event.is_set() or not clause.strip():
+                    continue
+                try:
+                    await self.synthesize_text(
+                        clause,
+                        sample_rate=sample_rate,
+                        on_frame=_emit_frame,
+                    )
+                except asyncio.CancelledError:
+                    raise
+                except Exception as tts_exc:
+                    # Isolate TTS failures strictly from LLM streaming so a TTS hiccup NEVER trips llm_router
+                    logger.warning(
+                        "Isolated Convoza TTS clause failure room=%s clause=%r err=%s",
+                        self.call_ctx.room_name,
+                        clause[:60],
+                        tts_exc,
+                    )
+
+        async def _on_clause(clause: str) -> None:
+            if self._barge_in_event.is_set() or not clause.strip():
+                return
+            await tts_queue.put(clause)
+
+        tts_task = asyncio.create_task(_tts_worker())
+        try:
+            turn_out = await self.run_turn_streaming(
+                pcm_bytes,
+                vad_ms=vad_ms,
+                mean_rms=effective_rms,
+                on_clause=_on_clause,
+            )
+            await tts_queue.put(None)
+            await tts_task
+        except BaseException:
+            if not tts_task.done():
+                tts_task.cancel()
+                try:
+                    await tts_task
+                except BaseException:
+                    pass
+            raise
+        return turn_out, b"".join(synthesized_chunks), out_sr
 
     def trigger_barge_in(self) -> None:
         """Immediately halt outbound TTS streaming when Silero VAD detects caller speech (<100ms)."""
@@ -915,6 +1046,14 @@ class VoiceSessionRunner:
             _synthesize
         )
 
+        if self.audio_output_callback is not None and audio_frames and not interrupted:
+            for fr in audio_frames:
+                if self._barge_in_event.is_set():
+                    interrupted = True
+                    break
+                if fr.audio_bytes:
+                    await self.audio_output_callback(fr.audio_bytes, fr.sample_rate or 24000)
+
         # Track real provider usage for live Super Admin remaining-quota ledger
         self._stt_seconds_used += max(0.5, len(audio_bytes) / (16000.0 * 2.0))
         self._llm_input_tokens_used += max(50, sum(len(m.content) for m in turn_messages) // 4)
@@ -1041,19 +1180,20 @@ class VoiceSessionRunner:
         turn_messages = [self.history[0], *self.history[1:][-6:]]
         human_voice_rules = (
             f"{speech_style.prompt_directive}\n"
-            "VOICE ACTING RULES: Speak like a warm, caring, real human Indian advisor on a phone call — "
-            "NOT a brochure or robot. Mirror the caller's emotion (enthusiastic for bookings, reassuring for doubts). "
+            "VOICE ACTING & SALES CLOSER RULES: Speak like a sharp, high-energy, fast-talking Indian sales problem-solver "
+            "on a live business call — confident, crisp, direct, zero slow monologue, zero filler fluff! "
+            "Give the instant direct answer or solution in 1 short punchy spoken sentence (max 2 brief sentences only if quoting multiple numbers), "
+            "immediately followed by 1 sharp action or discovery question to move the deal forward. "
             "NEVER use markdown, bullet points, slashes ('/'), shorthand ('5N/6D', '₹14.99L', 'Rupees 1.45 Cr', 'Mon-Sat', 'p.a.'), "
             "dotted acronyms ('बी. एच. के.'), or parentheses/brackets like '(1680 sq ft)'. "
             "For English-paired numbers (two BHK, three BHK, Class five, three kilowatt), write English number words, NEVER 'तीन BHK'. "
-            "Write prices, times, and dates the way a person says them naturally out loud. "
-            "Give the key answer in 1 to 2 crisp, warm spoken sentences and ask at most 1 natural follow-up question.\n"
+            "Write prices, times, and dates the way a person says them naturally out loud.\n"
             "CALL CLOSING & CALLBACK RULES:\n"
             "- If the caller says they are busy, driving, in a meeting, this is not the right time, or asks you to call back "
-            "after X minutes/hours or at a specific time, warmly confirm the callback time in 1 short polite sentence in the caller's language "
+            "after X minutes/hours or at a specific time, confirm the callback time in 1 crisp polite sentence in the caller's language "
             "AND call schedule_callback (do NOT ask extra questions).\n"
             "- If the caller says goodbye, asks to hang up / cut the call, says not interested, or wrong number, "
-            "say 1 warm polite goodbye sentence in the caller's language AND call end_call."
+            "say 1 crisp polite goodbye sentence in the caller's language AND call end_call."
         )
         if rag_context:
             turn_messages.append(
@@ -1101,7 +1241,7 @@ class VoiceSessionRunner:
                 turn_messages,
                 tools=active_tools,
                 temperature=0.35,
-                max_tokens=150,
+                max_tokens=95,
             ):
                 if self._barge_in_event.is_set():
                     break
@@ -1111,7 +1251,7 @@ class VoiceSessionRunner:
                     full_parts.append(chunk.delta)
                     clause_buf += chunk.delta
                     if on_clause is not None:
-                        ready, clause_buf = extract_ready_clauses(clause_buf, min_chars=24)
+                        ready, clause_buf = extract_ready_clauses(clause_buf, min_chars=16)
                         for clause in ready:
                             if self._barge_in_event.is_set():
                                 break
@@ -1359,6 +1499,8 @@ class LiveCallState:
     speech_active: bool = False
     speech_started_at: float = 0.0
     speech_rms_samples: list[float] = field(default_factory=list)
+    noise_floor_rms: float = 180.0
+    caller_nearfield_rms: float = 0.0
     last_ai_playback_ended_at: float = 0.0
     pending_pcm_chunks: list[bytes] = field(default_factory=list)
     pending_coalesce_task: asyncio.Task[None] | None = None
@@ -1492,22 +1634,35 @@ class LiveTurnController:
         return self.state.active_turn_id, fresh_cancel
 
     def on_audio_frame_rms(self, rms: float) -> bool:
-        """Evaluate Smart Noise & Proximity Barge-In while AI is speaking; returns True if barge-in confirmed."""
+        """Track ambient noise floor and evaluate Strict Near-Field Smart Barge-In while AI is speaking."""
         st = self.state
+        if not st.speech_active and not st.is_ai_speaking and rms > 15.0:
+            if rms < max(680.0, st.noise_floor_rms * 2.2):
+                alpha = 0.03 if rms > st.noise_floor_rms else 0.08
+                st.noise_floor_rms = min(550.0, max(120.0, st.noise_floor_rms * (1.0 - alpha) + rms * alpha))
+            return False
         if not (st.is_ai_speaking and st.speech_active and st.allow_barge_in):
             return False
         st.speech_rms_samples.append(rms)
         elapsed_ms = (time.monotonic() - st.speech_started_at) * 1000.0
         if elapsed_ms < self.settings.vad_barge_in_min_ms:
             return False
+        dyn_barge_thr = max(
+            float(self.settings.vad_barge_in_min_rms),
+            min(1850.0, st.noise_floor_rms * 3.0),
+            st.caller_nearfield_rms * 0.52,
+        )
         avg_rms = sum(st.speech_rms_samples) / max(1, len(st.speech_rms_samples))
-        if avg_rms < self.settings.vad_barge_in_min_rms:
+        recent = st.speech_rms_samples[-6:]
+        recent_avg = sum(recent) / max(1, len(recent))
+        if avg_rms < dyn_barge_thr or recent_avg < dyn_barge_thr * 0.85:
             return False
         logger.info(
-            "Smart barge-in confirmed room=%s elapsed_ms=%.0f avg_rms=%.0f",
+            "Smart near-field barge-in confirmed room=%s elapsed_ms=%.0f avg_rms=%.0f thr=%.0f",
             self.room_name,
             elapsed_ms,
             avg_rms,
+            dyn_barge_thr,
         )
         self.cancel_playback()
         asyncio.create_task(self.publish_data({"type": "status", "state": "interrupted"}))
@@ -1712,14 +1867,27 @@ class LiveTurnController:
                 )
                 return
 
-            if len(pcm_bytes) < 5600 or mean_rms < 260.0:
+            dyn_listen_thr = max(
+                380.0,
+                min(1250.0, st.noise_floor_rms * 2.2),
+                st.caller_nearfield_rms * 0.32,
+            )
+            if len(pcm_bytes) < 5600 or mean_rms < dyn_listen_thr:
                 logger.debug(
-                    "Ignored weak sound room=%s bytes=%d rms=%.0f",
+                    "Ignored distant/weak sound room=%s bytes=%d rms=%.0f thr=%.0f",
                     self.room_name,
                     len(pcm_bytes),
                     mean_rms,
+                    dyn_listen_thr,
                 )
                 return
+
+            if st.caller_nearfield_rms <= 0.0:
+                st.caller_nearfield_rms = min(6000.0, max(900.0, mean_rms))
+            else:
+                st.caller_nearfield_rms = min(
+                    6000.0, max(900.0, st.caller_nearfield_rms * 0.75 + mean_rms * 0.25)
+                )
 
             logger.info(
                 "Caller finished complete utterance room=%s pcm_bytes=%d rms=%.0f",
@@ -1880,6 +2048,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
             language=agent_cfg.language_primary,
             model=primary_tts_adapter.model,
             sample_rate=OUT_SAMPLE_RATE,
+            pace=settings.sarvam_tts_pace,
         )
         asyncio.create_task(sarvam_ws_session.connect())
 
@@ -2010,6 +2179,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
         clause: str, turn_id: int, cancel_ev: asyncio.Event
     ) -> None:
         """Synthesize a single clause via persistent Sarvam WS (or failover TTS) strictly within its turn epoch."""
+        nonlocal sarvam_ws_session
         if cancel_ev.is_set() or turn_id != call_state.active_turn_id or not clause.strip():
             return
         call_state.is_ai_speaking = True
@@ -2031,11 +2201,30 @@ async def livekit_entrypoint(ctx: Any) -> None:
                     if got_chunk:
                         return
                 except Exception as ws_exc:
-                    logger.debug("Persistent Sarvam WS clause fallback: %s", ws_exc)
+                    ws_err = str(ws_exc).lower()
+                    if isinstance(ws_exc, ProviderQuotaExhaustedError) or (
+                        "402" in ws_err
+                        and (
+                            "credit" in ws_err
+                            or "http 402" in ws_err
+                            or "payment" in ws_err
+                            or "status 402" in ws_err
+                        )
+                    ):
+                        breaker = runner.tts_router.get_breaker("sarvam_bulbul")
+                        if breaker is not None:
+                            await breaker.record_failure(immediate=True)
+                        if sarvam_ws_session is not None:
+                            await sarvam_ws_session.close()
+                            sarvam_ws_session = None
+                        logger.warning(
+                            "Sarvam WS hit HTTP 402 / quota exhausted — tripped breaker OPEN & failing over to Edge Neural: %s",
+                            ws_exc,
+                        )
+                    else:
+                        logger.debug("Persistent Sarvam WS clause fallback: %s", ws_exc)
 
-            frames, used_tts = await runner.synthesize_text(clause, sample_rate=OUT_SAMPLE_RATE)
-            runner._last_tts_provider = used_tts
-            for fr in frames:
+            async def _stream_lk_frame(fr: TTSAudioFrame) -> None:
                 if cancel_ev.is_set() or turn_id != call_state.active_turn_id:
                     return
                 await _capture_pcm_chunks(
@@ -2045,6 +2234,11 @@ async def livekit_entrypoint(ctx: Any) -> None:
                     cancel_ev,
                     fr.channels,
                 )
+
+            _frames, used_tts = await runner.synthesize_text(
+                clause, sample_rate=OUT_SAMPLE_RATE, on_frame=_stream_lk_frame
+            )
+            runner._last_tts_provider = used_tts
         except asyncio.CancelledError:
             pass
 

@@ -35,6 +35,11 @@ class Settings(BaseSettings):
         default="change_me_livekit_secret_min_32_chars", alias="LIVEKIT_API_SECRET"
     )
 
+    # Direct Meta WhatsApp Business Calling WebRTC Media Bridge
+    wa_webrtc_port_min: int = Field(default=40000, alias="WA_WEBRTC_PORT_MIN")
+    wa_webrtc_port_max: int = Field(default=40050, alias="WA_WEBRTC_PORT_MAX")
+    public_ip: str = Field(default="", alias="PUBLIC_IP")
+
     # NestJS Control Plane Internal Hooks
     internal_api_url: str = Field(default="http://localhost:4000", alias="INTERNAL_API_URL")
     internal_service_secret: str = Field(
@@ -75,13 +80,24 @@ class Settings(BaseSettings):
     circuit_breaker_recovery_timeout_s: float = Field(
         default=30.0, alias="CIRCUIT_BREAKER_RECOVERY_TIMEOUT_S"
     )
-    vad_min_silence_ms: int = Field(default=750, alias="VAD_MIN_SILENCE_MS")
-    vad_activation_threshold: float = Field(default=0.68, alias="VAD_ACTIVATION_THRESHOLD")
-    vad_barge_in_min_ms: int = Field(default=340, alias="VAD_BARGE_IN_MIN_MS")
-    vad_barge_in_min_rms: int = Field(default=620, alias="VAD_BARGE_IN_MIN_RMS")
-    vad_coalesce_ms: int = Field(default=200, alias="VAD_COALESCE_MS")
-    vad_incomplete_hold_ms: int = Field(default=550, alias="VAD_INCOMPLETE_HOLD_MS")
-    vad_post_playback_echo_guard_ms: int = Field(default=400, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
+    circuit_breaker_quota_cooldown_s: float = Field(
+        default=1800.0, alias="CIRCUIT_BREAKER_QUOTA_COOLDOWN_S"
+    )
+    # Near-Field Speaker Lock & Fast Endpointing (LiveKit + Convoza WhatsApp WebRTC)
+    vad_min_silence_ms: int = Field(default=450, alias="VAD_MIN_SILENCE_MS")
+    vad_activation_threshold: float = Field(default=0.78, alias="VAD_ACTIVATION_THRESHOLD")
+    vad_barge_in_min_ms: int = Field(default=420, alias="VAD_BARGE_IN_MIN_MS")
+    vad_barge_in_min_rms: int = Field(default=1150, alias="VAD_BARGE_IN_MIN_RMS")
+    vad_coalesce_ms: int = Field(default=90, alias="VAD_COALESCE_MS")
+    vad_incomplete_hold_ms: int = Field(default=380, alias="VAD_INCOMPLETE_HOLD_MS")
+    vad_post_playback_echo_guard_ms: int = Field(default=350, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
+    wa_speech_min_rms: float = Field(default=680.0, alias="WA_SPEECH_MIN_RMS")
+    wa_barge_in_min_rms: float = Field(default=1150.0, alias="WA_BARGE_IN_MIN_RMS")
+    wa_barge_in_min_ms: int = Field(default=420, alias="WA_BARGE_IN_MIN_MS")
+    wa_silence_end_ms: int = Field(default=420, alias="WA_SILENCE_END_MS")
+    # Fast Energetic Sales Speaking Pace
+    edge_tts_rate: str = Field(default="+25%", alias="EDGE_TTS_RATE")
+    sarvam_tts_pace: float = Field(default=1.22, alias="SARVAM_TTS_PACE")
 
     @property
     def asyncpg_dsn(self) -> str:

@@ -541,3 +541,103 @@ async def test_live_turn_controller_queues_end_call_sentinel_and_silence_watchdo
         items2.append(queue.get_nowait()[2])
     assert END_CALL_SENTINEL in items2
     ctrl.close()
+
+
+@pytest.mark.asyncio
+async def test_circuit_breaker_uses_30min_cooldown_on_http_402_quota_vs_30s_transient() -> None:
+    from app.adapters.circuit_breaker import CircuitBreaker, CircuitState
+
+    now = [100.0]
+
+    def _clock() -> float:
+        return now[0]
+
+    cb = CircuitBreaker(
+        name="tts:sarvam_bulbul",
+        failure_threshold=3,
+        recovery_timeout_s=30.0,
+        quota_cooldown_s=1800.0,
+        clock=_clock,
+    )
+    # Quota exhaustion (HTTP 402 -> immediate=True) MUST stay OPEN for 30 minutes (1800s)
+    await cb.record_failure(immediate=True)
+    assert cb.state == CircuitState.OPEN
+    now[0] += 600.0  # 10 minutes later -> STILL OPEN (no wasted 402 re-probes every 30s!)
+    assert cb.state == CircuitState.OPEN
+    now[0] += 1201.0  # 30m 1s later -> HALF_OPEN
+    assert cb.state == CircuitState.HALF_OPEN
+    await cb.record_success()
+    assert cb.state == CircuitState.CLOSED
+
+    # Transient errors recover after 30s as usual
+    for _ in range(3):
+        await cb.record_failure(immediate=False)
+    assert cb.state == CircuitState.OPEN
+    now[0] += 31.0
+    assert cb.state == CircuitState.HALF_OPEN
+
+
+@pytest.mark.asyncio
+async def test_edge_neural_tts_uses_fast_rate_skips_punctuation_and_sarvam_uses_fast_pace() -> None:
+    from app.adapters.tts import EdgeNeuralTTSAdapter
+
+    edge = EdgeNeuralTTSAdapter()
+    assert edge.rate == "+25%"
+
+    # Punctuation-only clauses MUST yield zero frames cleanly without raising!
+    frames = []
+    async for fr in edge.synthesize_stream("... । !", language="hi-IN", sample_rate=16000):
+        frames.append(fr)
+    assert frames == []
+
+    # Sarvam WS & REST adapters default to crisp fast sales pace (1.22x)
+    sarvam_ws = SarvamPersistentWSSession("sk_test", speaker="priya", language="hi-IN")
+    assert sarvam_ws.pace == pytest.approx(1.22, abs=0.01)
+    sarvam_rest = SarvamBulbulTTSAdapter("sk_test")
+    assert sarvam_rest.pace == pytest.approx(1.22, abs=0.01)
+
+
+def test_groq_whisper_rejects_office_chatter_compression_and_no_speech_hallucinations() -> None:
+    # Office chatter hallucination with elevated no_speech_prob=0.50 or compression_ratio=2.35
+    chatter = {
+        "text": "Thank you thank you thank you",
+        "segments": [
+            {
+                "text": "Thank you thank you thank you",
+                "no_speech_prob": 0.50,
+                "avg_logprob": -0.40,
+                "compression_ratio": 1.5,
+            },
+            {
+                "text": "Subtitles by Amara",
+                "no_speech_prob": 0.15,
+                "avg_logprob": -0.35,
+                "compression_ratio": 2.35,
+            },
+            {
+                "text": "random murmur",
+                "no_speech_prob": 0.10,
+                "avg_logprob": -0.80,
+                "compression_ratio": 1.1,
+            },
+        ],
+    }
+    txt, conf = GroqWhisperSTTAdapter._filter_verbose_payload(chatter)
+    assert txt == ""
+    assert conf == 0.0
+
+    # Real near-field caller speech passes cleanly
+    clean = {
+        "text": "Website aur CRM dono banwana hai, kitna time lagega?",
+        "segments": [
+            {
+                "text": "Website aur CRM dono banwana hai, kitna time lagega?",
+                "no_speech_prob": 0.04,
+                "avg_logprob": -0.21,
+                "compression_ratio": 1.18,
+            }
+        ],
+    }
+    txt2, conf2 = GroqWhisperSTTAdapter._filter_verbose_payload(clean)
+    assert txt2 == "Website aur CRM dono banwana hai, kitna time lagega?"
+    assert conf2 > 0.90

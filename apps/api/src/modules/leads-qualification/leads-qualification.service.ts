@@ -15,6 +15,7 @@ import { WalletService } from '../wallet/wallet.service';
 import { WhatsAppCallingService } from '../whatsapp-calling/whatsapp-calling.service';
 import { WebhooksService } from '../webhooks/webhooks.service';
 import { SipPoolService } from '../telephony/sip-pool.service';
+import { ConvozaBridgeService } from '../convoza-bridge/convoza-bridge.service';
 import {
   CallStatus,
   CampaignLeadStatus,
@@ -44,7 +45,8 @@ export class LeadsQualificationService {
     private readonly whatsAppService: WhatsAppCallingService,
     private readonly webhooksService: WebhooksService,
     private readonly sipPoolService: SipPoolService,
-    @Optional() @InjectQueue(POST_CALL_QUEUE) private readonly postCallQueue?: Queue
+    @Optional() @InjectQueue(POST_CALL_QUEUE) private readonly postCallQueue?: Queue,
+    @Optional() private readonly convozaBridge?: ConvozaBridgeService
   ) {}
 
   private getS3Client(): { client: S3Client; bucket: string } | null {
@@ -382,6 +384,7 @@ export class LeadsQualificationService {
     });
 
     // Update CampaignLead + trigger WhatsApp follow-up / missed-call fallback
+    let resolvedLeadName: string | undefined;
     const campaignLeadId = payload.campaignLeadId ?? callRecord.campaignLeadId;
     if (campaignLeadId) {
       const leadStatus =
@@ -399,6 +402,7 @@ export class LeadsQualificationService {
       });
 
       if (lead) {
+        resolvedLeadName = lead.name || undefined;
         await this.prisma.campaignLead.update({
           where: { id: lead.id },
           data: { status: leadStatus as any }
@@ -420,12 +424,15 @@ export class LeadsQualificationService {
           await this.whatsAppService.sendMissedCallCallbackTemplate(
             payload.organizationId,
             lead.phoneNumber,
-            lead.name
+            lead.name,
+            callRecord.id
           );
         } else if (qual.temperature === LeadTemperature.HOT) {
           await this.whatsAppService.sendPostCallBrochure(
             payload.organizationId,
-            lead.phoneNumber
+            lead.phoneNumber,
+            'brochure_followup',
+            callRecord.id
           );
         }
       }
@@ -438,6 +445,34 @@ export class LeadsQualificationService {
       durationSeconds: callRecord.durationSeconds,
       billedPaise: String(settlement.debitedPaise || actualBilledPaise)
     });
+
+    // Push signed post-call summary to paired CONVOZA workspace (non-blocking)
+    if (this.convozaBridge) {
+      const extracted = (savedQual.extractedData || {}) as Record<string, unknown>;
+      const contactName =
+        (typeof extracted.customerName === 'string' && extracted.customerName.trim()) ||
+        resolvedLeadName ||
+        callRecord.callerLabel ||
+        undefined;
+
+      await this.convozaBridge
+        .pushCallSummaryToConvoza(payload.organizationId, {
+          callRecordId: callRecord.id,
+          contactPhone: callRecord.callerNumber,
+          contactName,
+          agentName: callRecord.agentName,
+          channel: String(callRecord.channel),
+          status: finalCallStatus,
+          durationSeconds: callRecord.durationSeconds,
+          summary: savedQual.summary,
+          temperature: String(savedQual.temperature),
+          score: savedQual.score,
+          nextAction: savedQual.nextAction,
+          recordingUrl: callRecord.recordingUrl ?? null,
+          endedReason: callRecord.endedReason ?? null
+        })
+        .catch(() => {});
+    }
 
     return {
       callRecordId: callRecord.id,

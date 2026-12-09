@@ -2,12 +2,14 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
-  Logger
+  Logger,
+  Optional
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'node:crypto';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { EncryptionService } from '../../infrastructure/crypto/encryption.service';
+import { ConvozaBridgeService } from '../convoza-bridge/convoza-bridge.service';
 import {
   CallStatus,
   VoiceChannel,
@@ -23,7 +25,8 @@ export class WhatsAppCallingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly encryptionService: EncryptionService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
+    @Optional() private readonly convozaBridge?: ConvozaBridgeService
   ) {}
 
   private mapConfig(row: any): WhatsAppChannelConfigModel {
@@ -360,16 +363,36 @@ export class WhatsAppCallingService {
   async sendMissedCallCallbackTemplate(
     organizationId: string,
     toNumber: string,
-    leadName?: string
+    leadName?: string,
+    callRecordId?: string
   ) {
     const config = await this.prisma.whatsAppChannelConfig.findUnique({
       where: { organizationId }
     });
     const templateName = config?.missedCallTemplateName || 'talknex_missed_call_callback';
+    const normalizedPhone = normalizeIndianPhoneE164(toNumber);
+
+    if (this.convozaBridge) {
+      const bridgeResult = await this.convozaBridge.sendTemplateViaConvoza(organizationId, {
+        contactPhone: normalizedPhone,
+        contactName: leadName,
+        templateName,
+        bodyParams: leadName ? [leadName] : undefined,
+        callRecordId
+      });
+      if (bridgeResult.routedViaConvoza) {
+        return {
+          sent: Boolean(bridgeResult.sent),
+          sandbox: false,
+          messageId: bridgeResult.wamid || '',
+          routedViaConvoza: true
+        };
+      }
+    }
 
     return this.dispatchGraphMessage(organizationId, {
       messaging_product: 'whatsapp',
-      to: normalizeIndianPhoneE164(toNumber).replace(/^\+/, ''),
+      to: normalizedPhone.replace(/^\+/, ''),
       type: 'template',
       template: {
         name: templateName,
@@ -389,11 +412,30 @@ export class WhatsAppCallingService {
   async sendPostCallBrochure(
     organizationId: string,
     toNumber: string,
-    templateName = 'brochure_followup'
+    templateName = 'brochure_followup',
+    callRecordId?: string
   ) {
+    const normalizedPhone = normalizeIndianPhoneE164(toNumber);
+
+    if (this.convozaBridge) {
+      const bridgeResult = await this.convozaBridge.sendTemplateViaConvoza(organizationId, {
+        contactPhone: normalizedPhone,
+        templateName,
+        callRecordId
+      });
+      if (bridgeResult.routedViaConvoza) {
+        return {
+          sent: Boolean(bridgeResult.sent),
+          sandbox: false,
+          messageId: bridgeResult.wamid || '',
+          routedViaConvoza: true
+        };
+      }
+    }
+
     return this.dispatchGraphMessage(organizationId, {
       messaging_product: 'whatsapp',
-      to: normalizeIndianPhoneE164(toNumber).replace(/^\+/, ''),
+      to: normalizedPhone.replace(/^\+/, ''),
       type: 'template',
       template: {
         name: templateName,

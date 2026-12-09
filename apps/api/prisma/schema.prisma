@@ -562,6 +562,7 @@ model Organization {
   knowledgeChunks     KnowledgeChunk[]
   sipTrunkPools       SipTrunkPool[]
   whatsAppConfig      WhatsAppChannelConfig?
+  convozaBridgeConfig ConvozaBridgeConfig?
   campaigns           Campaign[]
   campaignLeads       CampaignLead[]
   leadQualifications  LeadQualification[]
@@ -839,6 +840,25 @@ model WhatsAppChannelConfig {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("whatsapp_channel_configs")
+}
+
+model ConvozaBridgeConfig {
+  id                      String    @id @default(cuid())
+  organizationId          String    @unique @map("organization_id")
+  enabled                 Boolean   @default(false)
+  convozaBaseUrl          String    @default("https://convoza.emperorsmartsolutions.com") @map("convoza_base_url")
+  convozaOrgId            String    @map("convoza_org_id")
+  encryptedBridgeSecret   String    @map("encrypted_bridge_secret")
+  defaultPhoneNumberId    String?   @map("default_phone_number_id")
+  syncCallSummaries       Boolean   @default(true) @map("sync_call_summaries")
+  routeBrochureViaConvoza Boolean   @default(true) @map("route_brochure_via_convoza")
+  lastVerifiedAt          DateTime? @map("last_verified_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("convoza_bridge_configs")
 }
 
 model Campaign {

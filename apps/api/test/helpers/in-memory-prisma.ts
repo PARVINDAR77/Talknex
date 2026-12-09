@@ -494,6 +494,7 @@ export class InMemoryPrismaService {
   knowledgeChunk = this.createDelegate('knowledgeChunk');
   sipTrunkPool = this.createDelegate('sipTrunkPool');
   whatsAppChannelConfig = this.createDelegate('whatsAppChannelConfig');
+  convozaBridgeConfig = this.createDelegate('convozaBridgeConfig');
   campaign = this.createDelegate('campaign', (row, include) => {
     const out = { ...row };
     if (include?.agent) {
