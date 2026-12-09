@@ -23,7 +23,13 @@ from app.agent_worker import (
 )
 from app.config import Settings
 from app.rag import HybridRetriever
-from app.tools import VoiceCallContext, VoiceToolRegistry
+from app.speech_naturalizer import verbalize_for_speech
+from app.tools import (
+    VoiceCallContext,
+    VoiceToolRegistry,
+    build_localized_goodbye,
+    build_localized_silence_checkin,
+)
 
 logger = logging.getLogger("talknex.whatsapp_webrtc")
 
@@ -250,6 +256,9 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         self._pts = 0
         self._start_time: float | None = None
         self._ended = False
+        self._recv_started = False
+        self._drained_event = asyncio.Event()
+        self._drained_event.set()
 
     def enqueue_pcm(self, pcm_bytes: bytes, sample_rate: int = STT_SAMPLE_RATE) -> int:
         """Queue mono s16le PCM (16kHz/24kHz/48kHz), resampling cleanly to 48kHz."""
@@ -264,11 +273,13 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         if len(pcm_48k) > available:
             pcm_48k = pcm_48k[: available - (available % 2)]
         self._buffer.extend(pcm_48k)
+        self._drained_event.clear()
         return len(pcm_48k)
 
     def clear_queue(self) -> None:
         """Immediately flush all queued outbound TTS audio for <100ms barge-in."""
         self._buffer.clear()
+        self._drained_event.set()
 
     @property
     def buffered_bytes(self) -> int:
@@ -278,14 +289,27 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
     def is_speaking(self) -> bool:
         return len(self._buffer) > 0
 
+    async def wait_until_drained(self, timeout_s: float = 15.0) -> None:
+        """Wait until all queued outbound PCM has been emitted (returns immediately for non-paced test tracks)."""
+        if self._ended or len(self._buffer) == 0:
+            return
+        if not self.pacing and not self._recv_started:
+            return
+        try:
+            await asyncio.wait_for(self._drained_event.wait(), timeout=timeout_s)
+        except asyncio.TimeoutError:
+            pass
+
     def stop(self) -> None:
         self._ended = True
         self._buffer.clear()
+        self._drained_event.set()
         super().stop()
 
     async def recv(self) -> Any:
         if self._ended or getattr(self, "readyState", "live") != "live":
             raise asyncio.CancelledError("OutboundAIAudioTrack stopped")
+        self._recv_started = True
 
         now = time.monotonic()
         if self._start_time is None:
@@ -302,11 +326,15 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         if len(self._buffer) >= self.frame_bytes:
             chunk = bytes(self._buffer[: self.frame_bytes])
             del self._buffer[: self.frame_bytes]
+            if len(self._buffer) == 0:
+                self._drained_event.set()
         elif len(self._buffer) > 0:
             chunk = bytes(self._buffer) + b"\x00" * (self.frame_bytes - len(self._buffer))
             self._buffer.clear()
+            self._drained_event.set()
         else:
             chunk = b"\x00" * self.frame_bytes
+            self._drained_event.set()
 
         frame = _build_audio_frame(chunk, pts=self._pts, sample_rate=self.sample_rate)
         self._pts += self.samples_per_frame
@@ -374,6 +402,10 @@ class EnergyUtteranceSegmenter:
     @property
     def caller_voice_rms(self) -> float:
         return self._caller_voice_rms
+
+    @property
+    def is_in_speech(self) -> bool:
+        return self._in_speech
 
     def _dynamic_speech_threshold(self) -> float:
         if not self.adaptive_noise_floor:
@@ -692,6 +724,9 @@ class ActiveWhatsAppSession:
     greeting_task: asyncio.Task[None] | None = None
     inbound_tasks: list[asyncio.Task[None]] = field(default_factory=list)
     active_turn_task: asyncio.Task[None] | None = None
+    silence_task: asyncio.Task[None] | None = None
+    silence_reprompt_sent: bool = False
+    silence_hangup_in_progress: bool = False
 
 
 class WhatsAppWebRTCBridge:
@@ -706,6 +741,9 @@ class WhatsAppWebRTCBridge:
         ice_gather_timeout_s: float = 2.5,
         unanswered_ttl_s: float = 90.0,
         greeting_settle_s: float = 0.4,
+        silence_reprompt_sec: float | None = None,
+        silence_hangup_sec: float | None = None,
+        silence_hold_grace_sec: float | None = None,
         peer_connection_factory: Callable[[Any], Any] | None = None,
         runner_factory: Callable[..., Awaitable[VoiceSessionRunner]] | None = None,
         track_pacing: bool = True,
@@ -716,6 +754,21 @@ class WhatsAppWebRTCBridge:
         self.ice_gather_timeout_s = ice_gather_timeout_s
         self.unanswered_ttl_s = unanswered_ttl_s
         self.greeting_settle_s = greeting_settle_s
+        self.silence_reprompt_sec = (
+            float(silence_reprompt_sec)
+            if silence_reprompt_sec is not None
+            else float(settings.silence_reprompt_sec)
+        )
+        self.silence_hangup_sec = (
+            float(silence_hangup_sec)
+            if silence_hangup_sec is not None
+            else float(settings.silence_hangup_sec)
+        )
+        self.silence_hold_grace_sec = (
+            float(silence_hold_grace_sec)
+            if silence_hold_grace_sec is not None
+            else float(settings.silence_hold_grace_sec)
+        )
         self._peer_connection_factory = peer_connection_factory
         self._runner_factory = runner_factory
         self._track_pacing = track_pacing
@@ -864,6 +917,136 @@ class WhatsAppWebRTCBridge:
             caller_label=contact_name or caller_number,
         )
 
+    def _cancel_silence_watchdog(self, session: ActiveWhatsAppSession) -> None:
+        task = session.silence_task
+        session.silence_task = None
+        if task is not None and not task.done() and task is not asyncio.current_task():
+            task.cancel()
+
+    def _arm_silence_watchdog(self, session: ActiveWhatsAppSession) -> None:
+        """Arm the active-call silence & Smart Hold watchdog (10s check-in -> 8s hang-up, or 30s explicit hold)."""
+        if (
+            session.terminated
+            or session.silence_hangup_in_progress
+            or session.runner.call_ctx.should_end_call
+            or self.silence_reprompt_sec <= 0
+        ):
+            return
+        self._cancel_silence_watchdog(session)
+        if session.silence_reprompt_sent:
+            wait_sec = self.silence_hangup_sec
+        elif session.runner.call_ctx.hold_grace_active:
+            session.runner.call_ctx.hold_grace_active = False
+            wait_sec = self.silence_hold_grace_sec
+            logger.info(
+                "Armed %.1fs Smart Hold Grace watchdog session=%s",
+                wait_sec,
+                session.session_id,
+            )
+        else:
+            wait_sec = self.silence_reprompt_sec
+        session.silence_task = asyncio.create_task(
+            self._run_silence_watchdog(session, wait_sec)
+        )
+
+    async def _speak_watchdog_line(self, session: ActiveWhatsAppSession, raw_text: str) -> None:
+        """Synthesize and stream a check-in or goodbye line onto the live WhatsApp WebRTC audio track."""
+        lang = session.runner.agent_config.language_primary or "hi-IN"
+        spoken = verbalize_for_speech(raw_text, language=lang) or raw_text
+        session.runner.clear_barge_in()
+        session.runner._turn_counter += 1
+        session.runner.turns.append(
+            {
+                "turnIndex": session.runner._turn_counter,
+                "speaker": "AGENT",
+                "text": raw_text,
+                "language": lang,
+            }
+        )
+
+        async def _emit(fr: Any) -> None:
+            if session.terminated or not fr.audio_bytes:
+                return
+            session.outbound_track.enqueue_pcm(
+                fr.audio_bytes,
+                sample_rate=fr.sample_rate or STT_SAMPLE_RATE,
+            )
+
+        try:
+            await session.runner.synthesize_text(
+                spoken,
+                sample_rate=STT_SAMPLE_RATE,
+                on_frame=_emit,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            logger.warning(
+                "Silence watchdog TTS failed session=%s text=%r err=%s",
+                session.session_id,
+                raw_text[:60],
+                exc,
+            )
+
+    async def _run_silence_watchdog(
+        self, session: ActiveWhatsAppSession, wait_sec: float
+    ) -> None:
+        try:
+            # Wait until outbound AI speech finishes draining so countdown starts only on true silence
+            await session.outbound_track.wait_until_drained(timeout_s=20.0)
+            if session.terminated or session.silence_hangup_in_progress:
+                return
+
+            await asyncio.sleep(wait_sec)
+            if (
+                session.terminated
+                or session.silence_hangup_in_progress
+                or session.runner.call_ctx.should_end_call
+            ):
+                return
+            if session.active_turn_task is not None and not session.active_turn_task.done():
+                return
+
+            lang = session.runner.agent_config.language_primary or "hi-IN"
+            if not session.silence_reprompt_sent:
+                session.silence_reprompt_sent = True
+                checkin = build_localized_silence_checkin(lang)
+                logger.info(
+                    "WhatsApp caller silent for %.1fs session=%s — speaking check-in",
+                    wait_sec,
+                    session.session_id,
+                )
+                await self._speak_watchdog_line(session, checkin)
+                if not session.terminated:
+                    self._arm_silence_watchdog(session)
+            else:
+                session.silence_hangup_in_progress = True
+                session.runner.call_ctx.should_end_call = True
+                session.runner.call_ctx.ended_reason = "SILENCE_TIMEOUT"
+                goodbye = build_localized_goodbye(lang, "SILENCE_TIMEOUT")
+                logger.info(
+                    "WhatsApp caller remained silent for %.1fs after check-in session=%s — auto-hanging up",
+                    wait_sec,
+                    session.session_id,
+                )
+                await self._speak_watchdog_line(session, goodbye)
+                await session.outbound_track.wait_until_drained(timeout_s=10.0)
+                if self._track_pacing and not session.terminated:
+                    await asyncio.sleep(0.40)
+                if not session.terminated:
+                    await self.terminate_session(
+                        session_id=session.session_id,
+                        reason="SILENCE_TIMEOUT",
+                    )
+        except asyncio.CancelledError:
+            pass
+        except Exception as exc:
+            logger.warning(
+                "WhatsApp silence watchdog error session=%s: %s",
+                session.session_id,
+                exc,
+            )
+
     def _schedule_greeting(self, session: ActiveWhatsAppSession) -> None:
         if session.greeting_sent or session.terminated:
             return
@@ -876,6 +1059,8 @@ class WhatsAppWebRTCBridge:
                 if session.terminated:
                     return
                 await session.runner.play_greeting(sample_rate=STT_SAMPLE_RATE)
+                if not session.terminated:
+                    self._arm_silence_watchdog(session)
             except asyncio.CancelledError:
                 pass
             except Exception as exc:
@@ -884,6 +1069,8 @@ class WhatsAppWebRTCBridge:
                     session.session_id,
                     exc,
                 )
+                if not session.terminated:
+                    self._arm_silence_watchdog(session)
 
         session.greeting_task = asyncio.create_task(_play())
 
@@ -950,11 +1137,17 @@ class WhatsAppWebRTCBridge:
                 barge_in, utterance_pcm = segmenter.push_pcm(
                     pcm_16k, is_ai_speaking=session.outbound_track.is_speaking
                 )
-                if barge_in:
+                if not session.silence_hangup_in_progress and (
+                    barge_in or segmenter.is_in_speech or utterance_pcm
+                ):
+                    session.silence_reprompt_sent = False
+                    self._cancel_silence_watchdog(session)
+
+                if barge_in and not session.silence_hangup_in_progress:
                     session.runner.trigger_barge_in()
                     session.outbound_track.clear_queue()
 
-                if utterance_pcm:
+                if utterance_pcm and not session.silence_hangup_in_progress:
                     if (
                         session.active_turn_task is not None
                         and not session.active_turn_task.done()
@@ -978,31 +1171,32 @@ class WhatsAppWebRTCBridge:
         self, session: ActiveWhatsAppSession, utterance_pcm: bytes
     ) -> None:
         try:
+            self._cancel_silence_watchdog(session)
             await session.runner.process_user_pcm(
                 utterance_pcm,
                 vad_ms=self.settings.wa_silence_end_ms,
                 sample_rate=STT_SAMPLE_RATE,
             )
             if session.runner.call_ctx.should_end_call and not session.terminated:
-                # Allow queued goodbye audio to play out cleanly (up to 4 seconds)
-                wait_deadline = time.monotonic() + 4.0
-                while (
-                    session.outbound_track.is_speaking
-                    and time.monotonic() < wait_deadline
-                    and not session.terminated
-                ):
-                    await asyncio.sleep(0.05)
+                # Allow queued goodbye audio to play out cleanly before tearing down WebRTC
+                await session.outbound_track.wait_until_drained(timeout_s=10.0)
+                if self._track_pacing and not session.terminated:
+                    await asyncio.sleep(0.40)
                 if not session.terminated:
                     await self.terminate_session(
                         session_id=session.session_id,
                         reason=session.runner.call_ctx.ended_reason or "COMPLETED",
                     )
+            elif not session.terminated:
+                self._arm_silence_watchdog(session)
         except asyncio.CancelledError:
             pass
         except Exception as exc:
             logger.exception(
                 "WhatsApp WebRTC turn failed session=%s: %s", session.session_id, exc
             )
+            if not session.terminated:
+                self._arm_silence_watchdog(session)
 
     async def _unanswered_ttl_watchdog(self, session_id: str) -> None:
         try:
@@ -1190,6 +1384,7 @@ class WhatsAppWebRTCBridge:
         for task in (
             session.ttl_task,
             session.greeting_task,
+            session.silence_task,
             session.active_turn_task,
             *session.inbound_tasks,
         ):

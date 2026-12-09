@@ -83,6 +83,7 @@ class VoiceCallContext:
     ended_reason: str | None = None
     callback_scheduled_at_ist: str | None = None
     callback_summary: str | None = None
+    hold_grace_active: bool = False
     tool_events: list[dict[str, Any]] = field(default_factory=list)
 
 
@@ -262,13 +263,35 @@ def build_localized_goodbye(
 
 
 def build_localized_silence_checkin(language: str) -> str:
-    """Gentle check-in after 20s of silence before auto-hanging up."""
+    """Crisp localized check-in after silence before auto-hanging up."""
     lang = (language or "hi-IN").lower()
     if lang.startswith("en"):
-        return "Hello, are you still there? I can wait a moment if you need."
+        return "Hello, are you still there?"
     if lang.startswith("gu"):
         return "હેલો, શું તમને મારો અવાજ સંભળાય છે?"
-    return "हेलो, क्या आप मेरी आवाज़ सुन पा रहे हैं?"
+    return "हेलो, क्या आप लाइन पर हैं? मेरी आवाज़ आ रही है?"
+
+
+_EXPLICIT_HOLD_RE = re.compile(
+    r"(?:"
+    r"\b(?:hold\s+on|one\s+(?:moment|sec|second|minute)|just\s+a\s+(?:moment|sec|second|minute)"
+    r"|wait\s+a\s+(?:moment|sec|second|minute)|give\s+me\s+a\s+(?:moment|sec|second|minute)"
+    r"|put\s+you\s+on\s+hold|on\s+hold|stay\s+on\s+(?:the\s+)?line|bear\s+with\s+me|let\s+me\s+check)\b"
+    r"|(?:ek\s+(?:minute|min|second|sec)|thoda\s+ruk|ruko|rukiye|rukna|hold\s+kar|hold\s+pe|line\s+par\s+rah)"
+    r"|(?:एक\s+(?:मिनट|सेकंड)|थोड़ा\s+रुक|रुको|रुकिए|होल्ड|लाइन\s+पर\s+रह)"
+    r"|(?:એક\s+(?:મિનિટ|સેકન્ડ)|રોકાજો|ઉભા\s+રહો|હોલ્ડ)"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def detect_explicit_hold_request(text: str) -> bool:
+    """Return True when caller explicitly asks to hold on / wait a moment (not a later callback)."""
+    if not text:
+        return False
+    if detect_explicit_callback_request(text):
+        return False
+    return bool(_EXPLICIT_HOLD_RE.search(text))
 
 
 _EXPLICIT_CALLBACK_RE = re.compile(

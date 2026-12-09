@@ -9,6 +9,7 @@ from app.tools.voice_tools import (
     compute_ist_callback_time,
     detect_explicit_callback_request,
     detect_explicit_hangup_reason,
+    detect_explicit_hold_request,
 )
 
 __all__ = [
@@ -22,4 +23,5 @@ __all__ = [
     "compute_ist_callback_time",
     "detect_explicit_callback_request",
     "detect_explicit_hangup_reason",
+    "detect_explicit_hold_request",
 ]

@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     # Fast Energetic Sales Speaking Pace
     edge_tts_rate: str = Field(default="+25%", alias="EDGE_TTS_RATE")
     sarvam_tts_pace: float = Field(default=1.22, alias="SARVAM_TTS_PACE")
+    # Active-Call Silence & Smart Hold Watchdog (Convoza WhatsApp WebRTC + LiveKit)
+    silence_reprompt_sec: float = Field(default=10.0, alias="SILENCE_REPROMPT_SEC")
+    silence_hangup_sec: float = Field(default=8.0, alias="SILENCE_HANGUP_SEC")
+    silence_hold_grace_sec: float = Field(default=30.0, alias="SILENCE_HOLD_GRACE_SEC")
 
     @property
     def asyncpg_dsn(self) -> str:

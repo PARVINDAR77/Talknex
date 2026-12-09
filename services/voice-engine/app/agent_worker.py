@@ -51,6 +51,7 @@ from app.tools import (
     build_localized_silence_checkin,
     detect_explicit_callback_request,
     detect_explicit_hangup_reason,
+    detect_explicit_hold_request,
 )
 
 logger = logging.getLogger("talknex.agent_worker")
@@ -1188,7 +1189,8 @@ class VoiceSessionRunner:
             "dotted acronyms ('बी. एच. के.'), or parentheses/brackets like '(1680 sq ft)'. "
             "For English-paired numbers (two BHK, three BHK, Class five, three kilowatt), write English number words, NEVER 'तीन BHK'. "
             "Write prices, times, and dates the way a person says them naturally out loud.\n"
-            "CALL CLOSING & CALLBACK RULES:\n"
+            "CALL CLOSING, HOLD & CALLBACK RULES:\n"
+            "- If the caller asks to hold on or wait a moment ('hold on', 'ek minute ruko', 'wait a second'), reply briefly in 3 to 6 words that you are holding on the line and do NOT hang up.\n"
             "- If the caller says they are busy, driving, in a meeting, this is not the right time, or asks you to call back "
             "after X minutes/hours or at a specific time, confirm the callback time in 1 crisp polite sentence in the caller's language "
             "AND call schedule_callback (do NOT ask extra questions).\n"
@@ -1283,6 +1285,12 @@ class VoiceSessionRunner:
                 _tname, tool_res = await self._execute_tool_call(tc)
                 if tool_res is not None and tool_res.message and _tname not in ("end_call", "schedule_callback"):
                     tool_result_fallbacks.append(tool_res.message)
+
+        # Track explicit Smart Hold Grace ("hold on / ek minute ruko") so watchdog waits 30s instead of 10s
+        if detect_explicit_hold_request(user_text):
+            self.call_ctx.hold_grace_active = True
+        else:
+            self.call_ctx.hold_grace_active = False
 
         # Deterministic safety net: if the caller unmistakably asked for a callback or hang-up
         # and a fast LLM replied warmly in text without emitting the tool call, still execute it!
@@ -1529,8 +1537,10 @@ class LiveTurnController:
         should_end_call_check: Callable[[], bool] | None = None,
         get_language: Callable[[], str] | None = None,
         on_silence_hangup: Callable[[], None] | None = None,
-        silence_reprompt_sec: float = 20.0,
-        silence_hangup_sec: float = 10.0,
+        consume_hold_grace: Callable[[], bool] | None = None,
+        silence_reprompt_sec: float | None = None,
+        silence_hangup_sec: float | None = None,
+        silence_hold_grace_sec: float | None = None,
         state: LiveCallState | None = None,
     ) -> None:
         self.room_name = room_name
@@ -1545,8 +1555,22 @@ class LiveTurnController:
         self.should_end_call_check = should_end_call_check
         self.get_language = get_language or (lambda: "hi-IN")
         self.on_silence_hangup = on_silence_hangup
-        self.silence_reprompt_sec = silence_reprompt_sec
-        self.silence_hangup_sec = silence_hangup_sec
+        self.consume_hold_grace = consume_hold_grace
+        self.silence_reprompt_sec = (
+            float(silence_reprompt_sec)
+            if silence_reprompt_sec is not None
+            else float(settings.silence_reprompt_sec)
+        )
+        self.silence_hangup_sec = (
+            float(silence_hangup_sec)
+            if silence_hangup_sec is not None
+            else float(settings.silence_hangup_sec)
+        )
+        self.silence_hold_grace_sec = (
+            float(silence_hold_grace_sec)
+            if silence_hold_grace_sec is not None
+            else float(settings.silence_hold_grace_sec)
+        )
         self.state = state or LiveCallState()
 
     def _cancel_silence_timer(self) -> None:
@@ -1556,12 +1580,18 @@ class LiveTurnController:
         st.silence_timer_task = None
 
     def notify_ai_playback_finished(self) -> None:
-        """Arm the 20s + 10s caller silence watchdog once the AI finishes speaking."""
+        """Arm the 10s+8s (or 30s Smart Hold Grace) caller silence watchdog once the AI finishes speaking."""
         st = self.state
         if st.call_ending or self.silence_reprompt_sec <= 0:
             return
         self._cancel_silence_timer()
-        wait_sec = self.silence_hangup_sec if st.silence_reprompt_sent else self.silence_reprompt_sec
+        if st.silence_reprompt_sent:
+            wait_sec = self.silence_hangup_sec
+        elif self.consume_hold_grace is not None and self.consume_hold_grace():
+            wait_sec = self.silence_hold_grace_sec
+            logger.info("Armed %.1fs Smart Hold Grace watchdog room=%s", wait_sec, self.room_name)
+        else:
+            wait_sec = self.silence_reprompt_sec
         st.silence_timer_task = asyncio.create_task(self._silence_watchdog(wait_sec))
 
     async def _silence_watchdog(self, wait_sec: float) -> None:
@@ -1781,6 +1811,7 @@ class LiveTurnController:
                 return
             if turn_out is None:
                 await self.publish_data({"type": "status", "state": "listening"})
+                self.notify_ai_playback_finished()
                 return
 
             ending_now = bool(
@@ -2137,6 +2168,12 @@ async def livekit_entrypoint(ctx: Any) -> None:
         runner.call_ctx.should_end_call = True
         runner.call_ctx.ended_reason = "SILENCE_TIMEOUT"
 
+    def _consume_hold_grace() -> bool:
+        if runner.call_ctx.hold_grace_active:
+            runner.call_ctx.hold_grace_active = False
+            return True
+        return False
+
     turn_controller = LiveTurnController(
         room_name=ctx.room.name,
         settings=settings,
@@ -2150,6 +2187,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
         should_end_call_check=lambda: runner.call_ctx.should_end_call,
         get_language=lambda: agent_cfg.language_primary,
         on_silence_hangup=_mark_silence_timeout,
+        consume_hold_grace=_consume_hold_grace,
         state=call_state,
     )
 

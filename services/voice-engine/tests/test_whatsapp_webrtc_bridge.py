@@ -810,3 +810,217 @@ async def test_process_user_pcm_decouples_tts_and_isolates_tts_errors_from_llm_r
     assert llm_breaker.state == CircuitState.CLOSED
     assert llm_breaker.failure_count == 0
     assert len(synth_calls) >= 1
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_bridge_silence_watchdog_checks_in_then_auto_hangs_up() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="secret-min-32-chars-for-wa-silence",
+        PUBLIC_IP="95.111.242.173",
+    )
+    completed_payloads: list[dict[str, Any]] = []
+
+    async def _http_handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode("utf-8")) if request.content else {}
+        if str(request.url).endswith("/api/v1/internal/voice/calls/completed"):
+            completed_payloads.append(body)
+        return httpx.Response(200, json={"ok": True})
+
+    http_client = httpx.AsyncClient(transport=httpx.MockTransport(_http_handler))
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever, http_client=http_client)
+    created_pcs: list[_FakePeerConnection] = []
+
+    def _pc_factory(stun_url: str) -> _FakePeerConnection:
+        pc = _FakePeerConnection(stun_url=stun_url)
+        created_pcs.append(pc)
+        return pc
+
+    async def _runner_factory(**kwargs: Any) -> VoiceSessionRunner:
+        return VoiceSessionRunner(
+            settings=settings,
+            call_ctx=VoiceCallContext(
+                call_record_id=kwargs["call_record_id"],
+                organization_id=kwargs["organization_id"],
+                agent_id=kwargs["agent_id"],
+                room_name=kwargs["session_id"],
+                channel="WHATSAPP",
+                caller_number=kwargs["caller_number"],
+            ),
+            agent_config=AgentRuntimeConfig(
+                agent_id=kwargs["agent_id"],
+                organization_id=kwargs["organization_id"],
+                name="Riya",
+                language_primary="en-IN",
+                greeting_message="Hello! I am Riya from TalkNex.",
+                stt_provider="sandbox",
+                llm_provider="sandbox",
+                tts_provider="sandbox",
+            ),
+            retriever=retriever,
+            tools=tools,
+            http_client=http_client,
+            audio_output_callback=kwargs["audio_output_callback"],
+        )
+
+    bridge = WhatsAppWebRTCBridge(
+        settings=settings,
+        retriever=retriever,
+        tools=tools,
+        ice_gather_timeout_s=0.1,
+        unanswered_ttl_s=5.0,
+        greeting_settle_s=0.01,
+        silence_reprompt_sec=0.06,
+        silence_hangup_sec=0.06,
+        silence_hold_grace_sec=0.25,
+        peer_connection_factory=_pc_factory,
+        runner_factory=_runner_factory,
+        track_pacing=False,
+    )
+
+    await bridge.create_outbound_offer(
+        session_id="wa-silence-1",
+        call_record_id="call-silence-1",
+        organization_id="org-1",
+        agent_id="agent-riya",
+        caller_number="+919876543210",
+    )
+    await bridge.set_outbound_answer(
+        session_id="wa-silence-1",
+        sdp_answer="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n",
+    )
+    pc = created_pcs[0]
+    pc.iceConnectionState = "connected"
+    pc.emit("iceconnectionstatechange")
+
+    # Wait through greeting + 60ms reprompt + 60ms hang-up
+    await asyncio.sleep(0.32)
+
+    assert "wa-silence-1" not in bridge.sessions
+    assert pc.closed is True
+    assert len(completed_payloads) == 1
+    payload = completed_payloads[0]
+    assert payload["endedReason"] == "SILENCE_TIMEOUT"
+    agent_texts = [t["text"] for t in payload["turns"] if t.get("speaker") == "AGENT"]
+    assert any("still there" in txt.lower() for txt in agent_texts)
+    assert any("call us back anytime" in txt.lower() for txt in agent_texts)
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_whatsapp_bridge_silence_watchdog_resets_when_caller_speaks_and_honors_hold_grace() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=True,
+        STT_PROVIDER="sandbox",
+        LLM_PROVIDER="sandbox",
+        TTS_PROVIDER="sandbox",
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="secret-min-32-chars-for-wa-hold",
+        PUBLIC_IP="95.111.242.173",
+    )
+    http_client = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"ok": True}))
+    )
+    retriever = HybridRetriever(settings=settings)
+    tools = VoiceToolRegistry(settings=settings, retriever=retriever, http_client=http_client)
+    created_pcs: list[_FakePeerConnection] = []
+
+    def _pc_factory(stun_url: str) -> _FakePeerConnection:
+        pc = _FakePeerConnection(stun_url=stun_url)
+        created_pcs.append(pc)
+        return pc
+
+    async def _runner_factory(**kwargs: Any) -> VoiceSessionRunner:
+        return VoiceSessionRunner(
+            settings=settings,
+            call_ctx=VoiceCallContext(
+                call_record_id=kwargs["call_record_id"],
+                organization_id=kwargs["organization_id"],
+                agent_id=kwargs["agent_id"],
+                room_name=kwargs["session_id"],
+                channel="WHATSAPP",
+                caller_number=kwargs["caller_number"],
+            ),
+            agent_config=AgentRuntimeConfig(
+                agent_id=kwargs["agent_id"],
+                organization_id=kwargs["organization_id"],
+                name="Riya",
+                language_primary="hi-IN",
+                greeting_message="नमस्ते! मैं रिया बोल रही हूँ।",
+                stt_provider="sandbox",
+                llm_provider="sandbox",
+                tts_provider="sandbox",
+            ),
+            retriever=retriever,
+            tools=tools,
+            http_client=http_client,
+            audio_output_callback=kwargs["audio_output_callback"],
+        )
+
+    bridge = WhatsAppWebRTCBridge(
+        settings=settings,
+        retriever=retriever,
+        tools=tools,
+        ice_gather_timeout_s=0.1,
+        unanswered_ttl_s=5.0,
+        greeting_settle_s=0.01,
+        silence_reprompt_sec=0.06,
+        silence_hangup_sec=0.08,
+        silence_hold_grace_sec=0.26,
+        peer_connection_factory=_pc_factory,
+        runner_factory=_runner_factory,
+        track_pacing=False,
+    )
+
+    await bridge.create_outbound_offer(
+        session_id="wa-hold-1",
+        call_record_id="call-hold-1",
+        organization_id="org-1",
+        agent_id="agent-riya",
+        caller_number="+919876543210",
+    )
+    await bridge.set_outbound_answer(
+        session_id="wa-hold-1",
+        sdp_answer="v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n",
+    )
+    pc = created_pcs[0]
+    pc.iceConnectionState = "connected"
+    pc.emit("iceconnectionstatechange")
+
+    # Wait for greeting + Stage 1 check-in (60ms), BEFORE Stage 2 hangup (80ms)
+    await asyncio.sleep(0.11)
+    sess = bridge.sessions["wa-hold-1"]
+    assert sess.silence_reprompt_sent is True
+    assert sess.terminated is False
+
+    # Caller speaks up -> cancels hangup watchdog & resets reprompt flag!
+    sess.outbound_track.clear_queue()
+    loud_48k = _make_sine_pcm16(48000, 20, amp=4500)
+    silent_48k = b"\x00\x00" * 960
+    frames = [_build_audio_frame(loud_48k, pts=i * 960) for i in range(20)]
+    frames += [_build_audio_frame(silent_48k, pts=(20 + i) * 960) for i in range(25)]
+    frames.append(None)
+    # Mark explicit hold grace as if caller said "ek minute ruko"
+    sess.runner.call_ctx.hold_grace_active = True
+    pc.emit("track", _FakeInboundAudioTrack(frames))
+
+    # After 120ms, call MUST still be alive AND hold grace (260ms) must NOT have fired reprompt yet!
+    await asyncio.sleep(0.12)
+    assert "wa-hold-1" in bridge.sessions
+    assert sess.terminated is False
+    # Re-arm explicitly with hold grace active to verify 260ms > 60ms delay
+    sess.silence_reprompt_sent = False
+    sess.runner.call_ctx.hold_grace_active = True
+    bridge._arm_silence_watchdog(sess)
+    await asyncio.sleep(0.11)
+    assert sess.silence_reprompt_sent is False  # Still patiently holding (110ms < 260ms)!
+    await asyncio.sleep(0.20)
+    assert sess.silence_reprompt_sent is True   # Now 310ms > 260ms -> check-in fired cleanly!
+
+    await bridge.shutdown()
+    await http_client.aclose()

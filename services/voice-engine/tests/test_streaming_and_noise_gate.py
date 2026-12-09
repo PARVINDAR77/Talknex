@@ -641,3 +641,64 @@ def test_groq_whisper_rejects_office_chatter_compression_and_no_speech_hallucina
     txt2, conf2 = GroqWhisperSTTAdapter._filter_verbose_payload(clean)
     assert txt2 == "Website aur CRM dono banwana hai, kitna time lagega?"
     assert conf2 > 0.90
+
+
+def test_detect_explicit_hold_request_matches_multilingual_phrases_and_ignores_callbacks() -> None:
+    from app.tools.voice_tools import detect_explicit_hold_request
+
+    assert detect_explicit_hold_request("Hold on one second, let me check.") is True
+    assert detect_explicit_hold_request("Ek minute ruko bhaiya") is True
+    assert detect_explicit_hold_request("थोड़ा रुकिए लाइन पर रहिए") is True
+    assert detect_explicit_hold_request("એક મિનિટ રોકાજો") is True
+    assert detect_explicit_hold_request("Wait a moment please") is True
+
+    # Callbacks & normal queries must NOT be misclassified as holds
+    assert detect_explicit_hold_request("Call me after 2 hours, I am driving") is False
+    assert detect_explicit_hold_request("Website aur CRM ka price kitna hai?") is False
+
+
+@pytest.mark.asyncio
+async def test_live_turn_controller_defaults_to_10s_8s_and_honors_30s_smart_hold_grace() -> None:
+    cfg = Settings()
+    assert cfg.silence_reprompt_sec == pytest.approx(10.0)
+    assert cfg.silence_hangup_sec == pytest.approx(8.0)
+    assert cfg.silence_hold_grace_sec == pytest.approx(30.0)
+
+    queue: asyncio.Queue[tuple[int, asyncio.Event, str | None]] = asyncio.Queue()
+
+    async def _pub(_payload: dict) -> None:
+        return None
+
+    async def _noop(*_args, **_kwargs):
+        return None
+
+    hold_flag = [True]
+
+    def _consume_hold() -> bool:
+        if hold_flag[0]:
+            hold_flag[0] = False
+            return True
+        return False
+
+    ctrl = LiveTurnController(
+        room_name="test-smart-hold",
+        settings=cfg,
+        clause_queue=queue,
+        run_turn=_noop,
+        publish_data=_pub,
+        on_clear_audio=lambda: None,
+        on_trigger_barge_in=lambda: None,
+        get_language=lambda: "hi-IN",
+        consume_hold_grace=_consume_hold,
+        silence_reprompt_sec=0.05,
+        silence_hangup_sec=0.05,
+        silence_hold_grace_sec=0.22,
+    )
+    ctrl.notify_ai_playback_finished()
+    await asyncio.sleep(0.10)
+    # 100ms > 50ms normal timer, but < 220ms hold grace -> must still be holding quietly!
+    assert ctrl.state.silence_reprompt_sent is False
+    await asyncio.sleep(0.18)
+    # 280ms > 220ms -> check-in fired cleanly!
+    assert ctrl.state.silence_reprompt_sent is True
+    ctrl.close()
