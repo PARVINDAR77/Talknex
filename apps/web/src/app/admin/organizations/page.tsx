@@ -423,11 +423,13 @@ function OrganizationsContent() {
         subtitle="Create a new tenant organization with optional initial owner login, plan, and starting credits."
         maxWidth="max-w-xl"
       >
-        <form onSubmit={handleCreate} className="space-y-4 text-xs">
+        <form onSubmit={handleCreate} autoComplete="off" className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Organization Name *</label>
               <input
+                name="talknex_admin_org_name"
+                autoComplete="off"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -438,6 +440,8 @@ function OrganizationsContent() {
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Business Email *</label>
               <input
+                name="talknex_admin_org_business_email"
+                autoComplete="off"
                 required
                 type="email"
                 value={form.businessEmail}
@@ -449,6 +453,8 @@ function OrganizationsContent() {
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Industry *</label>
               <input
+                name="talknex_admin_org_industry"
+                autoComplete="off"
                 required
                 value={form.industry}
                 onChange={(e) => setForm({ ...form, industry: e.target.value })}
@@ -459,6 +465,8 @@ function OrganizationsContent() {
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Phone</label>
               <input
+                name="talknex_admin_org_phone"
+                autoComplete="off"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="+91 98200 11223"
@@ -499,12 +507,16 @@ function OrganizationsContent() {
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
+                name="talknex_admin_org_owner_name"
+                autoComplete="off"
                 value={form.ownerName}
                 onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                 placeholder="Owner Full Name"
                 className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
               />
               <input
+                name="talknex_admin_org_owner_email"
+                autoComplete="off"
                 type="email"
                 value={form.ownerEmail}
                 onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
@@ -513,7 +525,9 @@ function OrganizationsContent() {
               />
               <div className="relative">
                 <input
+                  name="talknex_admin_org_owner_password"
                   type={showOwnerPwd ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={form.ownerPassword}
                   onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })}
                   placeholder="Initial password"

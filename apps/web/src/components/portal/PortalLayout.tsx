@@ -171,9 +171,10 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
 
             <Link
               href="/app/agents/new"
+              aria-label="New Agent"
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-all active:scale-[0.98]"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">New Agent</span>
             </Link>
 

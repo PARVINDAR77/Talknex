@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Cookie, Settings2, X } from 'lucide-react';
 
@@ -20,6 +20,7 @@ function broadcastBannerState(visible: boolean) {
 }
 
 export function CookieConsentBanner() {
+  const bannerRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
@@ -71,6 +72,13 @@ export function CookieConsentBanner() {
     } catch {
       // Ignore storage errors
     }
+    if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      bannerRef.current?.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
+    }
     setShowPrefs(false);
     setVisible(false);
     broadcastBannerState(false);
@@ -81,9 +89,11 @@ export function CookieConsentBanner() {
   return (
     <>
       <div
+        ref={bannerRef}
         role="region"
         aria-label="Cookie and privacy preferences"
         aria-hidden={!visible}
+        inert={!visible ? true : undefined}
         className={`fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-lg z-40 rounded-2xl bg-white border border-[#E6E0D6] text-[#141311] p-4 sm:p-5 shadow-paper-lg transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           visible
             ? 'opacity-100 translate-y-0 pointer-events-auto'

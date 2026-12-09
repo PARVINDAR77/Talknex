@@ -262,7 +262,7 @@ export function AgentToolsPanel() {
       </div>
 
       {/* Add Lookup Form */}
-      <form onSubmit={handleCreate} className="rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-4 space-y-4">
+      <form onSubmit={handleCreate} autoComplete="off" className="rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-4 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {preset !== 'CUSTOM_REST' ? (
             <div>
@@ -270,7 +270,9 @@ export function AgentToolsPanel() {
                 {preset === 'SHOPIFY_ORDER_LOOKUP' ? 'Shopify Store Domain' : 'WooCommerce Store Domain'}
               </label>
               <input
+                name="talknex_tool_store_domain"
                 type="text"
+                autoComplete="off"
                 required
                 value={storeDomain}
                 onChange={(e) => setStoreDomain(e.target.value)}
@@ -283,7 +285,9 @@ export function AgentToolsPanel() {
               <div>
                 <label className="block text-[11px] font-bold text-[#141311] mb-1">Lookup Title</label>
                 <input
+                  name="talknex_tool_display_name"
                   type="text"
+                  autoComplete="off"
                   required
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
@@ -296,7 +300,9 @@ export function AgentToolsPanel() {
                   Short Action Name (lowercase, no spaces)
                 </label>
                 <input
+                  name="talknex_tool_name"
                   type="text"
+                  autoComplete="off"
                   required
                   value={toolName}
                   onChange={(e) => setToolName(e.target.value)}
@@ -317,7 +323,9 @@ export function AgentToolsPanel() {
             </label>
             <div className="relative">
               <input
+                name="talknex_tool_auth_secret"
                 type={showSecret ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={authSecret}
                 onChange={(e) => setAuthSecret(e.target.value)}
                 placeholder={
@@ -348,7 +356,9 @@ export function AgentToolsPanel() {
                 Destination Web Address (use {'{{order_id}}'} or {'{{caller_phone}}'})
               </label>
               <input
+                name="talknex_tool_endpoint_url"
                 type="url"
+                autoComplete="off"
                 required
                 value={endpointUrl}
                 onChange={(e) => setEndpointUrl(e.target.value)}

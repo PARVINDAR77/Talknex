@@ -249,6 +249,7 @@ export default function PortalTeamPage() {
         <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
           <form
             onSubmit={handleInvite}
+            autoComplete="off"
             className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] p-6 space-y-4 shadow-2xl text-xs"
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
@@ -266,6 +267,8 @@ export default function PortalTeamPage() {
             <div>
               <label className="block font-bold text-[#3D3A35] mb-1">Full Name *</label>
               <input
+                name="talknex_invite_member_name"
+                autoComplete="off"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -277,6 +280,8 @@ export default function PortalTeamPage() {
             <div>
               <label className="block font-bold text-[#3D3A35] mb-1">Work Email *</label>
               <input
+                name="talknex_invite_member_email"
+                autoComplete="off"
                 required
                 type="email"
                 value={form.email}
@@ -290,6 +295,8 @@ export default function PortalTeamPage() {
               <label className="block font-bold text-[#3D3A35] mb-1">Temporary Password * (min 8 chars)</label>
               <div className="relative">
                 <input
+                  name="talknex_invite_member_password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   type={showPwd ? 'text' : 'password'}

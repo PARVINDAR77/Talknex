@@ -300,6 +300,7 @@ export default function PortalIntegrationsPage() {
       {/* CONVOZA WhatsApp Bridge */}
       <form
         onSubmit={handleSaveConvozaBridge}
+        autoComplete="off"
         className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4 text-xs"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
@@ -348,7 +349,7 @@ export default function PortalIntegrationsPage() {
               {bridgeMeta?.organizationId || 'Loading workspace ID...'}
             </div>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 sm:gap-3 shrink-0">
             {bridgeMeta?.lastVerifiedAt && (
               <span className="text-[11px] text-[#57534E]">
                 Last verified {new Date(bridgeMeta.lastVerifiedAt).toLocaleString()}
@@ -358,7 +359,7 @@ export default function PortalIntegrationsPage() {
               type="button"
               disabled={!bridgeMeta?.organizationId}
               onClick={() => handleCopyText(bridgeMeta?.organizationId || '', 'workspace')}
-              className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               {copiedWorkspaceId ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedWorkspaceId ? 'Copied' : 'Copy ID'}</span>
@@ -373,7 +374,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-url"
+              name="talknex_convoza_url"
               type="url"
+              autoComplete="off"
               required
               value={convozaBaseUrl}
               onChange={(e) => setConvozaBaseUrl(e.target.value)}
@@ -388,7 +391,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-org-id"
+              name="talknex_convoza_org_id"
               type="text"
+              autoComplete="off"
               required
               value={convozaOrgId}
               onChange={(e) => setConvozaOrgId(e.target.value)}
@@ -403,7 +408,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-phone-id"
+              name="talknex_convoza_phone_id"
               type="text"
+              autoComplete="off"
               value={bridgePhoneNumberId}
               onChange={(e) => setBridgePhoneNumberId(e.target.value)}
               placeholder="Leave blank to use CONVOZA default"
@@ -420,7 +427,9 @@ export default function PortalIntegrationsPage() {
             <div className="relative flex-1">
               <input
                 id="convoza-pairing-key"
+                name="talknex_convoza_pairing_key"
                 type={showBridgeSecret ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={bridgeSecret}
                 onChange={(e) => setBridgeSecret(e.target.value)}
                 placeholder={
@@ -520,6 +529,7 @@ export default function PortalIntegrationsPage() {
       {/* Meta WhatsApp Business Calling */}
       <form
         onSubmit={handleSaveWhatsApp}
+        autoComplete="off"
         className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4 text-xs"
       >
         <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
@@ -545,7 +555,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-waba"
+              name="talknex_wa_waba_id"
               type="text"
+              autoComplete="off"
               required
               value={wabaId}
               onChange={(e) => setWabaId(e.target.value)}
@@ -560,7 +572,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-phone-id"
+              name="talknex_wa_phone_id"
               type="text"
+              autoComplete="off"
               required
               value={phoneNumberId}
               onChange={(e) => setPhoneNumberId(e.target.value)}
@@ -575,7 +589,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-display-phone"
+              name="talknex_wa_display_phone"
               type="text"
+              autoComplete="off"
               required
               value={displayPhoneNumber}
               onChange={(e) => setDisplayPhoneNumber(e.target.value)}
@@ -603,7 +619,9 @@ export default function PortalIntegrationsPage() {
             </div>
             <input
               id="wa-token"
+              name="talknex_wa_access_token"
               type={showWaSecrets ? 'text' : 'password'}
+              autoComplete="new-password"
               value={accessToken}
               onChange={(e) => setAccessToken(e.target.value)}
               placeholder="Leave blank to keep existing token"
@@ -617,7 +635,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-secret"
+              name="talknex_wa_app_secret"
               type={showWaSecrets ? 'text' : 'password'}
+              autoComplete="new-password"
               value={appSecret}
               onChange={(e) => setAppSecret(e.target.value)}
               placeholder="Leave blank to keep existing secret"
@@ -631,7 +651,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-verify"
+              name="talknex_wa_verify_token"
               type={showWaSecrets ? 'text' : 'password'}
+              autoComplete="new-password"
               value={verifyToken}
               onChange={(e) => setVerifyToken(e.target.value)}
               placeholder="Custom verification token"
@@ -647,7 +669,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-perm-tpl"
+              name="talknex_wa_call_perm_tpl"
               type="text"
+              autoComplete="off"
               value={callPermissionTemplateName}
               onChange={(e) => setCallPermissionTemplateName(e.target.value)}
               className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
@@ -660,7 +684,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-missed-tpl"
+              name="talknex_wa_missed_call_tpl"
               type="text"
+              autoComplete="off"
               value={missedCallTemplateName}
               onChange={(e) => setMissedCallTemplateName(e.target.value)}
               className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
@@ -686,14 +712,16 @@ export default function PortalIntegrationsPage() {
           <h3 className="text-sm font-bold text-[#141311]">CRM &amp; Automation Webhooks</h3>
         </div>
 
-        <form onSubmit={handleCreateWebhook} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <form onSubmit={handleCreateWebhook} autoComplete="off" className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
           <div className="md:col-span-3">
             <label htmlFor="hook-name" className="block font-bold text-[#3D3A35] mb-1">
               Endpoint Name *
             </label>
             <input
               id="hook-name"
+              name="talknex_webhook_name"
               type="text"
+              autoComplete="off"
               required
               value={hookName}
               onChange={(e) => setHookName(e.target.value)}
@@ -707,7 +735,9 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="hook-url"
+              name="talknex_webhook_url"
               type="url"
+              autoComplete="off"
               required
               value={hookUrl}
               onChange={(e) => setHookUrl(e.target.value)}
@@ -722,7 +752,9 @@ export default function PortalIntegrationsPage() {
             <div className="relative">
               <input
                 id="hook-secret"
+                name="talknex_webhook_secret"
                 type={showHookSecret ? 'text' : 'password'}
+                autoComplete="new-password"
                 value={hookSecret}
                 onChange={(e) => setHookSecret(e.target.value)}
                 placeholder="Auto-generated if empty"

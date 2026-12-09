@@ -344,11 +344,13 @@ export default function AdminUsersPage() {
         title="Create Platform or Customer User"
         subtitle="Set a password and assign an administrative role or customer organization."
       >
-        <form onSubmit={handleCreate} className="space-y-4 text-xs">
+        <form onSubmit={handleCreate} autoComplete="off" className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Full Name *</label>
               <input
+                name="talknex_admin_create_user_name"
+                autoComplete="off"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -359,6 +361,8 @@ export default function AdminUsersPage() {
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Email Address *</label>
               <input
+                name="talknex_admin_create_user_email"
+                autoComplete="off"
                 required
                 type="email"
                 value={form.email}
@@ -373,6 +377,8 @@ export default function AdminUsersPage() {
             <label className="block font-semibold text-[#141311] mb-1">Initial Password *</label>
             <div className="relative">
               <input
+                name="talknex_admin_create_user_password"
+                autoComplete="new-password"
                 required
                 minLength={8}
                 type={showPwd ? 'text' : 'password'}
@@ -466,7 +472,7 @@ export default function AdminUsersPage() {
         title={`Manage ${editTarget?.name || ''}`}
         subtitle={editTarget?.email}
       >
-        <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
+        <form onSubmit={handleSaveEdit} autoComplete="off" className="space-y-4 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-semibold text-[#141311] mb-1">Account Role</label>
@@ -504,7 +510,9 @@ export default function AdminUsersPage() {
             </label>
             <div className="relative">
               <input
+                name="talknex_admin_edit_user_password"
                 type={showNewPwd ? 'text' : 'password'}
+                autoComplete="new-password"
                 minLength={8}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
