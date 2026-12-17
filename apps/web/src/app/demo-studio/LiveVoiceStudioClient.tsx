@@ -543,24 +543,24 @@ export function LiveVoiceStudioClient() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-24 rounded-2xl bg-white border border-[#E6E0D6] animate-pulse" />
+            <div key={i} className="h-24 rounded-2xl bg-white border border-[#E4DFD5] animate-pulse" />
           ))}
         </div>
-        <div className="lg:col-span-7 h-[560px] rounded-3xl bg-white border border-[#E6E0D6] animate-pulse" />
+        <div className="lg:col-span-7 h-[560px] rounded-3xl bg-white border border-[#E4DFD5] animate-pulse" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="p-8 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-3">
-        <AlertCircle className="w-8 h-8 text-[#D94E28] mx-auto" />
+      <div className="p-8 rounded-2xl bg-white border border-[#DFD9CE] text-center space-y-3">
+        <AlertCircle className="w-8 h-8 text-[#6D28D9] mx-auto" />
         <p className="text-sm font-bold text-[#141311]">Could not load Live Voice Studio</p>
-        <p className="text-xs text-[#57534E]">{error}</p>
+        <p className="text-xs text-[#4B4742]">{error}</p>
         <button
           type="button"
           onClick={loadAgents}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#141311] text-white text-xs font-semibold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#111114] text-white text-xs font-semibold cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Try Again
@@ -575,15 +575,15 @@ export function LiveVoiceStudioClient() {
 
       {/* Left Column: 15 Trained Industry Models */}
       <div className="lg:col-span-5 space-y-4">
-        <div className="bg-white rounded-2xl border border-[#E6E0D6] p-3.5 space-y-3">
+        <div className="bg-white rounded-2xl border border-[#E4DFD5] p-3.5 space-y-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#736E66] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search industry, business, or topic..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#F5F4F0] border border-[#DFD9CE] text-xs text-[#141311] placeholder:text-[#736E66] focus:border-[#141311] focus:outline-none"
             />
           </div>
 
@@ -595,8 +595,8 @@ export function LiveVoiceStudioClient() {
                 onClick={() => setSelectedIndustry(ind)}
                 className={`px-2.5 py-1 rounded-full text-[11px] font-semibold cursor-pointer transition-colors ${
                   selectedIndustry === ind
-                    ? 'bg-[#141311] text-white'
-                    : 'bg-[#FAF8F5] text-[#57534E] border border-[#E6E0D6] hover:text-[#141311]'
+                    ? 'bg-[#111114] text-white'
+                    : 'bg-[#F5F4F0] text-[#4B4742] border border-[#E4DFD5] hover:text-[#141311]'
                 }`}
               >
                 {ind === 'ALL' ? `All (${agents.length})` : ind}
@@ -615,25 +615,25 @@ export function LiveVoiceStudioClient() {
                 onClick={() => handleSelectAgent(agent)}
                 className={`w-full text-left p-4 rounded-2xl border transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-white border-[#D94E28] ring-2 ring-[#D94E28]/15 shadow-sm'
-                    : 'bg-white/80 border-[#E6E0D6] hover:bg-white hover:border-[#CFC7BA]'
+                    ? 'bg-white border-[#141311] ring-2 ring-[#111114]/20'
+                    : 'bg-[#F5F4F0] border-[#E4DFD5] hover:bg-white hover:border-white/[0.16]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FAF8F5] border border-[#E6E0D6] text-[#D94E28]">
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F5F4F0] border border-[#DFD9CE] text-[#6D28D9]">
                         {String(idx + 1).padStart(2, '0')} · {agent.industry}
                       </span>
-                      <span className="text-[10px] font-medium text-[#78716C]">
+                      <span className="text-[10px] font-medium text-[#736E66]">
                         {formatLang(agent.languagePrimary)}
                       </span>
                     </div>
                     <h3 className="text-sm font-bold text-[#141311] mt-1.5 truncate">{agent.name}</h3>
-                    <p className="text-xs text-[#57534E] truncate">{agent.organizationName}</p>
+                    <p className="text-xs text-[#4B4742] truncate">{agent.organizationName}</p>
                   </div>
                   {isSelected && (
-                    <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-[#D94E28] mt-1" />
+                    <span className="shrink-0 w-2.5 h-2.5 rounded-full bg-[#10B981] mt-1" />
                   )}
                 </div>
 
@@ -642,9 +642,9 @@ export function LiveVoiceStudioClient() {
                     {agent.knowledgeTopics.slice(0, 2).map((topic) => (
                       <span
                         key={topic}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FAF8F5] text-[10px] text-[#57534E]"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5F4F0] text-[10px] text-[#4B4742]"
                       >
-                        <BookOpen className="w-2.5 h-2.5 text-[#D94E28]" />
+                        <BookOpen className="w-2.5 h-2.5 text-[#6D28D9]" />
                         <span className="truncate max-w-[165px]">{topic}</span>
                       </span>
                     ))}
@@ -659,41 +659,41 @@ export function LiveVoiceStudioClient() {
       {/* Right Column: Live Voice Stage */}
       <div className="lg:col-span-7 lg:sticky lg:top-24">
         {activeAgent ? (
-          <div className="bg-white rounded-3xl border border-[#E6E0D6] shadow-paper overflow-hidden">
+          <div className="bg-white rounded-3xl border border-[#DFD9CE] shadow-[0_24px_64px_-20px_rgba(20,19,17,0.26)] overflow-hidden">
             {/* Stage Header */}
-            <div className="p-6 border-b border-[#EFECE6] bg-[#FAF8F5]/70">
+            <div className="p-6 border-b border-[#E4DFD5] bg-[#F5F4F0]">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-[#E6E0D6] text-[11px] font-bold text-[#D94E28]">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#111114]/15 border border-[#6D28D9]/25 text-[11px] font-bold text-[#6D28D9]">
                     <Sparkles className="w-3 h-3" />
                     {activeAgent.industry} · {activeAgent.organizationName}
                   </span>
                   <h2 className="font-editorial text-2xl sm:text-3xl text-[#141311] mt-2">
                     {activeAgent.name}
                   </h2>
-                  <p className="text-xs text-[#57534E] mt-1 max-w-xl leading-relaxed">
+                  <p className="text-xs text-[#4B4742] mt-1 max-w-xl leading-relaxed">
                     &ldquo;{activeAgent.greetingMessage}&rdquo;
                   </p>
                 </div>
 
                 {callState === 'connected' && (
-                  <div className="shrink-0 px-3 py-1.5 rounded-xl bg-[#141311] text-white font-mono text-xs tabular-nums self-start">
+                  <div className="shrink-0 px-3 py-1.5 rounded-xl bg-[#111114] text-white font-mono text-xs tabular-nums self-start">
                     {formatTimer(seconds)} / {formatTimer(maxSeconds)}
                   </div>
                 )}
               </div>
 
-              {/* Pre-Call Controls (Language, Voice Preview Picker & Optional Name) */}
+              {/* Pre-Call Controls */}
               <div className="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4B4742] mb-1">
                     Preferred Language
                   </label>
                   <select
                     value={selectedLang}
                     disabled={callState === 'connected' || callState === 'connecting'}
                     onChange={(e) => setSelectedLang(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E6E0D6] font-semibold text-[#141311]"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F5F4F0] border border-[#D6D0C4] font-semibold text-[#141311]"
                   >
                     {(activeAgent.supportedLanguages || ['hi-IN', 'en-IN']).map((lang) => (
                       <option key={lang} value={lang}>
@@ -703,7 +703,7 @@ export function LiveVoiceStudioClient() {
                   </select>
                 </div>
                 <div className="sm:col-span-6">
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4B4742] mb-1">
                     Assistant Voice
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -711,7 +711,7 @@ export function LiveVoiceStudioClient() {
                       aria-label="Assistant Voice"
                       value={selectedVoice}
                       onChange={(e) => handleVoiceChange(e.target.value)}
-                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-white border border-[#E6E0D6] font-semibold text-[#141311]"
+                      className="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-[#F5F4F0] border border-[#D6D0C4] font-semibold text-[#141311]"
                     >
                       {(MALE_VOICE_IDS.has((activeAgent.voiceId || '').toLowerCase())
                         ? MALE_VOICE_OPTIONS
@@ -729,8 +729,8 @@ export function LiveVoiceStudioClient() {
                       title="Listen to a quick voice sample"
                       className={`shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl border text-[11px] font-bold cursor-pointer disabled:opacity-40 transition-colors ${
                         previewPlaying
-                          ? 'bg-[#D94E28] border-[#D94E28] text-white'
-                          : 'bg-white border-[#E6E0D6] text-[#141311] hover:border-[#D94E28]'
+                          ? 'bg-[#111114] border-[#141311] text-white'
+                          : 'bg-[#F5F4F0] border-[#D6D0C4] text-[#141311] hover:border-[#141311]'
                       }`}
                     >
                       {previewPlaying ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3" />}
@@ -739,7 +739,7 @@ export function LiveVoiceStudioClient() {
                   </div>
                 </div>
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-semibold text-[#57534E] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4B4742] mb-1">
                     Your Name (optional)
                   </label>
                   <input
@@ -748,7 +748,7 @@ export function LiveVoiceStudioClient() {
                     disabled={callState === 'connected' || callState === 'connecting'}
                     onChange={(e) => setCallerName(e.target.value)}
                     placeholder="e.g. Karan"
-                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#E6E0D6] text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F5F4F0] border border-[#D6D0C4] text-[#141311] focus:border-[#141311] focus:outline-none"
                   />
                 </div>
               </div>
@@ -756,15 +756,15 @@ export function LiveVoiceStudioClient() {
 
             {/* Voice Orb & Call Controls */}
             <div className="p-6 space-y-5">
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6]">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-[#F5F4F0] border border-[#E4DFD5]">
                 <div className="flex items-center gap-3.5">
                   <div
                     className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 transition-all ${
                       callState === 'connected'
                         ? voiceActivity === 'speaking'
-                          ? 'bg-[#D94E28] text-white shadow-md scale-105'
-                          : 'bg-emerald-600 text-white'
-                        : 'bg-white border border-[#E6E0D6] text-[#141311]'
+                          ? 'bg-[#111114] text-white shadow-[0_10px_28px_-10px_rgba(20,19,17,0.35)] scale-105'
+                          : 'bg-[#0F766E] text-white'
+                        : 'bg-white border border-[#DFD9CE] text-[#141311]'
                     }`}
                   >
                     {callState === 'connected' ? (
@@ -776,7 +776,7 @@ export function LiveVoiceStudioClient() {
                         <Mic className="w-6 h-6" />
                       )
                     ) : (
-                      <PhoneCall className="w-5 h-5 text-[#D94E28]" />
+                      <PhoneCall className="w-5 h-5 text-[#6D28D9]" />
                     )}
                   </div>
                   <div>
@@ -789,7 +789,7 @@ export function LiveVoiceStudioClient() {
                           ? 'Connecting...'
                           : 'Ready to Talk'}
                     </p>
-                    <p className="text-xs text-[#57534E] mt-0.5">{statusMessage}</p>
+                    <p className="text-xs text-[#4B4742] mt-0.5">{statusMessage}</p>
                   </div>
                 </div>
 
@@ -797,15 +797,10 @@ export function LiveVoiceStudioClient() {
                   <button
                     type="button"
                     onClick={handleToggleBargeIn}
-                    title={
-                      allowBargeIn
-                        ? 'Speak clearly close to your mic to interrupt; background noise is filtered out.'
-                        : 'Assistant finishes speaking before listening — ideal in noisy rooms.'
-                    }
                     className={`inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                       allowBargeIn
-                        ? 'bg-white border-[#E6E0D6] text-[#141311] hover:border-[#D94E28]'
-                        : 'bg-[#FFF5F0] border-[#F3C5B6] text-[#B83E1D]'
+                        ? 'bg-white border-[#D6D0C4] text-[#141311] hover:border-[#141311]'
+                        : 'bg-[#111114]/15 border-[#6D28D9]/30 text-[#6D28D9]'
                     }`}
                   >
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -816,7 +811,7 @@ export function LiveVoiceStudioClient() {
                       type="button"
                       disabled={callState === 'connecting'}
                       onClick={startVoiceCall}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-bold shadow-sm cursor-pointer disabled:opacity-60"
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#111114] hover:bg-[#6D28D9] text-white text-xs font-bold shadow-[0_10px_28px_-10px_rgba(20,19,17,0.35)] cursor-pointer disabled:opacity-60"
                     >
                       <PhoneCall className="w-4 h-4" />
                       {callState === 'connecting' ? 'Starting...' : 'Start Live Voice Call'}
@@ -829,8 +824,8 @@ export function LiveVoiceStudioClient() {
                           onClick={handleToggleMute}
                           className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border cursor-pointer ${
                             isMuted
-                              ? 'bg-red-50 border-red-200 text-red-700'
-                              : 'bg-white border-[#E6E0D6] text-[#141311]'
+                              ? 'bg-red-500/15 border-red-500/35 text-red-600'
+                              : 'bg-white border-[#D6D0C4] text-[#141311]'
                           }`}
                         >
                           {isMuted ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -840,7 +835,7 @@ export function LiveVoiceStudioClient() {
                       <button
                         type="button"
                         onClick={handleEndCall}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#141311] hover:bg-[#2A2825] text-white text-xs font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
                       >
                         <PhoneOff className="w-4 h-4" />
                         End Call
@@ -852,24 +847,24 @@ export function LiveVoiceStudioClient() {
 
               {/* Trained Knowledge & Sample Questions */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFECE6] space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B655D] flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#D94E28]" />
+                <div className="p-4 rounded-2xl bg-[#F5F4F0] border border-[#E4DFD5] space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#736E66] flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#6D28D9]" />
                     Trained Business Knowledge
                   </p>
-                  <ul className="space-y-1.5 text-xs text-[#3D3A35]">
+                  <ul className="space-y-1.5 text-xs text-[#4B4742]">
                     {activeAgent.knowledgeTopics.map((topic) => (
                       <li key={topic} className="flex items-start gap-1.5">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0 mt-0.5" />
                         <span>{topic}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#EFECE6] space-y-2">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#6B655D] flex items-center gap-1.5">
-                    <MessageSquare className="w-3.5 h-3.5 text-[#D94E28]" />
+                <div className="p-4 rounded-2xl bg-[#F5F4F0] border border-[#E4DFD5] space-y-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#736E66] flex items-center gap-1.5">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#6D28D9]" />
                     Try Asking Out Loud (or Tap)
                   </p>
                   <div className="space-y-1.5">
@@ -878,7 +873,7 @@ export function LiveVoiceStudioClient() {
                         key={q}
                         type="button"
                         onClick={() => sendTextQuestion(q)}
-                        className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#E6E0D6] hover:border-[#D94E28] text-xs text-[#141311] transition-colors cursor-pointer"
+                        className="w-full text-left px-3 py-2 rounded-xl bg-white border border-[#E4DFD5] hover:border-[#141311] text-xs text-[#141311] transition-colors cursor-pointer"
                       >
                         &ldquo;{q}&rdquo;
                       </button>
@@ -887,22 +882,22 @@ export function LiveVoiceStudioClient() {
                 </div>
               </div>
 
-              {/* Live Subtitles & Conversation Transcript */}
+              {/* Live Subtitles */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-bold text-[#141311]">Live Conversation Subtitles</p>
-                  <span className="text-[11px] text-[#78716C]">
+                  <span className="text-[11px] text-[#736E66]">
                     {transcript.length} {transcript.length === 1 ? 'message' : 'messages'}
                   </span>
                 </div>
 
                 <div
                   ref={transcriptContainerRef}
-                  className="h-56 overflow-y-auto overscroll-contain rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] p-4 space-y-2.5 text-xs"
+                  className="h-56 overflow-y-auto overscroll-contain rounded-2xl bg-[#F5F4F0] border border-[#E4DFD5] p-4 space-y-2.5 text-xs"
                 >
                   {transcript.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-center text-[#78716C] px-4">
-                      <Volume2 className="w-6 h-6 text-[#CFC7BA] mb-2" />
+                    <div className="h-full flex flex-col items-center justify-center text-center text-[#736E66] px-4">
+                      <Volume2 className="w-6 h-6 text-[#232332] mb-2" />
                       <p>
                         Click <strong className="text-[#141311]">Start Live Voice Call</strong> to speak directly with{' '}
                         {activeAgent.name}, or tap any sample question above.
@@ -914,12 +909,14 @@ export function LiveVoiceStudioClient() {
                         key={idx}
                         className={`p-3 rounded-2xl ${
                           item.speaker === 'You'
-                            ? 'bg-[#ECFDF3] border border-[#BBF7D0] text-[#141311] ml-8'
-                            : 'bg-white border border-[#E6E0D6] text-[#141311] mr-8'
+                            ? 'bg-[#111114]/20 border border-[#6D28D9]/25 text-[#141311] ml-8'
+                            : 'bg-white border border-[#E4DFD5] text-[#141311] mr-8'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-1">
-                          <span>{item.speaker === 'You' ? callerName.trim() || 'You' : activeAgent.name}</span>
+                        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#736E66] mb-1">
+                          <span className={item.speaker === 'You' ? 'text-[#0F766E]' : 'text-[#6D28D9]'}>
+                            {item.speaker === 'You' ? callerName.trim() || 'You' : activeAgent.name}
+                          </span>
                           <span className="font-mono">
                             {item.latencyMs ? `${item.latencyMs}ms · ` : ''}
                             {item.time}
@@ -931,7 +928,6 @@ export function LiveVoiceStudioClient() {
                   )}
                 </div>
 
-                {/* Optional Text Input for Visitors Without a Mic */}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -944,13 +940,13 @@ export function LiveVoiceStudioClient() {
                     value={textDraft}
                     onChange={(e) => setTextDraft(e.target.value)}
                     placeholder={`Type a question for ${activeAgent.name} (optional if no mic)...`}
-                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-xs text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#F5F4F0] border border-[#D6D0C4] text-xs text-[#141311] focus:border-[#141311] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={sendingText || !textDraft.trim()}
                     aria-label="Send question"
-                    className="px-4 py-2.5 rounded-xl bg-[#141311] hover:bg-[#2A2825] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[#111114] hover:bg-[#6D28D9] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     Send
@@ -960,13 +956,13 @@ export function LiveVoiceStudioClient() {
             </div>
 
             {/* Footer CTA */}
-            <div className="px-6 py-4 bg-[#FAF8F5] border-t border-[#EFECE6] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-              <p className="text-[#57534E]">
+            <div className="px-6 py-4 bg-[#F5F4F0] border-t border-[#E4DFD5] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <p className="text-[#4B4742]">
                 Want an assistant trained on your own brochures, pricing, and CRM?
               </p>
               <Link
                 href="/book-demo"
-                className="inline-flex items-center gap-1.5 font-bold text-[#D94E28] hover:underline shrink-0"
+                className="inline-flex items-center gap-1.5 font-bold text-[#6D28D9] hover:underline shrink-0"
               >
                 Book Custom Setup
                 <ArrowRight className="w-3.5 h-3.5" />

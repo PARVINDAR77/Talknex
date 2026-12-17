@@ -52,27 +52,31 @@ function buildDeterministicSandboxVectorLiteral(text: string, dims = 1536): stri
 }
 
 async function main() {
-  console.log('Seeding TalkNex production database...');
+  console.log('Seeding EmperorNexus production database...');
 
-  // 1. Website Settings
+  const websiteSettingData = {
+    brandName: 'EmperorNexus',
+    companyName: 'EmperorNexus',
+    tagline: 'Unified AI Voice Calls, AI Chat & 1-Line Website Automation Platform.',
+    supportEmail: 'support@emperornexus.com',
+    salesEmail: 'sales@emperornexus.com',
+    contactPhone: '+91 63591 20081',
+    address: 'EmperorNexus, Ahmedabad & Mumbai, India',
+    socialLinks: {
+      twitter: 'https://twitter.com/emperornexus',
+      linkedin: 'https://linkedin.com/company/emperornexus',
+      youtube: 'https://youtube.com/@emperornexus',
+      instagram: 'https://instagram.com/emperornexus'
+    }
+  };
+
+  // 1. Website Settings (idempotent update overwrites legacy TalkNex / ESS rows)
   await prisma.websiteSetting.upsert({
     where: { id: 'default-settings' },
-    update: {},
+    update: websiteSettingData,
     create: {
       id: 'default-settings',
-      brandName: 'TalkNex',
-      companyName: 'Emperor Smart Solutions',
-      tagline: 'Turn Conversations into Business Growth with AI Voice Agents.',
-      supportEmail: 'support@talknex.com',
-      salesEmail: 'sales@talknex.com',
-      contactPhone: '+91 98765 43210',
-      address: 'Emperor Smart Solutions, Mumbai, Maharashtra, India',
-      socialLinks: {
-        twitter: 'https://twitter.com/talknex',
-        linkedin: 'https://linkedin.com/company/talknex',
-        youtube: 'https://youtube.com/@talknex',
-        instagram: 'https://instagram.com/talknex'
-      }
+      ...websiteSettingData
     }
   });
 
@@ -108,7 +112,7 @@ async function main() {
     { label: 'Compare Plans', href: '/pricing/compare', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 4 },
     { label: 'Frequently Asked Questions', href: '/#faq', menuLocation: MenuLocation.FOOTER_RESOURCES, orderIndex: 5 },
 
-    { label: 'About Emperor Smart Solutions', href: '/about', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 1 },
+    { label: 'About EmperorNexus', href: '/about', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 1 },
     { label: 'Contact Us', href: '/contact', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 2 },
     { label: 'Book a Demonstration', href: '/book-demo', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 3 },
     { label: 'Careers', href: '/careers', menuLocation: MenuLocation.FOOTER_COMPANY, orderIndex: 4 },
@@ -120,9 +124,14 @@ async function main() {
 
   for (const item of navItems) {
     const existing = await prisma.navigationItem.findFirst({
-      where: { label: item.label, menuLocation: item.menuLocation }
+      where: { href: item.href, menuLocation: item.menuLocation }
     });
-    if (!existing) {
+    if (existing) {
+      await prisma.navigationItem.update({
+        where: { id: existing.id },
+        data: { label: item.label, orderIndex: item.orderIndex, isActive: true }
+      });
+    } else {
       await prisma.navigationItem.create({ data: item });
     }
   }
@@ -318,7 +327,7 @@ async function main() {
       industry: 'Real Estate',
       summary: 'Qualify buyer leads, share project amenities, verify budgets, and automatically schedule physical site visits with sales agents.',
       problemStatement: 'Real estate developers and brokers receive high volumes of portal inquiries daily, and leads quickly go cold when manual callbacks are delayed.',
-      solutionOverview: 'TalkNex triggers automated calls moments after enquiry submission, answers queries about 2 BHK / 3 BHK configurations, checks budget, and locks calendar slots for site tours.',
+      solutionOverview: 'EmperorNexus triggers automated calls moments after enquiry submission, answers queries about 2 BHK / 3 BHK configurations, checks budget, and locks calendar slots for site tours.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:06', text: 'क्या आप प्रोजेक्ट के बारे में जानकारी दे सकते हैं?', language: 'Hindi' },
         { speaker: 'AI Agent', time: '00:00:10', text: 'ज़रूर! हमारे पास 2 BHK और 3 BHK के अपार्टमेंट्स उपलब्ध हैं। क्या आप अपना बजट बताना चाहेंगे?', language: 'Hindi' },
@@ -339,7 +348,7 @@ async function main() {
       industry: 'Healthcare',
       summary: 'Handle clinic bookings, outpatient reminders, post-consultation check-ins, and diagnostic lab scheduling with compassionate voice AI.',
       problemStatement: 'Hospitals and specialty clinics face frequent appointment no-shows and overburdened front-desk reception staff during peak OPD hours.',
-      solutionOverview: 'TalkNex automates patient booking confirmations, pre-procedure instructions, and empathetic follow-ups around the clock in regional languages.',
+      solutionOverview: 'EmperorNexus automates patient booking confirmations, pre-procedure instructions, and empathetic follow-ups around the clock in regional languages.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:04', text: 'I need to check if Dr. Sharma is available tomorrow morning.', language: 'English' },
         { speaker: 'AI Agent', time: '00:00:08', text: 'Dr. Sharma has openings tomorrow at 10:30 AM and 11:45 AM. Which time suits you better?', language: 'English' }
@@ -358,7 +367,7 @@ async function main() {
       industry: 'Education',
       summary: 'Counsel prospective applicants, explain syllabus & fee structures, verify entrance eligibility, and book admissions counselor calls.',
       problemStatement: 'EdTech platforms and universities lose high-intent admission applicants during seasonal peaks due to insufficient counseling bandwidth.',
-      solutionOverview: 'TalkNex conducts natural, informative admissions guidance calls, explains scholarship options, and routes verified applicants to university counselors.',
+      solutionOverview: 'EmperorNexus conducts natural, informative admissions guidance calls, explains scholarship options, and routes verified applicants to university counselors.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:05', text: 'Can you tell me about the eligibility criteria for the Data Science diploma?', language: 'English' },
         { speaker: 'AI Agent', time: '00:00:10', text: 'Certainly! The Data Science diploma requires a Bachelor’s degree with mathematics or statistics. Would you like me to email you the complete curriculum?', language: 'English' }
@@ -377,7 +386,7 @@ async function main() {
       industry: 'E-commerce & Retail',
       summary: 'Automate Cash-On-Delivery (COD) address confirmations, deliver dispatch updates, and reduce Return-to-Origin (RTO) expenses.',
       problemStatement: 'E-commerce merchants in India face high Return-to-Origin (RTO) rates on COD orders, costing substantial reverse-logistics freight.',
-      solutionOverview: 'TalkNex calls COD buyers immediately post-checkout to confirm shipping address and delivery readiness, drastically slashing fake or accidental orders.',
+      solutionOverview: 'EmperorNexus calls COD buyers immediately post-checkout to confirm shipping address and delivery readiness, drastically slashing fake or accidental orders.',
       sampleDialogue: [
         { speaker: 'AI Agent', time: '00:00:03', text: 'नमस्ते! मैं ShopKart से बोल रहा हूँ। क्या आपने ₹1,899 का लेदर जैकेट ऑर्डर किया है?', language: 'Hindi' },
         { speaker: 'Customer', time: '00:00:08', text: 'हाँ, मैंने किया है। कब तक डिलीवरी होगी?', language: 'Hindi' },
@@ -397,7 +406,7 @@ async function main() {
       industry: 'Automotive',
       summary: 'Engage car and EV buyers, book showroom test drives, and coordinate recurring periodic service appointments.',
       problemStatement: 'Automotive dealerships lose prospective buyers when website test-drive requests are not contacted within minutes.',
-      solutionOverview: 'TalkNex calls interested car buyers right after digital ad submission, answers basic vehicle spec queries, and books test drive appointments at the nearest dealer.',
+      solutionOverview: 'EmperorNexus calls interested car buyers right after digital ad submission, answers basic vehicle spec queries, and books test drive appointments at the nearest dealer.',
       sampleDialogue: [
         { speaker: 'AI Agent', time: '00:00:04', text: 'Hello! Thank you for your interest in the new electric SUV. Would you prefer a test drive at your residence or at our Andheri showroom?', language: 'English' },
         { speaker: 'Customer', time: '00:00:11', text: 'At my residence on Saturday morning, please.', language: 'English' }
@@ -416,7 +425,7 @@ async function main() {
       industry: 'Manufacturing',
       summary: 'Handle B2B dealer inquiries, dispatch status notifications, and supplier order confirmations reliably.',
       problemStatement: 'Manufacturers spend excessive manual staff hours answering routine dealer inventory and dispatch queries.',
-      solutionOverview: 'TalkNex provides automated, 24/7 status updates and dispatch timelines to authorized distributors.',
+      solutionOverview: 'EmperorNexus provides automated, 24/7 status updates and dispatch timelines to authorized distributors.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:05', text: 'हमारे पिछले हफ्ते के 500 यूनिट्स का डिस्पैच कब होगा?', language: 'Hindi' },
         { speaker: 'AI Agent', time: '00:00:10', text: 'आपकी कंसाइनमेंट कल शाम पुणे वेयरहाउस से रवाना हो चुकी है और कल दोपहर तक आपके डिपो पहुंचेगी।', language: 'Hindi' }
@@ -435,7 +444,7 @@ async function main() {
       industry: 'Hospitality',
       summary: 'Automate table and room reservations, guest concierge inquiries, and post-stay feedback collection.',
       problemStatement: 'Hotels and fine-dining restaurants lose reservations when front desks are busy managing on-premise guests.',
-      solutionOverview: 'TalkNex answers every reservation call instantly, captures party size, dietary requests, and confirms bookings with zero wait time.',
+      solutionOverview: 'EmperorNexus answers every reservation call instantly, captures party size, dietary requests, and confirms bookings with zero wait time.',
       sampleDialogue: [
         { speaker: 'Customer', time: '00:00:04', text: 'Can I book a table for 4 tonight around 8:30 PM?', language: 'English' },
         { speaker: 'AI Agent', time: '00:00:09', text: 'We have a table available at 8:30 PM in our outdoor patio or main dining hall. Which do you prefer?', language: 'English' }
@@ -537,7 +546,7 @@ async function main() {
       description: 'Automate COD order confirmation calls, shipping address validation, and customer support queries for Shopify merchants.',
       status: IntegrationStatus.AVAILABLE,
       capabilities: ['Order Status Querying', 'COD Confirmation Calls', 'Address Validation', 'Tag & Fulfillment Triggering'],
-      connectionGuide: 'Install the TalkNex Shopify private app and enable automated webhook event listeners.',
+      connectionGuide: 'Install the EmperorNexus Shopify private app and enable automated webhook event listeners.',
       orderIndex: 8
     },
     {
@@ -560,53 +569,63 @@ async function main() {
     });
   }
 
-  // 7. FAQs
+  // 7. FAQs (delete legacy TalkNex/ESS FAQ rows and upsert EmperorNexus FAQs)
+  await prisma.faq.deleteMany({
+    where: {
+      OR: [
+        { question: { contains: 'TalkNex' } },
+        { answer: { contains: 'Emperor Smart Solutions' } },
+        { answer: { contains: 'TalkNex' } }
+      ]
+    }
+  });
+
   const faqs = [
     {
-      question: 'What is TalkNex?',
-      answer: 'TalkNex is an enterprise AI voice platform built by Emperor Smart Solutions that enables businesses to deploy human-like conversational voice agents across regular phone lines and WhatsApp Business Calling.',
+      question: 'What is EmperorNexus?',
+      answer: 'EmperorNexus is a unified AI Voice Calling, AI Chat, and Website Integration platform that enables businesses to deploy human-like conversational agents across Indian phone lines, WhatsApp Business, and any external website with one script.',
       category: 'General',
       isFeatured: true,
       orderIndex: 1
     },
     {
       question: 'Does it support Indian languages like Hindi and Gujarati?',
-      answer: 'Yes! TalkNex is engineered from the ground up for India, supporting Hindi, Gujarati, Indian English, Marathi, Tamil, Telugu, Kannada, Bengali, and natural Hinglish code-mixing.',
+      answer: 'Yes! EmperorNexus is engineered from the ground up for India, supporting Hindi, Gujarati, Indian English, Marathi, Tamil, Telugu, Kannada, Bengali, and natural Hinglish code-mixing.',
       category: 'General',
       isFeatured: true,
       orderIndex: 2
     },
     {
       question: 'Can I use my existing phone number or WhatsApp Business number?',
-      answer: 'Yes. TalkNex supports direct Indian SIP trunks (Tata Tele, Airtel, Jio), Bring-Your-Own-Carrier (BYOC), and official Meta WhatsApp Business Voice Calling.',
+      answer: 'Yes. EmperorNexus supports direct Indian SIP trunks (Tata Tele, Airtel, Jio), Bring-Your-Own-Carrier (BYOC), and official Meta WhatsApp Business Voice Calling.',
       category: 'Technical',
       isFeatured: true,
       orderIndex: 3
     },
     {
       question: 'How is it different from a call center or IVR?',
-      answer: 'Traditional IVRs force callers through rigid keypad trees. TalkNex conducts dynamic, natural two-way conversations, handles interruptions smoothly, and qualifies leads automatically.',
+      answer: 'Traditional IVRs force callers through rigid keypad trees. EmperorNexus conducts dynamic, natural two-way conversations, handles interruptions smoothly, and qualifies leads automatically.',
       category: 'General',
       isFeatured: true,
       orderIndex: 4
     },
     {
       question: 'Is it compliant with TRAI and Indian regulations?',
-      answer: 'Yes. TalkNex enforces DND scrubbing, approved 140-series commercial calling prefixes, opt-out tracking, and strict 9:00 AM to 9:00 PM IST calling windows.',
+      answer: 'Yes. EmperorNexus enforces DND scrubbing, approved 140-series commercial calling prefixes, opt-out tracking, and strict 9:00 AM to 9:00 PM IST calling windows.',
       category: 'Compliance',
       isFeatured: true,
       orderIndex: 5
     },
     {
-      question: 'How does TalkNex integrate with our existing CRM?',
-      answer: 'TalkNex connects directly to Zoho CRM, Salesforce, HubSpot, Google Calendar, and custom endpoints so every recording, transcript, and qualified lead syncs automatically.',
+      question: 'How does EmperorNexus integrate with our existing CRM and website?',
+      answer: 'EmperorNexus connects directly to Zoho CRM, Salesforce, HubSpot, Google Calendar, and custom endpoints — plus provides a 1-line copy-paste website script for instant AI Voice, AI Chat, and WhatsApp-verified Call Now callbacks.',
       category: 'Technical',
       isFeatured: false,
       orderIndex: 6
     },
     {
       question: 'What happens if a caller asks to speak with a human representative?',
-      answer: 'TalkNex supports instant live handoff—phone calls transfer directly to your sales team mobile or desk number, and WhatsApp calls ring your team inside the TalkNex Live Inbox.',
+      answer: 'EmperorNexus supports instant live handoff—phone calls transfer directly to your sales team mobile or desk number, and WhatsApp calls ring your team inside the EmperorNexus Live Inbox.',
       category: 'Technical',
       isFeatured: false,
       orderIndex: 7
@@ -615,7 +634,9 @@ async function main() {
 
   for (const faq of faqs) {
     const existing = await prisma.faq.findFirst({ where: { question: faq.question } });
-    if (!existing) {
+    if (existing) {
+      await prisma.faq.update({ where: { id: existing.id }, data: faq });
+    } else {
       await prisma.faq.create({ data: faq });
     }
   }
@@ -623,12 +644,16 @@ async function main() {
   // 8. Blog Categories, Author & Posts
   const author = await prisma.author.upsert({
     where: { slug: 'emperor-ai-research' },
-    update: {},
+    update: {
+      name: 'EmperorNexus AI Research',
+      title: 'Voice Engineering & Conversational AI Team',
+      bio: 'Pioneering speech synthesis, regional language understanding, and unified voice and chat automation for modern businesses.'
+    },
     create: {
       slug: 'emperor-ai-research',
-      name: 'Emperor Smart Solutions AI Research',
-      title: 'Voice Engineering & AI Research Team',
-      bio: 'Pioneering speech synthesis, regional language understanding, and conversational AI automation for enterprise applications.'
+      name: 'EmperorNexus AI Research',
+      title: 'Voice Engineering & Conversational AI Team',
+      bio: 'Pioneering speech synthesis, regional language understanding, and unified voice and chat automation for modern businesses.'
     }
   });
 
@@ -655,7 +680,7 @@ async function main() {
       slug: 'what-are-ai-voice-agents-and-how-do-they-work',
       title: 'What Are AI Voice Agents and How Do They Work?',
       excerpt: 'Explore how modern AI voice agents combine real-time speech understanding, knowledge retrieval, and expressive voices for sub-500ms calls.',
-      content: `## The Evolution of Automated Business Conversations\n\nModern AI Voice Agents replace rigid keypad menus with natural, sub-500ms two-way speech across phone lines and WhatsApp Business Calling.\n\n### Full-Duplex Interruption Handling\n\nIf a customer speaks mid-sentence, TalkNex listens immediately and adapts its answer without forcing them to wait.`,
+      content: `## The Evolution of Automated Business Conversations\n\nModern AI Voice Agents replace rigid keypad menus with natural, two-way speech across phone lines, WhatsApp Business Calling, and website chat.\n\n### Full-Duplex Interruption Handling\n\nIf a customer speaks mid-sentence, EmperorNexus listens immediately and adapts its answer without forcing them to wait.`,
       readingTimeMinutes: 6,
       authorId: author.id,
       categoryId: catTech.id,
@@ -675,7 +700,7 @@ async function main() {
       slug: 'ai-calling-in-india-compliance-trai-rules-and-best-practices',
       title: 'AI Calling in India: Compliance, TRAI Rules and Best Practices',
       excerpt: 'A comprehensive operational guide to navigating TRAI regulations, DND scrubbing, DLT registration, and lawful voice automation in India.',
-      content: `## Operating Lawfully in Indian Telecommunications\n\nTalkNex enforces DND scrubbing, 140-series headers, consent logs, and strict 9:00 AM to 9:00 PM IST calling windows out of the box.`,
+      content: `## Operating Lawfully in Indian Telecommunications\n\nEmperorNexus enforces DND scrubbing, 140-series headers, consent logs, and strict 9:00 AM to 9:00 PM IST calling windows out of the box.`,
       readingTimeMinutes: 7,
       authorId: author.id,
       categoryId: catCompliance.id,
@@ -694,15 +719,15 @@ async function main() {
   await prisma.websitePage.upsert({
     where: { slug: 'home' },
     update: {
-      title: 'Turn Conversations into Business Growth with AI Voice Agents',
-      metaTitle: 'TalkNex — AI Voice Calling & Conversation Automation Platform',
-      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, and automate conversations at scale.'
+      title: 'EmperorNexus — Unified AI Voice Calls, AI Chat & Website Automation',
+      metaTitle: 'EmperorNexus — AI Voice Calling, AI Chat & Website Script Platform',
+      metaDescription: 'Turn any website and business line into an autonomous AI Voice Call, AI Chat, and WhatsApp-verified Call Now platform.'
     },
     create: {
       slug: 'home',
-      title: 'Turn Conversations into Business Growth with AI Voice Agents',
-      metaTitle: 'TalkNex — AI Voice Calling & Conversation Automation Platform',
-      metaDescription: 'Create human-like AI voice agents to handle calls, qualify leads, convert customers, and automate conversations at scale.',
+      title: 'EmperorNexus — Unified AI Voice Calls, AI Chat & Website Automation',
+      metaTitle: 'EmperorNexus — AI Voice Calling, AI Chat & Website Script Platform',
+      metaDescription: 'Turn any website and business line into an autonomous AI Voice Call, AI Chat, and WhatsApp-verified Call Now platform.',
       status: ContentStatus.PUBLISHED
     }
   });
@@ -1225,7 +1250,7 @@ async function main() {
     });
   }
 
-  console.log('TalkNex database seeding completed successfully!');
+  console.log('EmperorNexus database seeding completed successfully!');
 }
 
 main()

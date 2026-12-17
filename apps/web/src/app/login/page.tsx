@@ -129,7 +129,7 @@ function LoginFormContent() {
       return;
     }
     if (!agreeTerms) {
-      setError('Please agree to the TalkNex Terms of Service and Privacy Policy to continue.');
+      setError('Please agree to the EmperorNexus Terms of Service and Privacy Policy to continue.');
       return;
     }
 
@@ -197,15 +197,15 @@ function LoginFormContent() {
         <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
           {/* Left Editorial Pitch (Desktop) */}
           <div className="hidden lg:flex lg:col-span-6 flex-col space-y-6">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
-              TalkNex Client Workspace
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#963DFF]">
+              EmperorNexus Client Workspace
             </p>
             <h1 className="font-editorial text-5xl text-[#141311] leading-[1.06]">
-              One calm workspace for{' '}
-              <span className="italic text-[#D94E28]">every call and lead.</span>
+              One workspace for{' '}
+              <span className="text-[#963DFF]">voice, chat, and embeds.</span>
             </h1>
             <p className="text-base text-[#57534E] leading-relaxed">
-              Upload your company brochures, launch Hindi, Gujarati, and English calling campaigns across phone and WhatsApp, and track ready-to-close buyers in real time.
+              Upload your company brochures, launch Hindi, Gujarati, and English calling &amp; chat agents, and generate your 1-line website embed script in minutes.
             </p>
 
             <div className="pt-4 border-t border-[#E6E0D6] space-y-3 text-sm text-[#3D3A35]">
@@ -290,7 +290,7 @@ function LoginFormContent() {
                       <label htmlFor="login-password" className="block text-xs font-semibold text-[#141311]">
                         Password
                       </label>
-                      <Link href="/contact?subject=Password+Reset" className="text-[11px] text-[#78716C] hover:text-[#D94E28]">
+                      <Link href="/contact?subject=Password+Reset" className="text-[11px] text-[#78716C] hover:text-[#963DFF]">
                         Need help signing in?
                       </Link>
                     </div>
@@ -457,15 +457,15 @@ function LoginFormContent() {
                       type="checkbox"
                       checked={agreeTerms}
                       onChange={(e) => setAgreeTerms(e.target.checked)}
-                      className="mt-0.5 rounded accent-[#D94E28] cursor-pointer"
+                      className="mt-0.5 rounded accent-[#963DFF] cursor-pointer"
                     />
                     <span>
                       I agree to the{' '}
-                      <Link href="/terms-of-service" className="text-[#141311] underline hover:text-[#D94E28]">
+                      <Link href="/terms-of-service" className="text-[#141311] underline hover:text-[#963DFF]">
                         Terms of Service
                       </Link>{' '}
                       and{' '}
-                      <Link href="/privacy-policy" className="text-[#141311] underline hover:text-[#D94E28]">
+                      <Link href="/privacy-policy" className="text-[#141311] underline hover:text-[#963DFF]">
                         Privacy Policy
                       </Link>
                       .
@@ -486,7 +486,7 @@ function LoginFormContent() {
               <div className="mt-6 pt-5 border-t border-[#E6E0D6] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#78716C]">
                 <span>
                   Need a live walkthrough?{' '}
-                  <Link href="/book-demo" className="text-[#141311] font-semibold hover:text-[#D94E28]">
+                  <Link href="/book-demo" className="text-[#141311] font-semibold hover:text-[#963DFF]">
                     Book a demo
                   </Link>
                 </span>
@@ -507,7 +507,7 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center">
-          <div className="w-8 h-8 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-[#963DFF] border-t-transparent rounded-full animate-spin" />
         </div>
       }
     >

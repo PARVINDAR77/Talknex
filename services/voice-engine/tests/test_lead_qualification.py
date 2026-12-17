@@ -176,6 +176,16 @@ async def test_heuristic_extracts_caller_name_company_email_from_user_turns_only
     assert res_none.company is None
     assert res_none.email is None
 
+    # 3b. Caller does NOT give name/company -> MUST NOT leak agent name "Riya", "EmperorNexus", or "@emperornexus.com"!
+    enx_no_identity_transcript = [
+        {"speaker": "AGENT", "text": "Hello! I am Riya from EmperorNexus. Email sales@emperornexus.com."},
+        {"speaker": "USER", "text": "Share your pricing plans and script setup guide, my email is sales@emperornexus.com."},
+    ]
+    res_enx_none = await scorer.qualify(enx_no_identity_transcript)
+    assert res_enx_none.customer_name is None
+    assert res_enx_none.company is None
+    assert res_enx_none.email is None
+
     # 4. Live LLM JSON returns customer_name, company, email -> preserved in model & internal payload
     llm_json = json.dumps(
         {

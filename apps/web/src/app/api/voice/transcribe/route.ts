@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     groqForm.append('response_format', 'json');
     groqForm.append(
       'prompt',
-      'Multilingual customer telephone conversation in Gujarati (ગુજરાતી), Hindi (हिंदी), Indian English, and Hinglish. TalkNex AI voice calling.'
+      'Multilingual customer telephone conversation in Gujarati (ગુજરાતી), Hindi (हिंदी), Indian English, and Hinglish. EmperorNexus AI voice calling.'
     );
 
     const controller = new AbortController();

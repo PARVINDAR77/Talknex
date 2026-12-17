@@ -202,6 +202,15 @@ enum WebhookDeliveryStatus {
   DLQ
 }
 
+enum CallNowStatus {
+  PENDING_WHATSAPP_PERMISSION
+  CONFIRMED
+  CALL_INITIATED
+  DECLINED
+  EXPIRED
+  CALL_FAILED
+}
+
 // ==========================================
 // AUTHENTICATION & SESSIONS
 // ==========================================
@@ -570,6 +579,8 @@ model Organization {
   webhookDeliveries   WebhookDelivery[]
   agentApiTools       AgentApiTool[]
   agentApiToolLogs    AgentApiToolLog[]
+  websiteWidgetConfig WebsiteWidgetConfig?
+  callNowRequests     CallNowRequest[]
 
   @@index([status])
   @@index([slug])
@@ -753,8 +764,10 @@ model VoiceAgent {
   knowledgeDocuments KnowledgeDocument[]
   knowledgeChunks    KnowledgeChunk[]
   campaigns          Campaign[]
-  callRecords        CallRecord[]
-  apiTools           AgentApiTool[]
+  callRecords          CallRecord[]
+  apiTools             AgentApiTool[]
+  websiteWidgetConfigs WebsiteWidgetConfig[]
+  callNowRequests      CallNowRequest[]
 
   @@index([organizationId, isActive])
   @@map("voice_agents")
@@ -1112,4 +1125,61 @@ model AgentApiToolLog {
   @@index([organizationId, createdAt])
   @@index([toolId, createdAt])
   @@map("agent_api_tool_logs")
+}
+
+model WebsiteWidgetConfig {
+  id              String   @id @default(uuid())
+  organizationId  String   @unique @map("organization_id")
+  defaultAgentId  String?  @map("default_agent_id")
+  publicKey       String   @unique @map("public_key")
+  enabled         Boolean  @default(true)
+  allowedOrigins  String[] @default([]) @map("allowed_origins")
+  allowAnyOrigin  Boolean  @default(false) @map("allow_any_origin")
+  brandTitle      String   @default("EmperorNexus AI") @map("brand_title")
+  welcomeMessage  String   @default("Hi! Ask a question, start a voice call, or request a callback on WhatsApp.") @map("welcome_message")
+  accentColor     String   @default("#963DFF") @map("accent_color")
+  position        String   @default("right")
+  enableVoiceCall Boolean  @default(true) @map("enable_voice_call")
+  enableAiChat    Boolean  @default(true) @map("enable_ai_chat")
+  enableCallNow   Boolean  @default(true) @map("enable_call_now")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  defaultAgent VoiceAgent?  @relation(fields: [defaultAgentId], references: [id], onDelete: SetNull)
+
+  @@index([publicKey, enabled])
+  @@map("website_widget_configs")
+}
+
+model CallNowRequest {
+  id                String        @id @default(uuid())
+  organizationId    String        @map("organization_id")
+  agentId           String?       @map("agent_id")
+  visitorName       String        @map("visitor_name")
+  phoneNormalized   String        @map("phone_normalized")
+  topic             String?
+  source            String        @default("WEBSITE")
+  sourceOrigin      String?       @map("source_origin")
+  idempotencyKey    String?       @map("idempotency_key")
+  status            CallNowStatus @default(PENDING_WHATSAPP_PERMISSION)
+  preferredChannel  String        @default("WHATSAPP") @map("preferred_channel")
+  whatsappMessageId String?       @map("whatsapp_message_id")
+  whatsappReplyText String?       @map("whatsapp_reply_text")
+  callRecordId      String?       @map("call_record_id")
+  errorReason       String?       @map("error_reason")
+  expiresAt         DateTime      @map("expires_at")
+  confirmedAt       DateTime?     @map("confirmed_at")
+  declinedAt        DateTime?     @map("declined_at")
+  callInitiatedAt   DateTime?     @map("call_initiated_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agent        VoiceAgent?  @relation(fields: [agentId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, idempotencyKey])
+  @@index([organizationId, phoneNormalized, status])
+  @@index([status, expiresAt])
+  @@map("call_now_requests")
 }

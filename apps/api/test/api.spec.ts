@@ -70,8 +70,8 @@ describe('TalkNex API Integration Test Suite', () => {
         .expect(200)
         .expect((res) => {
           expect(res.body.success).toBe(true);
-          expect(res.body.data.companyName).toBe('Emperor Smart Solutions');
-          expect(res.body.data.brandName).toBe('TalkNex');
+          expect(res.body.data.companyName).toBe('EmperorNexus');
+          expect(res.body.data.brandName).toBe('EmperorNexus');
         });
     });
   });

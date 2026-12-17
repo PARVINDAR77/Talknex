@@ -2,11 +2,16 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Check } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowUpRight, Check, Mic } from 'lucide-react';
 import type { UseCaseModel } from '@talknex/shared';
 
 interface CapabilitiesAndUseCasesProps {
   useCases?: UseCaseModel[];
+}
+
+function cleanText(text: string | null | undefined): string {
+  return String(text || '').replace(/talknex/gi, 'EmperorNexus');
 }
 
 export function CapabilitiesAndUseCases({ useCases = [] }: CapabilitiesAndUseCasesProps) {
@@ -21,33 +26,41 @@ export function CapabilitiesAndUseCases({ useCases = [] }: CapabilitiesAndUseCas
   const dialogue = Array.isArray(active.sampleDialogue) ? active.sampleDialogue.slice(0, 3) : [];
 
   return (
-    <section className="py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
+    <section className="py-20 sm:py-28 bg-[#F5F4F0] border-b border-[#E4DFD5]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
-          <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
-              Industry Playbooks
+          <div className="max-w-2xl space-y-3">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#736E66]">
+              06 / Live Industry Playbooks
             </p>
-            <h2 className="font-editorial text-3xl sm:text-5xl text-[#141311] leading-[1.08]">
+            <h2 className="font-editorial text-4xl sm:text-5xl text-[#141311] leading-[1.04]">
               Trained on your business rules,{' '}
-              <span className="italic">built for Indian teams</span>.
+              <span className="italic text-[#6D28D9]">built for real teams.</span>
             </h2>
           </div>
 
-          <Link
-            href="/use-cases"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#141311] hover:text-[#D94E28] transition-colors shrink-0"
-          >
-            <span>Explore all {useCases.length} industries</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </Link>
+          <div className="flex items-center gap-3 shrink-0">
+            <Link
+              href="/demo-studio"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#111114] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-colors"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Test Live Voices</span>
+            </Link>
+            <Link
+              href="/use-cases"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#141311] hover:text-[#6D28D9] transition-colors"
+            >
+              <span>All {useCases.length} industries</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
+          </div>
         </div>
 
-        {/* Clean Hairline Selector Pills — Driven by Live UseCase DB Rows */}
         <div
           role="tablist"
           aria-label="Select industry playbook"
-          className="flex flex-nowrap sm:flex-wrap gap-2 pb-6 sm:pb-8 border-b border-[#E6E0D6] overflow-x-auto no-scrollbar -mx-1 px-1"
+          className="flex flex-nowrap sm:flex-wrap gap-2 pb-6 sm:pb-8 border-b border-[#E4DFD5] overflow-x-auto no-scrollbar -mx-1 px-1"
         >
           {useCases.map((item) => {
             const isSelected = item.slug === active.slug;
@@ -58,10 +71,10 @@ export function CapabilitiesAndUseCases({ useCases = [] }: CapabilitiesAndUseCas
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => setSelectedSlug(item.slug)}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 active:scale-[0.98] shrink-0 cursor-pointer ${
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 shrink-0 cursor-pointer ${
                   isSelected
-                    ? 'bg-[#141311] text-[#FAF8F5] shadow-sm'
-                    : 'bg-[#FAF8F5] text-[#57534E] border border-[#E6E0D6] hover:border-[#CFC7BA] hover:text-[#141311]'
+                    ? 'bg-[#111114] text-white shadow-sm'
+                    : 'bg-white text-[#4B4742] border border-[#DFD9CE] hover:border-[#141311] hover:text-[#141311]'
                 }`}
               >
                 {item.industry}
@@ -70,98 +83,108 @@ export function CapabilitiesAndUseCases({ useCases = [] }: CapabilitiesAndUseCas
           })}
         </div>
 
-        {/* Active Playbook Editorial Detail */}
-        <div
-          key={active.slug}
-          role="tabpanel"
-          className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start animate-editorial-in"
-        >
-          <div className="lg:col-span-7 space-y-6">
-            <h3 className="font-editorial text-2xl sm:text-4xl text-[#141311] leading-tight">
-              {active.title}
-            </h3>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={active.slug}
+            role="tabpanel"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22 }}
+            className="pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
+          >
+            <div className="lg:col-span-7 space-y-6">
+              <h3 className="font-editorial text-3xl sm:text-4xl text-[#141311] leading-tight">
+                {cleanText(active.title)}
+              </h3>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-sm">
-              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#78716C] mb-1.5">
-                  The Bottleneck
-                </div>
-                <p className="text-[#57534E] leading-relaxed">{active.problemStatement}</p>
-              </div>
-              <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-1.5">
-                  How TalkNex Solves It
-                </div>
-                <p className="text-[#141311] leading-relaxed">{active.solutionOverview}</p>
-              </div>
-            </div>
-
-            {benefits.length > 0 && (
-              <ul className="space-y-2.5 pt-1">
-                {benefits.map((outcome, i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-sm text-[#3D3A35]">
-                    <span className="w-5 h-5 rounded-full bg-[#ECFDF3] text-[#166534] flex items-center justify-center shrink-0 mt-0.5">
-                      <Check className="w-3 h-3" />
-                    </span>
-                    <span>{String(outcome)}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            <div className="pt-2">
-              <Link
-                href={`/use-cases/${active.slug}`}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#D94E28] hover:text-[#BF3F1D] transition-colors"
-              >
-                <span>Read the {active.industry} playbook</span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Right Live Playbook Sample Exchange */}
-          <div className="lg:col-span-5 bg-[#FAF8F5] border border-[#E6E0D6] rounded-2xl p-6 space-y-5">
-            <div className="pb-4 border-b border-[#E6E0D6] flex items-center justify-between">
-              <div>
-                <div className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#D94E28]">
-                  {active.industry}
-                </div>
-                <div className="text-sm font-semibold text-[#141311] mt-0.5">
-                  Configured Playbook Script
-                </div>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-white border border-[#E6E0D6] text-[11px] font-mono text-[#57534E]">
-                {dialogue.length} turns
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {dialogue.map((turn: any, idx: number) => {
-                const isAgent =
-                  String(turn.speaker || '').toLowerCase().includes('ai') ||
-                  String(turn.speaker || '').toLowerCase().includes('talknex') ||
-                  String(turn.speaker || '').toLowerCase().includes('agent');
-                return (
-                  <div
-                    key={idx}
-                    className={`p-3.5 rounded-xl text-sm leading-relaxed ${
-                      isAgent
-                        ? 'bg-white border border-[#E6E0D6] text-[#141311]'
-                        : 'bg-[#ECE6DC] text-[#141311]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-1">
-                      <span>{turn.speaker}</span>
-                      {turn.language ? <span>{turn.language}</span> : null}
-                    </div>
-                    <p>{turn.text}</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div className="p-5 rounded-2xl bg-white border border-[#E4DFD5]">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#736E66] mb-2">
+                    The Bottleneck
                   </div>
-                );
-              })}
+                  <p className="text-[#4B4742] leading-relaxed">{cleanText(active.problemStatement)}</p>
+                </div>
+                <div className="p-5 rounded-2xl bg-[#FAF9F6] border border-[#6D28D9]/25">
+                  <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6D28D9] mb-2">
+                    With EmperorNexus
+                  </div>
+                  <p className="text-[#141311] leading-relaxed">{cleanText(active.solutionOverview)}</p>
+                </div>
+              </div>
+
+              {benefits.length > 0 && (
+                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {benefits.slice(0, 4).map((b: any, i: number) => {
+                    const label = typeof b === 'string' ? b : b?.title || b?.label || '';
+                    if (!label) return null;
+                    return (
+                      <li key={i} className="flex items-start gap-2.5 text-sm text-[#141311]">
+                        <Check className="w-4 h-4 text-[#0F766E] shrink-0 mt-0.5" />
+                        <span>{cleanText(label)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
-          </div>
-        </div>
+
+            <div className="lg:col-span-5">
+              <div className="editorial-card rounded-[24px] p-6 space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-[#E4DFD5]">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#736E66] font-semibold">
+                    Sample Live Conversation
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0F766E]">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" />
+                    {active.industry}
+                  </span>
+                </div>
+
+                {dialogue.length > 0 ? (
+                  <div className="space-y-3">
+                    {dialogue.map((turn: any, idx: number) => {
+                      const isAgent =
+                        String(turn.speaker || turn.role || '').toLowerCase().includes('ai') ||
+                        String(turn.speaker || turn.role || '').toLowerCase().includes('agent');
+                      return (
+                        <div
+                          key={idx}
+                          className={`rounded-2xl p-3.5 text-xs sm:text-[13px] leading-relaxed ${
+                            isAgent
+                              ? 'bg-[#111114] text-[#F5F4F0]'
+                              : 'bg-[#F5F4F0] text-[#141311] border border-[#E4DFD5]'
+                          }`}
+                        >
+                          <div
+                            className={`font-mono text-[10px] uppercase tracking-wider mb-1 ${
+                              isAgent ? 'text-[#B8B4AC]' : 'text-[#736E66]'
+                            }`}
+                          >
+                            {isAgent ? 'EmperorNexus AI' : 'Customer'}
+                          </div>
+                          <p>{cleanText(turn.text || turn.message)}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-sm text-[#4B4742]">
+                    Open Live Voice Studio to speak directly with our trained {active.industry} AI assistant.
+                  </p>
+                )}
+
+                <Link
+                  href="/demo-studio"
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-[#F5F4F0] hover:bg-[#111114] hover:text-white border border-[#D6D0C4] text-xs font-semibold text-[#141311] transition-colors"
+                >
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Try {active.industry} Live in Browser</span>
+                </Link>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </section>
   );

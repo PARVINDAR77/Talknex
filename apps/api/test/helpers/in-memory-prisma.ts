@@ -23,6 +23,9 @@ function matchValue(recordVal: any, cond: any): boolean {
   if ('in' in cond && Array.isArray(cond.in)) {
     return cond.in.includes(recordVal);
   }
+  if ('notIn' in cond && Array.isArray(cond.notIn)) {
+    return !cond.notIn.includes(recordVal);
+  }
   if ('gte' in cond && recordVal < cond.gte) return false;
   if ('lte' in cond && recordVal > cond.lte) return false;
   if ('gt' in cond && recordVal <= cond.gt) return false;
@@ -251,6 +254,27 @@ export class InMemoryPrismaService {
           const dup = getRows().find((r) => r.referenceId === data.referenceId);
           if (dup) {
             const err: any = new Error(`Unique constraint failed on referenceId: ${data.referenceId}`);
+            err.code = 'P2002';
+            throw err;
+          }
+        }
+        if (tableName === 'websiteWidgetConfig') {
+          const dupOrg = getRows().find((r) => r.organizationId === data.organizationId);
+          const dupKey = getRows().find((r) => r.publicKey === data.publicKey);
+          if (dupOrg || dupKey) {
+            const err: any = new Error('Unique constraint failed on websiteWidgetConfig');
+            err.code = 'P2002';
+            throw err;
+          }
+        }
+        if (tableName === 'callNowRequest' && data.idempotencyKey != null) {
+          const dupIdem = getRows().find(
+            (r) =>
+              r.organizationId === data.organizationId &&
+              r.idempotencyKey === data.idempotencyKey
+          );
+          if (dupIdem) {
+            const err: any = new Error('Unique constraint failed on callNowRequest');
             err.code = 'P2002';
             throw err;
           }
@@ -563,6 +587,10 @@ export class InMemoryPrismaService {
   });
   usageMetric = this.createDelegate('usageMetric');
   providerUsageEvent = this.createDelegate('providerUsageEvent');
+  agentApiTool = this.createDelegate('agentApiTool');
+  agentApiToolLog = this.createDelegate('agentApiToolLog');
+  websiteWidgetConfig = this.createDelegate('websiteWidgetConfig');
+  callNowRequest = this.createDelegate('callNowRequest');
 
   async seedTestUsers(): Promise<void> {
     const adminHash = await argon2.hash('TalkNexAdmin#2026!', {
@@ -694,14 +722,14 @@ export class InMemoryPrismaService {
   private seedDefaults() {
     this.getTable('websiteSetting').push({
       id: 'default-settings',
-      brandName: 'TalkNex',
-      companyName: 'Emperor Smart Solutions',
-      tagline: 'Turn Conversations into Business Growth with AI Voice Agents.',
-      supportEmail: 'support@talknex.com',
-      salesEmail: 'sales@talknex.com',
-      contactPhone: '+91 98765 43210',
-      address: 'Emperor Smart Solutions, Mumbai, India',
-      socialLinks: { linkedin: 'https://linkedin.com/company/talknex' }
+      brandName: 'EmperorNexus',
+      companyName: 'EmperorNexus',
+      tagline: 'Unified AI Voice Calls, AI Chat & 1-Line Website Automation Platform.',
+      supportEmail: 'support@emperornexus.com',
+      salesEmail: 'sales@emperornexus.com',
+      contactPhone: '+91 63591 20081',
+      address: 'EmperorNexus, Ahmedabad & Mumbai, India',
+      socialLinks: { linkedin: 'https://linkedin.com/company/emperornexus' }
     });
 
     this.getTable('navigationItem').push(
@@ -779,7 +807,7 @@ export class InMemoryPrismaService {
     });
 
     [
-      'What is TalkNex?',
+      'What is EmperorNexus?',
       'Does it support Hindi and Gujarati?',
       'Can I use my existing phone number?',
       'How is it different from IVR?',

@@ -711,4 +711,154 @@ describe('ConvozaBridgeService', () => {
       fetchSpy.mockRestore();
     }
   });
+
+  describe('handleAutoProvision (1-click isolated CONVOZA workspace provisioning)', () => {
+    const PROVISION_KEY = 'p'.repeat(64);
+
+    function makeProvisionReq(
+      bodyObj: Record<string, unknown>,
+      opts: { key?: string; timestamp?: string; nonce?: string } = {}
+    ) {
+      const rawBody = JSON.stringify(bodyObj);
+      const timestamp = opts.timestamp ?? String(Date.now());
+      const nonce = opts.nonce ?? crypto.randomBytes(16).toString('hex');
+      const sigHex = crypto
+        .createHmac('sha256', opts.key ?? PROVISION_KEY)
+        .update(`${timestamp}.${nonce}.${rawBody}`)
+        .digest('hex');
+      return {
+        headers: {
+          'content-type': 'application/json',
+          'x-ess-provision-timestamp': timestamp,
+          'x-ess-provision-nonce': nonce,
+          'x-ess-provision-signature': `sha256=${sigHex}`
+        },
+        rawBody: Buffer.from(rawBody, 'utf8'),
+        body: bodyObj
+      };
+    }
+
+    it('creates an isolated org + default AI assistant + bridge config and is idempotent on repeat calls', async () => {
+      const ssrfMod = require('../webhooks/ssrf.util');
+      const assertSpy = jest.spyOn(ssrfMod, 'assertSafePublicUrl').mockResolvedValue(undefined);
+      const provisionedOrgs: any[] = [];
+      const provisionedAgents: any[] = [];
+      const provisionedBridges: any[] = [];
+
+      const txPrisma: any = {
+        organization: {
+          create: jest.fn(async ({ data }: any) => {
+            const o = { id: `tn-org-${provisionedOrgs.length + 1}`, ...data };
+            provisionedOrgs.push(o);
+            return o;
+          })
+        },
+        voiceAgent: {
+          create: jest.fn(async ({ data }: any) => {
+            const a = { id: `tn-agent-${provisionedAgents.length + 1}`, ...data };
+            provisionedAgents.push(a);
+            return a;
+          }),
+          findFirst: jest.fn(async ({ where }: any) =>
+            provisionedAgents.find((a) => a.organizationId === where.organizationId && a.isActive) ?? null
+          )
+        },
+        convozaBridgeConfig: {
+          findFirst: jest.fn(async ({ where }: any) =>
+            provisionedBridges.find((b) => b.convozaOrgId === where.convozaOrgId) ?? null
+          ),
+          create: jest.fn(async ({ data }: any) => {
+            const b = { id: `tn-bridge-${provisionedBridges.length + 1}`, ...data };
+            provisionedBridges.push(b);
+            return b;
+          }),
+          update: jest.fn(async ({ where, data }: any) => {
+            const target = provisionedBridges.find((b) => b.id === where.id);
+            Object.assign(target, data);
+            return target;
+          })
+        },
+        $transaction: jest.fn(async (cb: any) => cb(txPrisma))
+      };
+
+      const cfgWithKey = new ConfigService({
+        NODE_ENV: 'test',
+        ENCRYPTION_KEY: TEST_ENC_KEY,
+        ESS_ECOSYSTEM_PROVISION_KEY: PROVISION_KEY
+      });
+      const provService = new ConvozaBridgeService(
+        txPrisma,
+        encryptionService,
+        cfgWithKey,
+        mockTelephony,
+        cacheService
+      );
+
+      try {
+        const body = {
+          convozaOrgId: 'convoza-brand-new-1',
+          orgName: 'Sunrise Dental Care',
+          ownerEmail: 'hello@sunrisedental.in',
+          convozaBaseUrl: 'https://convoza.emperorsmartsolutions.com',
+          bridgeSecret: 'b'.repeat(64)
+        };
+
+        const req1 = makeProvisionReq(body);
+        const res1 = await provService.handleAutoProvision(req1.headers, req1.rawBody, req1.body);
+        expect(res1).toEqual({
+          ok: true,
+          provisioned: true,
+          reused: false,
+          talknexOrgId: 'tn-org-1',
+          defaultAgentId: 'tn-agent-1',
+          defaultAgentName: 'Sunrise Dental Care AI Assistant'
+        });
+        expect(provisionedOrgs).toHaveLength(1);
+        expect(provisionedAgents).toHaveLength(1);
+        expect(provisionedBridges).toHaveLength(1);
+
+        // Repeat call with fresh nonce reuses existing org idempotently without creating duplicates
+        const req2 = makeProvisionReq({ ...body, bridgeSecret: 'c'.repeat(64) });
+        const res2 = await provService.handleAutoProvision(req2.headers, req2.rawBody, req2.body);
+        expect(res2.reused).toBe(true);
+        expect(res2.provisioned).toBe(false);
+        expect(res2.talknexOrgId).toBe('tn-org-1');
+        expect(provisionedOrgs).toHaveLength(1);
+      } finally {
+        assertSpy.mockRestore();
+      }
+    });
+
+    it('fails closed when ESS_ECOSYSTEM_PROVISION_KEY is missing or signature/nonce is invalid', async () => {
+      const body = {
+        convozaOrgId: 'convoza-org-x',
+        orgName: 'Test Biz',
+        bridgeSecret: 'd'.repeat(64)
+      };
+
+      // Missing key on default test service fails closed with 503
+      const reqNoKey = makeProvisionReq(body);
+      await expect(
+        service.handleAutoProvision(reqNoKey.headers, reqNoKey.rawBody, reqNoKey.body)
+      ).rejects.toThrow(/not configured/i);
+
+      // Configured key rejects wrong signature with 401
+      const cfgWithKey = new ConfigService({
+        NODE_ENV: 'test',
+        ENCRYPTION_KEY: TEST_ENC_KEY,
+        ESS_ECOSYSTEM_PROVISION_KEY: PROVISION_KEY
+      });
+      const provService = new ConvozaBridgeService(
+        mockPrisma,
+        encryptionService,
+        cfgWithKey,
+        mockTelephony,
+        cacheService
+      );
+      const badSigReq = makeProvisionReq(body, { key: 'z'.repeat(64) });
+      await expect(
+        provService.handleAutoProvision(badSigReq.headers, badSigReq.rawBody, badSigReq.body)
+      ).rejects.toThrow(UnauthorizedException);
+    });
+  });
 });

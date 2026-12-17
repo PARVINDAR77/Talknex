@@ -2,44 +2,63 @@ import React from 'react';
 import Link from 'next/link';
 
 interface LogoProps {
-  variant?: 'light' | 'dark';
+  variant?: 'light' | 'dark' | 'monochrome';
   showTagline?: boolean;
   className?: string;
+  href?: string | null;
 }
 
-export function Logo({ variant = 'light', showTagline = false, className = '' }: LogoProps) {
-  const isDark = variant === 'dark';
+export function Logo({
+  variant = 'light',
+  showTagline = false,
+  className = '',
+  href = '/'
+}: LogoProps) {
+  const isMonochrome = variant === 'monochrome';
+  const isLight = variant === 'light';
+
+  const imgClass = isMonochrome
+    ? 'h-7 sm:h-8 w-auto object-contain grayscale brightness-150 contrast-125 opacity-90 group-hover:opacity-100 transition-opacity'
+    : 'h-7 sm:h-8 w-auto object-contain';
+
+  const imageNode = (
+    <img
+      src="/logo.png"
+      alt="EmperorNexus"
+      width={1820}
+      height={520}
+      className={imgClass}
+    />
+  );
+
+  const lockup = (
+    <div className="flex flex-col">
+      {isLight ? (
+        <span className="inline-flex items-center rounded-full bg-[#111114] px-3.5 py-1.5 shadow-[0_2px_10px_rgba(20,19,17,0.12)] border border-[#141311]/10 transition-transform duration-200 group-hover:scale-[1.015]">
+          {imageNode}
+        </span>
+      ) : (
+        imageNode
+      )}
+      {showTagline && (
+        <span
+          className={`text-[11px] mt-2 font-medium tracking-normal ${
+            isLight ? 'text-[#736E66]' : 'text-[#A8A49B]'
+          }`}
+        >
+          AI Voice Calls · AI Chat · Website Script
+        </span>
+      )}
+    </div>
+  );
+
+  if (href === null) {
+    return <div className={`inline-flex items-center gap-2.5 group ${className}`}>{lockup}</div>;
+  }
 
   return (
-    <Link href="/" className={`inline-flex items-center gap-2.5 group ${className}`}>
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2">
-          <span
-            className={`text-[19px] font-extrabold tracking-[-0.03em] leading-none ${
-              isDark ? 'text-[#FAF8F5]' : 'text-[#141311]'
-            }`}
-          >
-            TalkNex
-          </span>
-          {/* Minimal 5-bar Acoustic Signature Mark */}
-          <span className="inline-flex items-center gap-[2.5px] h-5" aria-hidden="true">
-            <span className="w-[2.5px] h-2 rounded-full bg-[#D94E28]/65 transition-transform duration-300 group-hover:scale-y-125" />
-            <span className="w-[2.5px] h-4 rounded-full bg-[#D94E28] transition-transform duration-300 group-hover:scale-y-75" />
-            <span className="w-[2.5px] h-5 rounded-full bg-[#D94E28] transition-transform duration-300 group-hover:scale-y-110" />
-            <span className="w-[2.5px] h-3.5 rounded-full bg-[#D94E28]/80 transition-transform duration-300 group-hover:scale-y-125" />
-            <span className="w-[2.5px] h-2 rounded-full bg-[#D94E28]/55 transition-transform duration-300 group-hover:scale-y-125" />
-          </span>
-        </div>
-        {showTagline && (
-          <span
-            className={`text-[11px] mt-1 font-medium tracking-normal ${
-              isDark ? 'text-[#A8A095]' : 'text-[#78716C]'
-            }`}
-          >
-            Phone &amp; WhatsApp Voice Agents
-          </span>
-        )}
-      </div>
+    <Link href={href} className={`inline-flex items-center gap-2.5 group ${className}`}>
+      {lockup}
     </Link>
   );
 }

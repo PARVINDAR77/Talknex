@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Phone, MessageCircle, Mic } from 'lucide-react';
+import Link from 'next/link';
+import { Play, Pause, Phone, MessageCircle, Mic, Code2, ArrowRight } from 'lucide-react';
 import type { UseCaseModel } from '@talknex/shared';
 
-type ChannelKey = 'phone' | 'whatsapp';
+type ConsoleMode = 'voice' | 'chat' | 'script';
 
 interface LiveVoiceConsoleProps {
   useCases?: UseCaseModel[];
@@ -16,7 +17,7 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
   );
 
   const [selectedSlug, setSelectedSlug] = useState<string>(playableUseCases[0]?.slug || '');
-  const [channel, setChannel] = useState<ChannelKey>('phone');
+  const [mode, setMode] = useState<ConsoleMode>('voice');
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeTurnIndex, setActiveTurnIndex] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -40,7 +41,7 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
     stopPlayback();
     setActiveTurnIndex(0);
     return () => stopPlayback();
-  }, [selectedSlug, channel]);
+  }, [selectedSlug, mode]);
 
   const speakTurn = (text: string, language?: string) => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -81,58 +82,70 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
 
   const openLiveVoiceWidget = () => {
     stopPlayback();
-    window.dispatchEvent(new CustomEvent('talknex:open-voice-widget'));
+    window.dispatchEvent(new CustomEvent('emperornexus:open-voice-widget'));
   };
 
   const benefits = Array.isArray(active?.benefits) ? active!.benefits.slice(0, 3) : [];
 
   return (
-    <div className="bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg overflow-hidden">
+    <div className="bg-[#0B0B10] border border-white/[0.12] rounded-2xl shadow-obsidian-lg overflow-hidden">
       {/* Console Top Header */}
-      <div className="px-5 py-3.5 bg-[#FAF8F5] border-b border-[#E6E0D6] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3.5 bg-[#111118] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span
             className={`w-2 h-2 rounded-full ${
-              isPlaying ? 'bg-[#D94E28] animate-pulse' : 'bg-[#166534]'
+              isPlaying ? 'bg-[#963DFF] animate-pulse' : 'bg-[#10B981]'
             }`}
           />
-          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#141311]">
-            Interactive Playbook Preview
+          <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F5F5F7]">
+            EmperorNexus Unified Console
           </span>
         </div>
 
-        {/* Channel Selector */}
-        <div className="inline-flex items-center p-0.5 rounded-full bg-[#F3EFE8] border border-[#E6E0D6]">
+        {/* 3-Pillar Mode Switcher */}
+        <div className="inline-flex items-center p-0.5 rounded-full bg-[#050507] border border-white/[0.1]">
           <button
             type="button"
-            onClick={() => setChannel('phone')}
+            onClick={() => setMode('voice')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-              channel === 'phone'
-                ? 'bg-[#141311] text-[#FAF8F5]'
-                : 'text-[#57534E] hover:text-[#141311]'
+              mode === 'voice'
+                ? 'bg-[#963DFF] text-white'
+                : 'text-[#B4B4C2] hover:text-[#F5F5F7]'
             }`}
           >
             <Phone className="w-3 h-3" />
-            <span>Phone SIP</span>
+            <span>Voice Calls</span>
           </button>
           <button
             type="button"
-            onClick={() => setChannel('whatsapp')}
+            onClick={() => setMode('chat')}
             className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
-              channel === 'whatsapp'
-                ? 'bg-[#166534] text-white'
-                : 'text-[#57534E] hover:text-[#141311]'
+              mode === 'chat'
+                ? 'bg-[#10B981] text-[#050507]'
+                : 'text-[#B4B4C2] hover:text-[#F5F5F7]'
             }`}
           >
             <MessageCircle className="w-3 h-3" />
-            <span>WhatsApp Voice</span>
+            <span>AI Chat</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('script')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer ${
+              mode === 'script'
+                ? 'bg-white text-[#050507]'
+                : 'text-[#B4B4C2] hover:text-[#F5F5F7]'
+            }`}
+          >
+            <Code2 className="w-3 h-3" />
+            <span>Script</span>
           </button>
         </div>
       </div>
 
       {/* Industry Selector Pills — Live from DB UseCase table */}
-      {playableUseCases.length > 0 && (
-        <div className="px-5 py-3 border-b border-[#E6E0D6] flex items-center gap-2 overflow-x-auto no-scrollbar">
+      {mode !== 'script' && playableUseCases.length > 0 && (
+        <div className="px-5 py-3 border-b border-white/[0.08] flex items-center gap-2 overflow-x-auto no-scrollbar bg-[#07070A]">
           {playableUseCases.slice(0, 5).map((uc) => {
             const selected = uc.slug === active?.slug;
             return (
@@ -142,8 +155,8 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
                 onClick={() => setSelectedSlug(uc.slug)}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
                   selected
-                    ? 'bg-[#141311] text-[#FAF8F5]'
-                    : 'bg-[#FAF8F5] text-[#57534E] border border-[#E6E0D6] hover:text-[#141311]'
+                    ? 'bg-[#963DFF]/20 text-[#F5F5F7] border border-[#963DFF]/60'
+                    : 'bg-[#111118] text-[#B4B4C2] border border-white/[0.08] hover:text-[#F5F5F7]'
                 }`}
               >
                 {uc.industry}
@@ -153,21 +166,79 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
         </div>
       )}
 
-      {/* Dialogue Transcript Body */}
+      {/* Body */}
       <div className="p-5 sm:p-6 space-y-5">
-        {active ? (
+        {mode === 'script' ? (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-sm font-bold text-[#F5F5F7]">
+                  1-Line Website Embed Script
+                </div>
+                <div className="text-xs text-[#7E7E92] mt-0.5">
+                  Adds AI Chat, Live Voice Calls &amp; WhatsApp Call Now to any site
+                </div>
+              </div>
+              <a
+                href="#website-script"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold transition-colors"
+              >
+                <span>Get Snippet</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <pre className="p-4 rounded-xl bg-[#050507] border border-white/[0.1] font-mono text-xs text-[#B06EFF] overflow-x-auto leading-relaxed">
+{`<script
+  src="https://emperornexus.com/embed/widget.js"
+  data-widget-key="enx_pub_your_workspace_key"
+  async
+></script>`}
+            </pre>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="p-3 rounded-xl bg-[#111118] border border-white/[0.08]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#B06EFF]">
+                  Tab 1 · AI Chat
+                </div>
+                <p className="text-xs text-[#B4B4C2] mt-1">
+                  Instant answers from your docs, pricing, and live lookups.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#111118] border border-white/[0.08]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#10B981]">
+                  Tab 2 · Call Now
+                </div>
+                <p className="text-xs text-[#B4B4C2] mt-1">
+                  Sends WhatsApp &ldquo;Hi&rdquo; permission before calling.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#111118] border border-white/[0.08]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#F5F5F7]">
+                  Tab 3 · Live Voice
+                </div>
+                <p className="text-xs text-[#B4B4C2] mt-1">
+                  One-click browser voice call in Hindi, Gujarati &amp; English.
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : active ? (
           <>
             <div className="flex items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-bold text-[#141311]">{active.title}</div>
-                <div className="text-xs text-[#78716C] mt-0.5">
-                  Channel: {channel === 'whatsapp' ? 'WhatsApp Business Calling' : 'Indian SIP Phone Line'}
+                <div className="text-sm font-bold text-[#F5F5F7]">{active.title}</div>
+                <div className="text-xs text-[#7E7E92] mt-0.5">
+                  Channel:{' '}
+                  {mode === 'chat'
+                    ? 'Website & WhatsApp Unified AI Chat'
+                    : 'Phone & WhatsApp AI Voice Call'}
                 </div>
               </div>
               <button
                 type="button"
                 onClick={togglePlay}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#D94E28] hover:bg-[#BF3F1D] text-white text-xs font-semibold transition-all active:scale-95 cursor-pointer shrink-0"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold transition-all active:scale-95 cursor-pointer shrink-0"
               >
                 {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
                 <span>{isPlaying ? 'Pause' : 'Play Sample'}</span>
@@ -176,42 +247,47 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
 
             <div className="space-y-2.5 max-h-[240px] overflow-y-auto pr-1">
               {turns.map((turn: any, idx: number) => {
+                const speakerLower = String(turn.speaker || '').toLowerCase();
                 const isAgent =
-                  String(turn.speaker || '').toLowerCase().includes('ai') ||
-                  String(turn.speaker || '').toLowerCase().includes('agent') ||
-                  String(turn.speaker || '').toLowerCase().includes('talknex');
+                  speakerLower.includes('ai') ||
+                  speakerLower.includes('agent') ||
+                  speakerLower.includes('emperornexus') ||
+                  speakerLower.includes('talknex');
+                const cleanSpeaker = isAgent
+                  ? String(turn.speaker || 'EmperorNexus AI').replace(/talknex/gi, 'EmperorNexus')
+                  : turn.speaker;
                 const isHighlighted = isPlaying && idx === activeTurnIndex;
                 return (
                   <div
                     key={idx}
                     className={`p-3.5 rounded-xl text-[13.5px] leading-relaxed border transition-all ${
                       isHighlighted
-                        ? 'border-[#D94E28] bg-[#FDF0EC]/60'
+                        ? 'border-[#963DFF] bg-[#963DFF]/15'
                         : isAgent
-                        ? 'border-[#E6E0D6] bg-[#FAF8F5]'
-                        : 'border-[#E6E0D6] bg-white'
+                        ? 'border-white/[0.08] bg-[#111118]'
+                        : 'border-white/[0.06] bg-[#161620]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#78716C] mb-1">
-                      <span className={isAgent ? 'text-[#D94E28]' : 'text-[#141311]'}>
-                        {turn.speaker}
+                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#7E7E92] mb-1">
+                      <span className={isAgent ? 'text-[#B06EFF]' : 'text-[#10B981]'}>
+                        {cleanSpeaker}
                       </span>
                       <span className="font-mono">
                         {turn.language || ''} {turn.time ? `· ${turn.time}` : ''}
                       </span>
                     </div>
-                    <p className="text-[#141311]">{turn.text}</p>
+                    <p className="text-[#F5F5F7]">{turn.text}</p>
                   </div>
                 );
               })}
             </div>
 
             {benefits.length > 0 && (
-              <div className="pt-4 border-t border-[#E6E0D6] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="pt-4 border-t border-white/[0.08] grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {benefits.map((b, i) => (
                   <div
                     key={i}
-                    className="px-3 py-2 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6] text-[11.5px] text-[#3D3A35] leading-snug"
+                    className="px-3 py-2 rounded-lg bg-[#111118] border border-white/[0.08] text-[11.5px] text-[#B4B4C2] leading-snug"
                   >
                     {String(b)}
                   </div>
@@ -221,20 +297,31 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
           </>
         ) : (
           <div className="py-10 text-center space-y-3">
-            <p className="text-sm text-[#57534E]">
-              Try speaking directly with the live TalkNex voice assistant in Hindi, Gujarati, or English.
+            <p className="text-sm text-[#B4B4C2]">
+              Speak or chat directly with the live EmperorNexus assistant in Hindi, Gujarati, or English.
             </p>
           </div>
         )}
 
-        <div className="pt-4 border-t border-[#E6E0D6] flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs text-[#78716C]">
-            Want to test real two-way voice responses right now?
-          </span>
+        <div className="pt-4 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-4">
+            <a
+              href="#call-now"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#10B981] hover:underline"
+            >
+              <span>Request WhatsApp Call Now</span>
+            </a>
+            <Link
+              href="/demo-studio"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B4B4C2] hover:text-[#F5F5F7]"
+            >
+              <span>Open 15-Industry Studio</span>
+            </Link>
+          </div>
           <button
             type="button"
             onClick={openLiveVoiceWidget}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D94E28] hover:text-[#BF3F1D] cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B06EFF] hover:text-[#963DFF] cursor-pointer"
           >
             <Mic className="w-3.5 h-3.5" />
             <span>Start live mic conversation &rarr;</span>

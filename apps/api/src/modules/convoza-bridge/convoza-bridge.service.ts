@@ -5,6 +5,7 @@ import {
   Logger,
   NotFoundException,
   Optional,
+  ServiceUnavailableException,
   UnauthorizedException
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -27,6 +28,8 @@ import {
 } from '@talknex/shared';
 import {
   ConvozaCallSummaryPayload,
+  InitiateConvozaWhatsAppCallParams,
+  SendConvozaMediaParams,
   SendConvozaTemplateParams,
   UpsertConvozaBridgeDto
 } from './dto/convoza-bridge.dto';
@@ -1252,6 +1255,8 @@ export class ConvozaBridgeService {
         contactName: params.contactName,
         templateName: params.templateName,
         bodyParams: params.bodyParams,
+        ...(params.bodyText ? { bodyText: params.bodyText } : {}),
+        ...(params.buttons ? { buttons: params.buttons } : {}),
         callRecordId: params.callRecordId
       });
 
@@ -1293,6 +1298,132 @@ export class ConvozaBridgeService {
         sent: false,
         wamid: ''
       };
+    }
+  }
+
+  async sendMediaViaConvoza(
+    organizationId: string,
+    params: SendConvozaMediaParams
+  ): Promise<{ routedViaConvoza: boolean; sent?: boolean; wamid?: string }> {
+    const cfg = await this.prisma.convozaBridgeConfig?.findUnique({
+      where: { organizationId }
+    });
+
+    if (!cfg || !cfg.enabled || !cfg.routeBrochureViaConvoza || !cfg.encryptedBridgeSecret) {
+      return { routedViaConvoza: false };
+    }
+
+    try {
+      const bridgeSecret = this.encryptionService.decrypt(cfg.encryptedBridgeSecret);
+      const targetUrl = `${cfg.convozaBaseUrl.replace(/\/+$/, '')}/api/v1/webhooks/talknex`;
+      await assertSafePublicUrl(targetUrl);
+
+      const signed = this.signBridgePayload(cfg.convozaOrgId, bridgeSecret, {
+        event: 'tool.send_whatsapp',
+        convozaOrgId: cfg.convozaOrgId,
+        talknexOrgId: organizationId,
+        phoneNumberId: cfg.defaultPhoneNumberId || undefined,
+        contactPhone: params.contactPhone,
+        contactName: params.contactName,
+        mediaType: params.mediaType,
+        mediaUrl: params.mediaUrl,
+        caption: params.caption,
+        filename: params.filename,
+        assetKey: params.assetKey,
+        callRecordId: params.callRecordId
+      });
+
+      const res = await safeOutboundFetch(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: signed.headers,
+          body: signed.rawBody
+        },
+        { timeoutMs: 8000 }
+      );
+
+      const raw = await res.json().catch(() => null);
+      const data = raw && typeof raw === 'object' && 'data' in raw ? (raw as any).data : raw;
+
+      if (!res.ok) {
+        this.logger.warn(
+          `CONVOZA WhatsApp media route failed (HTTP ${res.status}) for org ${organizationId}`
+        );
+        return {
+          routedViaConvoza: true,
+          sent: false,
+          wamid: ''
+        };
+      }
+
+      return {
+        routedViaConvoza: true,
+        sent: Boolean(data?.sent),
+        wamid: typeof data?.wamid === 'string' ? data.wamid : ''
+      };
+    } catch (err) {
+      this.logger.warn(
+        `CONVOZA WhatsApp media dispatch error for org ${organizationId}: ${err instanceof Error ? err.message : err}`
+      );
+      return {
+        routedViaConvoza: true,
+        sent: false,
+        wamid: ''
+      };
+    }
+  }
+
+  async initiateWhatsAppCallViaConvoza(
+    organizationId: string,
+    params: InitiateConvozaWhatsAppCallParams
+  ): Promise<{ pushed: boolean; status?: number; reason?: string }> {
+    try {
+      const cfg = await this.prisma.convozaBridgeConfig?.findUnique({
+        where: { organizationId }
+      });
+
+      if (!cfg || !cfg.enabled || !cfg.encryptedBridgeSecret) {
+        return { pushed: false, reason: 'bridge_disabled' };
+      }
+
+      const bridgeSecret = this.encryptionService.decrypt(cfg.encryptedBridgeSecret);
+      const targetUrl = `${cfg.convozaBaseUrl.replace(/\/+$/, '')}/api/v1/webhooks/talknex`;
+      await assertSafePublicUrl(targetUrl);
+
+      const signed = this.signBridgePayload(cfg.convozaOrgId, bridgeSecret, {
+        event: 'call.initiate_whatsapp',
+        convozaOrgId: cfg.convozaOrgId,
+        talknexOrgId: organizationId,
+        phoneNumberId: cfg.defaultPhoneNumberId || undefined,
+        contactPhone: params.contactPhone,
+        contactName: params.contactName,
+        sessionId: params.sessionId,
+        callRecordId: params.callRecordId,
+        sdpOffer: params.sdpOffer,
+        agentId: params.agentId,
+        callNowRequestId: params.callNowRequestId
+      });
+
+      const res = await safeOutboundFetch(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: signed.headers,
+          body: signed.rawBody
+        },
+        { timeoutMs: 8000 }
+      );
+
+      if (!res.ok) {
+        return { pushed: false, status: res.status, reason: `http_${res.status}` };
+      }
+      return { pushed: true, status: res.status };
+    } catch (err) {
+      this.logger.warn(
+        `CONVOZA call.initiate_whatsapp error for org ${organizationId}: ${err instanceof Error ? err.message : err}`
+      );
+      return { pushed: false, reason: err instanceof Error ? err.message : 'push_error' };
     }
   }
 
@@ -1648,5 +1779,221 @@ export class ConvozaBridgeService {
       callerPhone: typeof payload?.callerPhone === 'string' ? payload.callerPhone : ''
     });
     return { ok: true, result };
+  }
+
+  private getEcosystemProvisionKey(): string {
+    return (
+      this.configService.get<string>('ESS_ECOSYSTEM_PROVISION_KEY') ||
+      process.env.ESS_ECOSYSTEM_PROVISION_KEY ||
+      ''
+    ).trim();
+  }
+
+  private async verifyEcosystemProvisionRequest(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    parsedBody?: unknown
+  ): Promise<void> {
+    const provisionKey = this.getEcosystemProvisionKey();
+    if (!provisionKey || provisionKey.length < 32) {
+      throw new ServiceUnavailableException(
+        'Automatic TalkNex workspace provisioning is not configured on this server yet.'
+      );
+    }
+
+    const timestamp = this.extractHeader(headers, 'x-ess-provision-timestamp');
+    const nonce = this.extractHeader(headers, 'x-ess-provision-nonce');
+    const signature = this.extractHeader(headers, 'x-ess-provision-signature');
+
+    if (!timestamp || !nonce || !signature) {
+      throw new UnauthorizedException('Missing required ecosystem provisioning headers');
+    }
+
+    if (!/^\d+$/.test(timestamp)) {
+      throw new UnauthorizedException('Invalid provisioning timestamp format');
+    }
+    const tsMs = Number(timestamp);
+    if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > BRIDGE_MAX_CLOCK_SKEW_MS) {
+      throw new UnauthorizedException('Expired or out-of-window provisioning timestamp');
+    }
+
+    if (nonce.length === 0 || nonce.length > 128) {
+      throw new UnauthorizedException('Invalid provisioning nonce');
+    }
+
+    if (!signature.startsWith('sha256=')) {
+      throw new UnauthorizedException('Malformed provisioning signature header');
+    }
+
+    const rawText =
+      typeof rawBody === 'string'
+        ? rawBody
+        : Buffer.isBuffer(rawBody)
+          ? rawBody.toString('utf8')
+          : JSON.stringify(parsedBody ?? {});
+
+    const expectedHex = crypto
+      .createHmac('sha256', provisionKey)
+      .update(`${timestamp}.${nonce}.${rawText}`)
+      .digest('hex');
+
+    if (!this.timingSafeEquals(`sha256=${expectedHex}`, signature)) {
+      throw new UnauthorizedException('Invalid ecosystem provisioning signature');
+    }
+
+    await this.claimNonceOrReject('ecosystem-provision', nonce);
+  }
+
+  /**
+   * Idempotently provisions an isolated TalkNex Organization + default AI Assistant + paired
+   * ConvozaBridgeConfig for a CONVOZA workspace in 1 click without manual Org ID / key copying.
+   */
+  async handleAutoProvision(
+    headers: Record<string, string | string[] | undefined>,
+    rawBody: Buffer | string | undefined,
+    payload: Record<string, any>
+  ) {
+    await this.verifyEcosystemProvisionRequest(headers, rawBody, payload);
+
+    const convozaOrgId = typeof payload?.convozaOrgId === 'string' ? payload.convozaOrgId.trim() : '';
+    const orgNameRaw = typeof payload?.orgName === 'string' ? payload.orgName.trim() : '';
+    const ownerEmailRaw = typeof payload?.ownerEmail === 'string' ? payload.ownerEmail.trim() : '';
+    const bridgeSecret = typeof payload?.bridgeSecret === 'string' ? payload.bridgeSecret.trim() : '';
+    const convozaBaseUrlRaw =
+      typeof payload?.convozaBaseUrl === 'string' && payload.convozaBaseUrl.trim()
+        ? payload.convozaBaseUrl.trim().replace(/\/+$/, '')
+        : DEFAULT_CONVOZA_BASE_URL;
+
+    if (!convozaOrgId || convozaOrgId.length > 128) {
+      throw new BadRequestException('Valid convozaOrgId is required');
+    }
+    if (!bridgeSecret || bridgeSecret.length < 32 || bridgeSecret.length > 256) {
+      throw new BadRequestException('bridgeSecret must be between 32 and 256 characters');
+    }
+
+    await assertSafePublicUrl(convozaBaseUrlRaw);
+
+    const cleanOrgName = (orgNameRaw || 'My Business').slice(0, 100);
+    const cleanEmail =
+      ownerEmailRaw && ownerEmailRaw.includes('@') && ownerEmailRaw.length <= 180
+        ? ownerEmailRaw
+        : `workspace-${convozaOrgId.slice(0, 8).toLowerCase()}@convoza.local`;
+    const encryptedBridgeSecret = this.encryptionService.encrypt(bridgeSecret);
+    const now = new Date();
+
+    const buildDefaultAgentInput = (organizationId: string) => ({
+      organizationId,
+      name: `${cleanOrgName} AI Assistant`,
+      industry: 'WhatsApp Business',
+      languagePrimary: 'hi-IN',
+      supportedLanguages: ['hi-IN', 'en-IN', 'gu-IN'],
+      systemPrompt: [
+        `You are the official AI Assistant for ${cleanOrgName}, helping customers over WhatsApp Chat and Voice Calls.`,
+        'Respond warmly, concisely, and naturally in the exact language the customer uses (English, Hindi, Hinglish, or Gujarati).',
+        'Answer strictly from the verified business training documents and live order tools provided.',
+        'If you do not have a verified detail (such as custom pricing or refund approval), politely offer to connect a human team member rather than guessing.'
+      ].join(' '),
+      greetingMessage: `Namaste! Welcome to ${cleanOrgName}. Main aapki AI assistant bol rahi hoon — bataiye main aapki kya madad kar sakti hoon?`,
+      sttProvider: 'groq_whisper',
+      llmProvider: 'groq',
+      ttsProvider: 'edge_neural',
+      voiceId: 'priya',
+      voiceConfig: DEFAULT_VOICE_AGENT_CONFIG as any,
+      isActive: true
+    });
+
+    // Idempotent path: reuse existing paired TalkNex workspace for this convozaOrgId
+    const existingBridge = await this.prisma.convozaBridgeConfig.findFirst({
+      where: { convozaOrgId }
+    });
+
+    if (existingBridge) {
+      await this.prisma.convozaBridgeConfig.update({
+        where: { id: existingBridge.id },
+        data: {
+          enabled: true,
+          convozaBaseUrl: convozaBaseUrlRaw,
+          encryptedBridgeSecret,
+          lastVerifiedAt: now
+        }
+      });
+
+      let activeAgent = await this.prisma.voiceAgent.findFirst({
+        where: { organizationId: existingBridge.organizationId, isActive: true },
+        orderBy: { createdAt: 'asc' }
+      });
+
+      if (!activeAgent) {
+        activeAgent = await this.prisma.voiceAgent.create({
+          data: buildDefaultAgentInput(existingBridge.organizationId)
+        });
+      }
+
+      this.logger.log(
+        `Auto-provision reused TalkNex org ${existingBridge.organizationId} for CONVOZA org ${convozaOrgId}`
+      );
+
+      return {
+        ok: true,
+        provisioned: false,
+        reused: true,
+        talknexOrgId: existingBridge.organizationId,
+        defaultAgentId: activeAgent.id,
+        defaultAgentName: activeAgent.name
+      };
+    }
+
+    // Fresh isolated TalkNex Organization + default AI Assistant + paired bridge
+    const slugBase = cleanOrgName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 32) || 'workspace';
+    const shortHash = crypto.createHash('sha256').update(convozaOrgId).digest('hex').slice(0, 10);
+    const slug = `convoza-${slugBase}-${shortHash}`;
+
+    const created = await this.prisma.$transaction(async (tx) => {
+      const org = await tx.organization.create({
+        data: {
+          name: cleanOrgName,
+          slug,
+          businessEmail: cleanEmail,
+          industry: 'WhatsApp Business',
+          status: 'ACTIVE'
+        }
+      });
+
+      const agent = await tx.voiceAgent.create({
+        data: buildDefaultAgentInput(org.id)
+      });
+
+      await tx.convozaBridgeConfig.create({
+        data: {
+          organizationId: org.id,
+          enabled: true,
+          convozaBaseUrl: convozaBaseUrlRaw,
+          convozaOrgId,
+          encryptedBridgeSecret,
+          syncCallSummaries: true,
+          routeBrochureViaConvoza: true,
+          lastVerifiedAt: now
+        }
+      });
+
+      return { org, agent };
+    });
+
+    this.logger.log(
+      `Auto-provision created TalkNex org ${created.org.id} + assistant ${created.agent.id} for CONVOZA org ${convozaOrgId}`
+    );
+
+    return {
+      ok: true,
+      provisioned: true,
+      reused: false,
+      talknexOrgId: created.org.id,
+      defaultAgentId: created.agent.id,
+      defaultAgentName: created.agent.name
+    };
   }
 }

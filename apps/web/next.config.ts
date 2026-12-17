@@ -5,9 +5,9 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.unsplash.com https://talknex.emperorsmartsolutions.com https://talknex.com",
+  "img-src 'self' data: blob: https://images.unsplash.com https://emperornexus.com https://www.emperornexus.com https://talknex.emperorsmartsolutions.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://talknex.emperorsmartsolutions.com wss://talknex.emperorsmartsolutions.com https://talknex.com wss://talknex.com ws://localhost:* http://localhost:*",
+  "connect-src 'self' https://emperornexus.com wss://emperornexus.com https://www.emperornexus.com wss://www.emperornexus.com https://talknex.emperorsmartsolutions.com wss://talknex.emperorsmartsolutions.com ws://localhost:* http://localhost:*",
   "media-src 'self' blob: data:",
   "frame-ancestors 'none'",
   "object-src 'none'",
@@ -43,6 +43,28 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: '/embed/:path*',
+        headers: [
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          { key: 'Access-Control-Allow-Origin', value: '*' },
+          { key: 'Access-Control-Allow-Methods', value: 'GET, OPTIONS' }
+        ]
+      },
+      {
+        source: '/brand/:path*',
+        headers: [
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          { key: 'Access-Control-Allow-Origin', value: '*' }
+        ]
+      },
+      {
+        source: '/logo.png',
+        headers: [
+          { key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' },
+          { key: 'Access-Control-Allow-Origin', value: '*' }
+        ]
+      },
+      {
         source: '/(.*)',
         headers: [
           { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
@@ -64,8 +86,9 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
-      { protocol: 'https', hostname: 'talknex.emperorsmartsolutions.com' },
-      { protocol: 'https', hostname: 'talknex.com' }
+      { protocol: 'https', hostname: 'emperornexus.com' },
+      { protocol: 'https', hostname: 'www.emperornexus.com' },
+      { protocol: 'https', hostname: 'talknex.emperorsmartsolutions.com' }
     ]
   }
 };

@@ -22,7 +22,7 @@ export function AdminDonutChart({ data }: { data: PlanDistItem[] }) {
         </div>
         <Link
           href="/admin/subscriptions"
-          className="text-xs font-semibold text-[#D94E28] hover:underline"
+          className="text-xs font-semibold text-[#963DFF] hover:underline"
         >
           Manage →
         </Link>
@@ -43,7 +43,7 @@ export function AdminDonutChart({ data }: { data: PlanDistItem[] }) {
                 <span className="font-semibold text-[#141311] flex items-center gap-2">
                   <span
                     className="w-2.5 h-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: item.color || '#D94E28' }}
+                    style={{ backgroundColor: item.color || '#963DFF' }}
                   />
                   {item.planName}
                 </span>
@@ -56,7 +56,7 @@ export function AdminDonutChart({ data }: { data: PlanDistItem[] }) {
                   className="h-full rounded-full transition-all"
                   style={{
                     width: `${item.percentage}%`,
-                    backgroundColor: item.color || '#D94E28'
+                    backgroundColor: item.color || '#963DFF'
                   }}
                 />
               </div>

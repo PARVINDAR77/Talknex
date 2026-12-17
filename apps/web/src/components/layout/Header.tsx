@@ -68,17 +68,17 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
     closeTimerRef.current = setTimeout(() => setOpenMenu(null), 160);
   };
 
-  // Close menus on route navigation
   useEffect(() => {
     setMobileOpen(false);
     setOpenMenu(null);
     setUserMenuOpen(false);
   }, [pathname]);
 
-  // Lock body scroll & notify floating widgets while mobile drawer is open
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('talknex:mobile-nav-state', { detail: { open: mobileOpen } }));
+      window.dispatchEvent(
+        new CustomEvent('emperornexus:mobile-nav-state', { detail: { open: mobileOpen } })
+      );
     }
     if (typeof document === 'undefined' || !mobileOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
@@ -143,6 +143,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
   const isProductActive = pathname?.startsWith('/product') || pathname?.startsWith('/integrations');
   const isSolutionsActive = pathname?.startsWith('/use-cases');
   const isPricingActive = pathname === '/pricing' || pathname?.startsWith('/pricing/');
+  const isDemoActive = pathname === '/demo-studio';
   const isResourcesActive =
     pathname?.startsWith('/how-it-works') ||
     pathname?.startsWith('/case-studies') ||
@@ -174,22 +175,21 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
           aria-haspopup="menu"
           className={`relative inline-flex items-center gap-1 px-3.5 py-2 text-sm font-medium rounded-full transition-colors cursor-pointer ${
             isOpen || isActive
-              ? 'text-[#141311] bg-[#F3EFE8]/85'
-              : 'text-[#3D3A35] hover:text-[#141311] hover:bg-[#F3EFE8]'
+              ? 'text-[#141311] bg-[#ECE8DF]'
+              : 'text-[#4B4742] hover:text-[#141311] hover:bg-[#ECE8DF]/70'
           }`}
         >
           {isActive && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28] mr-0.5" aria-hidden="true" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#6D28D9] mr-0.5" aria-hidden="true" />
           )}
           <span>{label}</span>
           <ChevronDown
-            className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`w-3.5 h-3.5 text-[#736E66] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isOpen ? 'rotate-180 text-[#141311]' : ''
             }`}
           />
         </button>
 
-        {/* Smooth Always-Mounted Dropdown Panel */}
         <div
           role="menu"
           aria-hidden={!isOpen}
@@ -202,7 +202,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
           }`}
         >
           <div
-            className={`${widthClass} p-3 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg grid grid-cols-2 gap-1`}
+            className={`${widthClass} p-3 bg-white border border-[#E4DFD5] rounded-2xl shadow-[0_24px_60px_-24px_rgba(20,19,17,0.2)] grid grid-cols-2 gap-1`}
           >
             {items.map((item) => {
               const itemActive = pathname === item.href;
@@ -213,19 +213,21 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                   tabIndex={isOpen ? 0 : -1}
                   onClick={() => setOpenMenu(null)}
                   className={`p-3 rounded-xl transition-colors group ${
-                    itemActive ? 'bg-[#FAF8F5]' : 'hover:bg-[#FAF8F5]'
+                    itemActive ? 'bg-[#F5F4F0]' : 'hover:bg-[#FAF9F6]'
                   }`}
                 >
                   <div
                     className={`text-sm font-semibold transition-colors ${
                       itemActive
-                        ? 'text-[#D94E28]'
-                        : 'text-[#141311] group-hover:text-[#D94E28]'
+                        ? 'text-[#6D28D9]'
+                        : 'text-[#141311] group-hover:text-[#6D28D9]'
                     }`}
                   >
                     {item.label}
                   </div>
-                  <div className="text-xs text-[#78716C] mt-0.5 leading-snug">{item.desc}</div>
+                  {item.desc ? (
+                    <div className="text-xs text-[#736E66] mt-0.5 leading-snug">{item.desc}</div>
+                  ) : null}
                 </Link>
               );
             })}
@@ -242,7 +244,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
   ) => {
     const isOpen = mobileAccordion === key;
     return (
-      <div className="border-b border-[#E6E0D6]">
+      <div className="border-b border-[#E4DFD5]">
         <button
           type="button"
           onClick={() => setMobileAccordion(isOpen ? null : key)}
@@ -251,8 +253,8 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
         >
           <span className="text-sm font-bold text-[#141311]">{title}</span>
           <ChevronDown
-            className={`w-4 h-4 text-[#78716C] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isOpen ? 'rotate-180 text-[#D94E28]' : ''
+            className={`w-4 h-4 text-[#736E66] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              isOpen ? 'rotate-180 text-[#6D28D9]' : ''
             }`}
           />
         </button>
@@ -273,12 +275,12 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                     onClick={() => setMobileOpen(false)}
                     className={`block px-3 py-2.5 rounded-xl transition-colors ${
                       itemActive
-                        ? 'bg-white border border-[#E6E0D6] text-[#D94E28]'
-                        : 'text-[#141311] hover:bg-[#F3EFE8]'
+                        ? 'bg-[#F5F4F0] border border-[#E4DFD5] text-[#6D28D9]'
+                        : 'text-[#141311] hover:bg-[#FAF9F6]'
                     }`}
                   >
                     <div className="text-sm font-semibold">{item.label}</div>
-                    {item.desc ? <div className="text-[11px] text-[#78716C] mt-0.5">{item.desc}</div> : null}
+                    {item.desc ? <div className="text-[11px] text-[#736E66] mt-0.5">{item.desc}</div> : null}
                   </Link>
                 );
               })}
@@ -294,14 +296,13 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
       <header
         className={`fixed top-0 left-0 right-0 z-[60] transition-all duration-300 ${
           scrolled || mobileOpen
-            ? 'bg-[#FAF8F5]/96 backdrop-blur-md border-b border-[#E6E0D6] shadow-[0_4px_20px_-14px_rgba(20,19,17,0.14)]'
-            : 'bg-[#FAF8F5]/90 backdrop-blur-sm border-b border-[#E6E0D6]/70'
+            ? 'bg-[#F5F4F0]/94 backdrop-blur-xl border-b border-[#E4DFD5] shadow-[0_8px_30px_-18px_rgba(20,19,17,0.16)]'
+            : 'bg-[#F5F4F0]/80 backdrop-blur-md border-b border-transparent'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[74px] flex items-center justify-between gap-6">
           <Logo variant="light" />
 
-          {/* Desktop Nav — Driven by Live CMS Navigation */}
           <nav
             ref={navRef}
             className="hidden lg:flex items-center gap-1"
@@ -310,14 +311,14 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
             {productItems.length > 0 ? (
               renderDesktopMenu('product', 'Product', productItems, Boolean(isProductActive), 'w-[440px]')
             ) : (
-              <Link href="/product" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+              <Link href="/product" className="px-3.5 py-2 text-sm font-medium text-[#4B4742] hover:text-[#141311]">
                 Product
               </Link>
             )}
             {solutionItems.length > 0 ? (
               renderDesktopMenu('solutions', 'Solutions', solutionItems, Boolean(isSolutionsActive), 'w-[420px]')
             ) : (
-              <Link href="/use-cases" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+              <Link href="/use-cases" className="px-3.5 py-2 text-sm font-medium text-[#4B4742] hover:text-[#141311]">
                 Solutions
               </Link>
             )}
@@ -326,26 +327,39 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
               href={pricingNav?.href || '/pricing'}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full transition-colors ${
                 isPricingActive
-                  ? 'text-[#141311] bg-[#F3EFE8]/85'
-                  : 'text-[#3D3A35] hover:text-[#141311] hover:bg-[#F3EFE8]'
+                  ? 'text-[#141311] bg-[#ECE8DF]'
+                  : 'text-[#4B4742] hover:text-[#141311] hover:bg-[#ECE8DF]/70'
               }`}
             >
               {isPricingActive && (
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D94E28]" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#6D28D9]" aria-hidden="true" />
               )}
               <span>{pricingNav?.label || 'Pricing'}</span>
+            </Link>
+
+            <Link
+              href="/demo-studio"
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-full transition-colors ${
+                isDemoActive
+                  ? 'text-[#141311] bg-[#ECE8DF]'
+                  : 'text-[#4B4742] hover:text-[#141311] hover:bg-[#ECE8DF]/70'
+              }`}
+            >
+              {isDemoActive && (
+                <span className="w-1.5 h-1.5 rounded-full bg-[#0F766E]" aria-hidden="true" />
+              )}
+              <span>Live Studio</span>
             </Link>
 
             {resourceItems.length > 0 ? (
               renderDesktopMenu('resources', 'Resources', resourceItems, Boolean(isResourcesActive), 'w-[420px]')
             ) : (
-              <Link href="/resources" className="px-3.5 py-2 text-sm font-medium text-[#3D3A35] hover:text-[#141311]">
+              <Link href="/resources" className="px-3.5 py-2 text-sm font-medium text-[#4B4742] hover:text-[#141311]">
                 Resources
               </Link>
             )}
           </nav>
 
-          {/* Right Actions — Customer Workspace sessions ONLY (Super Admin Console stays isolated) */}
           <div className="hidden lg:flex items-center gap-3">
             {mounted && authUser && !isAdminRole(authUser) ? (
               <div className="relative" ref={userMenuRef}>
@@ -354,16 +368,16 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                   onClick={() => setUserMenuOpen((prev) => !prev)}
                   aria-expanded={userMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-white border border-[#E6E0D6] hover:border-[#CFC7BA] transition-all active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-full bg-white border border-[#DFD9CE] hover:border-[#141311] transition-all active:scale-[0.98] cursor-pointer"
                 >
-                  <span className="w-7 h-7 rounded-full bg-[#141311] text-[#FAF8F5] flex items-center justify-center text-xs font-bold">
+                  <span className="w-7 h-7 rounded-full bg-[#111114] text-white flex items-center justify-center text-xs font-bold">
                     {authUser.avatar || getUserInitials(authUser.name)}
                   </span>
                   <span className="text-sm font-semibold text-[#141311] max-w-[130px] truncate">
                     {authUser.name}
                   </span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#78716C] transition-transform duration-200 ${
+                    className={`w-3.5 h-3.5 text-[#736E66] transition-transform duration-200 ${
                       userMenuOpen ? 'rotate-180 text-[#141311]' : ''
                     }`}
                   />
@@ -372,30 +386,30 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                 <div
                   role="menu"
                   aria-hidden={!userMenuOpen}
-                  className={`absolute right-0 top-full mt-2 w-60 p-2 bg-white border border-[#E6E0D6] rounded-2xl shadow-paper-lg z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-right ${
+                  className={`absolute right-0 top-full mt-2 w-60 p-2 bg-white border border-[#E4DFD5] rounded-2xl shadow-[0_24px_60px_-24px_rgba(20,19,17,0.2)] z-50 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] origin-top-right ${
                     userMenuOpen
                       ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
                       : 'opacity-0 -translate-y-1.5 scale-[0.98] pointer-events-none'
                   }`}
                 >
-                  <div className="px-3 py-2 border-b border-[#E6E0D6] mb-1">
+                  <div className="px-3 py-2 border-b border-[#E4DFD5] mb-1">
                     <div className="text-xs font-bold text-[#141311] truncate">{authUser.name}</div>
-                    <div className="text-[11px] text-[#78716C] truncate">{authUser.email}</div>
+                    <div className="text-[11px] text-[#736E66] truncate">{authUser.email}</div>
                   </div>
                   <Link
                     href="/app"
                     tabIndex={userMenuOpen ? 0 : -1}
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#141311] hover:bg-[#FAF8F5] transition-colors"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#141311] hover:bg-[#F5F4F0] transition-colors"
                   >
-                    <LayoutDashboard className="w-3.5 h-3.5 text-[#D94E28]" />
+                    <LayoutDashboard className="w-3.5 h-3.5 text-[#6D28D9]" />
                     <span>Open Workspace</span>
                   </Link>
                   <button
                     type="button"
                     tabIndex={userMenuOpen ? 0 : -1}
                     onClick={handleSignOut}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-[#B91C1C] hover:bg-red-50 transition-colors cursor-pointer"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign out</span>
@@ -406,13 +420,13 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
               <>
                 <Link
                   href="/login"
-                  className="px-4 py-2 text-sm font-semibold text-[#3D3A35] hover:text-[#141311] transition-colors"
+                  className="px-4 py-2 text-sm font-semibold text-[#4B4742] hover:text-[#141311] transition-colors"
                 >
                   Sign in
                 </Link>
                 <Link
                   href="/register"
-                  className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold transition-all active:scale-[0.98]"
+                  className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#111114] hover:bg-[#6D28D9] text-white text-sm font-semibold transition-all active:scale-[0.98]"
                 >
                   <span>Start free</span>
                   <ArrowUpRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -421,11 +435,10 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
             )}
           </div>
 
-          {/* Animated 3-Bar -> X Mobile Hamburger Button */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="lg:hidden relative w-11 h-11 rounded-xl flex items-center justify-center text-[#141311] hover:bg-[#F3EFE8] active:scale-95 transition-all cursor-pointer"
+            className="lg:hidden relative w-11 h-11 rounded-xl flex items-center justify-center text-[#141311] hover:bg-[#ECE8DF] active:scale-95 transition-all cursor-pointer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-drawer"
@@ -451,23 +464,21 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
         </div>
       </header>
 
-      {/* Mobile Drawer Scrim Backdrop (Always Mounted for Smooth Fade) */}
       <div
         aria-hidden={!mobileOpen}
         onClick={() => setMobileOpen(false)}
-        className={`fixed inset-0 top-[72px] z-[55] bg-[#141311]/40 backdrop-blur-[2px] lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed inset-0 top-[74px] z-[55] bg-[#141311]/35 backdrop-blur-xs lg:hidden transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           mobileOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
       />
 
-      {/* Mobile Animated Slide-Down Navigation Drawer */}
       <div
         id="mobile-nav-drawer"
         role="dialog"
         aria-modal="true"
         aria-label="Mobile navigation"
         aria-hidden={!mobileOpen}
-        className={`fixed top-[72px] inset-x-0 z-[60] lg:hidden bg-[#FAF8F5] border-b border-[#E6E0D6] shadow-paper-lg max-h-[calc(100dvh-72px)] overflow-y-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed top-[74px] inset-x-0 z-[60] lg:hidden bg-[#FAF9F6] border-b border-[#E4DFD5] shadow-[0_24px_60px_-24px_rgba(20,19,17,0.22)] max-h-[calc(100dvh-74px)] overflow-y-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           mobileOpen
             ? 'opacity-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 -translate-y-4 pointer-events-none'
@@ -477,17 +488,31 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
           {productItems.length > 0 && renderMobileAccordion('product', 'Product', productItems)}
           {solutionItems.length > 0 && renderMobileAccordion('solutions', 'Solutions', solutionItems)}
 
-          <div className="border-b border-[#E6E0D6]">
+          <div className="border-b border-[#E4DFD5]">
             <Link
               href={pricingNav?.href || '/pricing'}
               tabIndex={mobileOpen ? 0 : -1}
               onClick={() => setMobileOpen(false)}
               className={`flex items-center justify-between py-3.5 px-1 text-sm font-bold transition-colors ${
-                isPricingActive ? 'text-[#D94E28]' : 'text-[#141311] hover:text-[#D94E28]'
+                isPricingActive ? 'text-[#6D28D9]' : 'text-[#141311] hover:text-[#6D28D9]'
               }`}
             >
               <span>{pricingNav?.label || 'Pricing'}</span>
-              <ArrowUpRight className="w-4 h-4 text-[#78716C]" />
+              <ArrowUpRight className="w-4 h-4 text-[#736E66]" />
+            </Link>
+          </div>
+
+          <div className="border-b border-[#E4DFD5]">
+            <Link
+              href="/demo-studio"
+              tabIndex={mobileOpen ? 0 : -1}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center justify-between py-3.5 px-1 text-sm font-bold transition-colors ${
+                isDemoActive ? 'text-[#0F766E]' : 'text-[#141311] hover:text-[#6D28D9]'
+              }`}
+            >
+              <span>Live Voice Studio</span>
+              <ArrowUpRight className="w-4 h-4 text-[#736E66]" />
             </Link>
           </div>
 
@@ -500,7 +525,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                   href="/app"
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold text-center transition-all active:scale-[0.99]"
+                  className="w-full py-3 rounded-full bg-[#111114] hover:bg-[#6D28D9] text-white text-sm font-semibold text-center transition-all active:scale-[0.99]"
                 >
                   Open Workspace ({authUser.name})
                 </Link>
@@ -508,7 +533,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                   type="button"
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={handleSignOut}
-                  className="w-full py-2.5 rounded-full bg-white border border-[#E6E0D6] text-sm font-semibold text-[#B91C1C] cursor-pointer"
+                  className="w-full py-2.5 rounded-full bg-white border border-[#D6D0C4] text-sm font-semibold text-red-600 cursor-pointer"
                 >
                   Sign out
                 </button>
@@ -519,7 +544,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                   href="/register"
                   tabIndex={mobileOpen ? 0 : -1}
                   onClick={() => setMobileOpen(false)}
-                  className="w-full py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-sm font-semibold text-center transition-all active:scale-[0.99]"
+                  className="w-full py-3 rounded-full bg-[#111114] hover:bg-[#6D28D9] text-white text-sm font-semibold text-center transition-all active:scale-[0.99]"
                 >
                   Start free workspace
                 </Link>
@@ -528,7 +553,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                     href="/login"
                     tabIndex={mobileOpen ? 0 : -1}
                     onClick={() => setMobileOpen(false)}
-                    className="py-2.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] text-sm font-semibold text-center"
+                    className="py-2.5 rounded-full bg-white border border-[#D6D0C4] text-[#141311] text-sm font-semibold text-center"
                   >
                     Sign in
                   </Link>
@@ -536,7 +561,7 @@ export function Header({ navigation }: { navigation?: NavigationResponse | null 
                     href="/book-demo"
                     tabIndex={mobileOpen ? 0 : -1}
                     onClick={() => setMobileOpen(false)}
-                    className="py-2.5 rounded-full bg-[#FDF0EC] border border-[#F5D2C5] text-[#BF3F1D] text-sm font-semibold text-center"
+                    className="py-2.5 rounded-full bg-[#ECE8DF] border border-[#D6D0C4] text-[#141311] text-sm font-semibold text-center"
                   >
                     Book Demo
                   </Link>

@@ -14,21 +14,22 @@ export function TestimonialsSection({ section }: { section?: WebsitePageSectionD
     ? content.items.filter((item: any) => item && item.quote && item.author)
     : [];
 
-  // Show ONLY verified customer stories published in Super Admin CMS (zero fabricated testimonials)
   if (stories.length === 0) {
     return null;
   }
 
   return (
-    <section className="py-20 sm:py-24 bg-[#FAF8F5] border-b border-[#E6E0D6]">
+    <section className="py-20 sm:py-24 bg-[#F5F4F0] border-b border-[#E4DFD5]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#736E66] mb-3">
             {content.eyebrow || 'Customer Outcomes'}
           </p>
-          <h2 className="font-editorial text-3xl sm:text-5xl text-[#141311] leading-[1.08]">
+          <h2 className="font-editorial text-4xl sm:text-5xl text-[#141311] leading-[1.04]">
             {section?.heading || 'Verified customer stories'}{' '}
-            {section?.subheading ? <span className="italic">{section.subheading}</span> : null}
+            {section?.subheading ? (
+              <span className="italic text-[#6D28D9]">{section.subheading}</span>
+            ) : null}
           </h2>
         </div>
 
@@ -36,11 +37,11 @@ export function TestimonialsSection({ section }: { section?: WebsitePageSectionD
           {stories.map((story, idx) => (
             <figure
               key={`${story.author}-${idx}`}
-              className="bg-white border border-[#E6E0D6] rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
+              className="editorial-card rounded-2xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 {story.stat ? (
-                  <span className="inline-block px-2.5 py-1 rounded-full bg-[#ECFDF3] text-[#166534] text-[11px] font-semibold mb-5">
+                  <span className="inline-block px-2.5 py-1 rounded-full bg-[#0F766E]/10 text-[#0F766E] text-[11px] font-semibold mb-5">
                     {story.stat}
                   </span>
                 ) : null}
@@ -48,9 +49,9 @@ export function TestimonialsSection({ section }: { section?: WebsitePageSectionD
                   &ldquo;{story.quote}&rdquo;
                 </blockquote>
               </div>
-              <figcaption className="mt-6 pt-4 border-t border-[#E6E0D6]">
+              <figcaption className="mt-6 pt-4 border-t border-[#E4DFD5]">
                 <div className="text-sm font-bold text-[#141311]">{story.author}</div>
-                <div className="text-xs text-[#78716C] mt-0.5">{story.role}</div>
+                <div className="text-xs text-[#736E66] mt-0.5">{story.role}</div>
               </figcaption>
             </figure>
           ))}

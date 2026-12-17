@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>External Website — EmperorNexus Widget Embed Test</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #17161d;
+      --muted: #5a5968;
+      --border: #e3dfd6;
+      --violet: #963dff;
+      --emerald: #059669;
+      --amber: #b45309;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+      padding: 32px 20px 100px;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .site-brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #efe6ff;
+      color: #5b16b8;
+      border: 1px solid #d9b8ff;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    h1 {
+      font-size: 28px;
+      line-height: 1.2;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 16px;
+      margin-bottom: 10px;
+    }
+    p.lead {
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .kv {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #faf9f6;
+      border: 1px solid var(--border);
+    }
+    .kv-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .kv-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      word-break: break-all;
+      color: var(--ink);
+    }
+    pre.snippet {
+      background: #0d0d14;
+      color: #e9e7f4;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    button.btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.btn-primary {
+      background: var(--violet);
+      border-color: var(--violet);
+      color: #ffffff;
+    }
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-ok {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .status-wait {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .status-err {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    ol.steps {
+      padding-left: 20px;
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    ol.steps strong {
+      color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header-bar">
+      <div>
+        <div class="site-brand">Aarav Home &amp; Living</div>
+        <div style="font-size: 12.5px; color: var(--muted);">Simulated External Customer Website (Separate Origin)</div>
+      </div>
+      <span class="badge">EmperorNexus Embed Harness</span>
+    </header>
+
+    <section class="card">
+      <h1>Third-Party Website Integration Test</h1>
+      <p class="lead">
+        This standalone HTML page simulates an external business website loading the copy-paste
+        EmperorNexus <code>&lt;script&gt;</code> snippet from a separate origin. Global page styles
+        intentionally stay light and neutral to verify Shadow DOM isolation.
+      </p>
+
+      <div class="grid-2">
+        <div class="kv">
+          <div class="kv-label">External Page Origin</div>
+          <div class="kv-val" id="diag-origin">detecting...</div>
+        </div>
+        <div class="kv">
+          <div class="kv-label">Widget Script Source</div>
+          <div class="kv-val" id="diag-script-src">detecting...</div>
+        </div>
+        <div class="kv">
+          <div class="kv-label">Widget API Base</div>
+          <div class="kv-val" id="diag-api-base">detecting...</div>
+        </div>
+        <div class="kv">
+          <div class="kv-label">Widget Public Key</div>
+          <div class="kv-val" id="diag-widget-key">detecting...</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Embedded Copy-Paste Snippet</h2>
+      <pre class="snippet" id="diag-snippet"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Shadow DOM &amp; Script Diagnostics</h2>
+      <div class="grid-2" style="margin-bottom: 12px;">
+        <div class="kv">
+          <div class="kv-label">Script Load Status</div>
+          <div id="diag-script-status"><span class="status-pill status-wait">Loading...</span></div>
+        </div>
+        <div class="kv">
+          <div class="kv-label">Shadow DOM Mount</div>
+          <div id="diag-shadow-status"><span class="status-pill status-wait">Waiting for ShadowRoot...</span></div>
+        </div>
+      </div>
+      <div class="kv">
+        <div class="kv-label">Detected Shadow DOM Summary</div>
+        <div class="kv-val" id="diag-shadow-details">No shadowRoot detected yet.</div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="btn-refresh-diag">Refresh Shadow DOM Status</button>
+        <button type="button" class="btn btn-primary" id="btn-open-widget">Open Widget Launcher</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Manual Reviewer &amp; E2E Verification Steps</h2>
+      <ol class="steps">
+        <li><strong>Inspect Shadow DOM:</strong> Confirm the diagnostic above reports an active open <code>shadowRoot</code> and the floating launcher button appears in the corner without breaking this page's light styling.</li>
+        <li><strong>AI Chat Tab:</strong> Open the widget, stay on the <strong>Chat</strong> tab, send a message (e.g. <em>"What are EmperorNexus pricing plans?"</em>), and verify the assistant replies.</li>
+        <li><strong>Call Now Tab:</strong> Switch to the <strong>Call Now</strong> tab, enter a Name and 10-digit Phone (e.g. <code>9825011001</code>), submit, and confirm the <strong>WhatsApp "Hi" permission status</strong> message appears.</li>
+        <li><strong>Voice Tab:</strong> Switch to the <strong>Voice</strong> tab and verify the browser voice session / <code>/embed/voice</code> popup action works cleanly.</li>
+      </ol>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      var webOrigin = (params.get('webOrigin') || params.get('webBase') || 'http://localhost:3000').replace(/\/+$/, '');
+      var apiBase = (params.get('apiBase') || webOrigin).replace(/\/+$/, '');
+      var widgetKey = (params.get('widgetKey') || 'enx_pub_emperornexus_flagship').trim();
+      var autoOpen = params.get('autoOpen') === '1' || params.get('autoOpen') === 'true';
+
+      var scriptSrc = webOrigin + '/embed/widget.js';
+
+      document.getElementById('diag-origin').textContent = window.location.origin;
+      document.getElementById('diag-script-src').textContent = scriptSrc;
+      document.getElementById('diag-api-base').textContent = apiBase;
+      document.getElementById('diag-widget-key').textContent = widgetKey;
+
+      var snippetText =
+        '<script\n' +
+        '  src="' + scriptSrc + '"\n' +
+        '  data-widget-key="' + widgetKey + '"\n' +
+        '  data-api-base="' + apiBase + '"\n' +
+        '  async\n' +
+        '><\/script>';
+      document.getElementById('diag-snippet').textContent = snippetText;
+
+      function setStatusBadge(containerId, text, cls) {
+        var el = document.getElementById(containerId);
+        while (el.firstChild) el.removeChild(el.firstChild);
+        var span = document.createElement('span');
+        span.className = 'status-pill ' + cls;
+        span.textContent = text;
+        el.appendChild(span);
+      }
+
+      function findWidgetShadowHost() {
+        var all = document.body.querySelectorAll('*');
+        for (var i = 0; i < all.length; i++) {
+          if (all[i].shadowRoot) {
+            return all[i];
+          }
+        }
+        return null;
+      }
+
+      function refreshShadowStatus() {
+        var host = findWidgetShadowHost();
+        if (!host || !host.shadowRoot) {
+          setStatusBadge('diag-shadow-status', 'Not mounted yet', 'status-wait');
+          document.getElementById('diag-shadow-details').textContent = 'No open shadowRoot found under document.body yet.';
+          return null;
+        }
+        var sr = host.shadowRoot;
+        var buttons = sr.querySelectorAll('button');
+        var inputs = sr.querySelectorAll('input, textarea');
+        setStatusBadge('diag-shadow-status', 'Mounted (' + (host.id || host.tagName.toLowerCase()) + ')', 'status-ok');
+        var labels = [];
+        for (var j = 0; j < buttons.length; j++) {
+          var t = (buttons[j].getAttribute('aria-label') || buttons[j].textContent || '').trim();
+          if (t) labels.push(t);
+        }
+        document.getElementById('diag-shadow-details').textContent =
+          'Host=<' + host.tagName.toLowerCase() + (host.id ? '#' + host.id : '') +
+          '>, nodes=' + sr.querySelectorAll('*').length +
+          ', buttons=[' + labels.slice(0, 8).join(', ') + ']' +
+          ', inputs=' + inputs.length;
+        return host;
+      }
+
+      function openWidgetLauncher() {
+        var host = findWidgetShadowHost();
+        if (!host || !host.shadowRoot) return false;
+        var launcher = host.shadowRoot.querySelector('button.enx-launcher');
+        if (launcher) {
+          launcher.click();
+          setTimeout(refreshShadowStatus, 150);
+          return true;
+        }
+        var buttons = host.shadowRoot.querySelectorAll('button');
+        if (buttons.length > 0) {
+          buttons[buttons.length - 1].click();
+          setTimeout(refreshShadowStatus, 150);
+          return true;
+        }
+        return false;
+      }
+
+      document.getElementById('btn-refresh-diag').addEventListener('click', refreshShadowStatus);
+      document.getElementById('btn-open-widget').addEventListener('click', openWidgetLauncher);
+
+      var scriptEl = document.createElement('script');
+      scriptEl.src = scriptSrc;
+      scriptEl.setAttribute('data-widget-key', widgetKey);
+      scriptEl.setAttribute('data-api-base', apiBase);
+      scriptEl.async = true;
+
+      scriptEl.addEventListener('load', function () {
+        setStatusBadge('diag-script-status', 'Script Loaded (200)', 'status-ok');
+        var attempts = 0;
+        var timer = setInterval(function () {
+          attempts++;
+          var host = refreshShadowStatus();
+          if (host) {
+            clearInterval(timer);
+            if (autoOpen) {
+              setTimeout(openWidgetLauncher, 150);
+            }
+          } else if (attempts >= 30) {
+            clearInterval(timer);
+          }
+        }, 150);
+      });
+
+      scriptEl.addEventListener('error', function () {
+        setStatusBadge('diag-script-status', 'Script Load Failed', 'status-err');
+      });
+
+      document.body.appendChild(scriptEl);
+    })();
+  </script>
+</body>
+</html>

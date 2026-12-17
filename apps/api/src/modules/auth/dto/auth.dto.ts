@@ -12,7 +12,7 @@ import {
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class LoginRequestDto {
-  @ApiProperty({ example: 'client@talknex.com' })
+  @ApiProperty({ example: 'client@emperornexus.com' })
   @IsEmail()
   @IsNotEmpty()
   @MaxLength(255)

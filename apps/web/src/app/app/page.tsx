@@ -133,7 +133,7 @@ export default function PortalOverviewPage() {
       hint: `${kpis.totalTalkMinutes ?? 0} min · Inspect logs →`,
       href: '/app/calls',
       icon: PhoneCall,
-      accent: 'text-[#D94E28] bg-[#FDF0EC] border-[#FADBD1]'
+      accent: 'text-[#963DFF] bg-[#F5EEFF] border-[#FADBD1]'
     },
     {
       label: 'Wallet Balance',
@@ -149,7 +149,7 @@ export default function PortalOverviewPage() {
       hint: 'Open live handoffs →',
       href: '/app/inbox',
       icon: Inbox,
-      accent: 'text-[#D94E28] bg-[#F3EFE8] border-[#E6E0D6]'
+      accent: 'text-[#963DFF] bg-[#F3EFE8] border-[#E6E0D6]'
     }
   ];
 
@@ -206,7 +206,7 @@ export default function PortalOverviewPage() {
               </div>
               <div>
                 <div className="text-2xl font-extrabold text-[#141311] tabular-nums">{card.value}</div>
-                <div className="text-[11px] font-semibold text-[#D94E28] mt-1 group-hover:translate-x-0.5 transition-transform">
+                <div className="text-[11px] font-semibold text-[#963DFF] mt-1 group-hover:translate-x-0.5 transition-transform">
                   {card.hint}
                 </div>
               </div>
@@ -223,7 +223,7 @@ export default function PortalOverviewPage() {
               <h3 className="text-sm font-bold text-[#141311]">Call Volume &amp; Qualified Leads</h3>
               <p className="text-xs text-[#57534E]">Daily conversation throughput and conversion trend</p>
             </div>
-            <Link href="/app/agents" className="text-xs font-semibold text-[#D94E28] hover:underline flex items-center gap-1">
+            <Link href="/app/agents" className="text-xs font-semibold text-[#963DFF] hover:underline flex items-center gap-1">
               <Bot className="w-3.5 h-3.5" />
               <span>{kpis.activeAgents} Active Agents</span>
             </Link>
@@ -257,7 +257,7 @@ export default function PortalOverviewPage() {
                         title={`${pt.totalCalls} calls`}
                       />
                       <div
-                        className="w-3 sm:w-4 rounded-t bg-[#D94E28] transition-all"
+                        className="w-3 sm:w-4 rounded-t bg-[#963DFF] transition-all"
                         style={{ height: `${leadHeight}px` }}
                         title={`${pt.qualifiedLeads} qualified leads`}
                       />
@@ -296,7 +296,7 @@ export default function PortalOverviewPage() {
                           ? 'bg-rose-500/15 text-[#B91C1C]'
                           : item.severity === 'warning'
                           ? 'bg-amber-500/15 text-[#B45309]'
-                          : 'bg-[#FDF0EC] text-[#BF3F1D]'
+                          : 'bg-[#F5EEFF] text-[#7F22FE]'
                       }`}
                     >
                       {item.actionLabel} →
@@ -319,7 +319,7 @@ export default function PortalOverviewPage() {
           </div>
           <Link
             href="/app/calls"
-            className="text-xs font-bold text-[#D94E28] hover:underline inline-flex items-center gap-1"
+            className="text-xs font-bold text-[#963DFF] hover:underline inline-flex items-center gap-1"
           >
             <span>View All</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export default function PortalOverviewPage() {
                       {call.durationSeconds}s
                     </td>
                     <td className="py-3 pl-4 text-right">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#D94E28] border border-[#D1FAE5]">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#963DFF] border border-[#D1FAE5]">
                         {call.status}
                       </span>
                     </td>

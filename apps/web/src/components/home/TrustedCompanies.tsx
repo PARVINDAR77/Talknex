@@ -12,28 +12,28 @@ export function TrustedCompanies({ stats }: TrustedCompaniesProps) {
     {
       value:
         stats.supportedLanguagesCount > 0
-          ? String(stats.supportedLanguagesCount)
+          ? `${stats.supportedLanguagesCount} Languages`
           : 'Multilingual',
-      label: 'Configured Indian & regional languages'
+      label: 'Configured Indian & regional voices'
     },
     {
       value:
         stats.activeChannels.length > 0
           ? `${stats.activeChannels.length} Channels`
-          : 'Phone + WA',
-      label: stats.activeChannels.join(' · ') || 'Unified voice & follow-up'
+          : 'Voice · Chat · Script',
+      label: stats.activeChannels.join(' · ') || 'Unified voice, chat & website script'
     },
     {
       value:
         stats.activeIntegrationsCount > 0
           ? `${stats.activeIntegrationsCount} Native`
-          : 'Open Webhooks',
-      label: 'CRM, calendar & messaging integrations'
+          : 'Open Integrations',
+      label: 'CRM, WhatsApp & website connectors'
     },
     stats.measuredAvgLatencyMs
       ? {
           value: `${stats.measuredAvgLatencyMs} ms`,
-          label: `Measured avg latency (${stats.totalCallsHandled.toLocaleString('en-IN')} calls)`
+          label: `Measured avg reply (${stats.totalCallsHandled.toLocaleString('en-IN')} calls)`
         }
       : {
           value:
@@ -42,21 +42,21 @@ export function TrustedCompanies({ stats }: TrustedCompaniesProps) {
               : `${stats.activeUseCasesCount} Playbooks`,
           label:
             stats.totalSipChannels > 0
-              ? 'Active concurrent SIP capacity'
-              : 'Configured industry call playbooks'
+              ? 'Active concurrent calling capacity'
+              : 'Configured industry playbooks'
         }
   ];
 
   return (
-    <section className="bg-[#F3EFE8] border-b border-[#E6E0D6] py-8">
+    <section className="bg-white border-b border-[#E4DFD5] py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E6E0D6]">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-0 lg:divide-x lg:divide-[#E4DFD5]">
           {items.map((item, idx) => (
             <div key={item.label} className={`flex flex-col ${idx > 0 ? 'lg:pl-8' : ''}`}>
               <span className="font-mono text-lg sm:text-xl font-semibold text-[#141311] tabular-nums">
                 {item.value}
               </span>
-              <span className="text-xs sm:text-[13px] text-[#57534E] mt-0.5">{item.label}</span>
+              <span className="text-xs sm:text-[13px] text-[#736E66] mt-0.5">{item.label}</span>
             </div>
           ))}
         </div>

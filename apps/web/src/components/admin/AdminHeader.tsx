@@ -56,7 +56,7 @@ export function AdminHeader({
   };
 
   const adminName = adminUser?.name || 'Platform Administrator';
-  const adminEmail = adminUser?.email || 'admin@talknex.com';
+  const adminEmail = adminUser?.email || 'admin@emperornexus.com';
   const adminAvatar =
     adminUser?.avatar ||
     adminName
@@ -114,7 +114,7 @@ export function AdminHeader({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Find organization..."
-            className="w-full bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#8A837A] focus:outline-none focus:border-[#D94E28] focus:bg-white transition-colors"
+            className="w-full bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#8A837A] focus:outline-none focus:border-[#963DFF] focus:bg-white transition-colors"
           />
         </form>
 
@@ -141,7 +141,7 @@ export function AdminHeader({
               <p className="text-xs font-semibold text-[#141311] leading-tight truncate max-w-[140px]">
                 {adminName}
               </p>
-              <p className="text-[11px] text-[#D94E28] font-medium">Super Admin</p>
+              <p className="text-[11px] text-[#963DFF] font-medium">Super Admin</p>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-[#6B655D]" />
           </button>

@@ -347,7 +347,7 @@ export default function AdminAiProvidersPage() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add Engine
@@ -377,7 +377,7 @@ export default function AdminAiProvidersPage() {
                   key={p.id}
                   className={`bg-white rounded-2xl border p-5 flex flex-col justify-between transition-all ${
                     p.isDefault
-                      ? 'border-[#D94E28] ring-1 ring-[#D94E28]/20 shadow-sm'
+                      ? 'border-[#963DFF] ring-1 ring-[#963DFF]/20 shadow-sm'
                       : p.isActive
                         ? 'border-[#E6E2DA]'
                         : 'border-[#E6E2DA] opacity-65'
@@ -391,7 +391,7 @@ export default function AdminAiProvidersPage() {
                             {p.category} · Priority #{p.priority}
                           </span>
                           {p.isDefault && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D94E28]/10 text-[#D94E28] text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#963DFF]/10 text-[#963DFF] text-[10px] font-bold">
                               <Star className="w-2.5 h-2.5 fill-current" />
                               ACTIVE DEFAULT
                             </span>
@@ -515,7 +515,7 @@ export default function AdminAiProvidersPage() {
                           type="button"
                           disabled={switchingId === p.id}
                           onClick={() => handleSetDefault(p)}
-                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold cursor-pointer"
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold cursor-pointer"
                         >
                           <Star className="w-3 h-3" />
                           {switchingId === p.id ? 'Switching...' : 'Switch Active'}
@@ -526,7 +526,7 @@ export default function AdminAiProvidersPage() {
                         onClick={() => openConfigureModal(p)}
                         className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E6E2DA] bg-[#FAF8F5] hover:bg-[#EFECE6] text-[#141311] font-semibold cursor-pointer"
                       >
-                        <KeyRound className="w-3 h-3 text-[#D94E28]" />
+                        <KeyRound className="w-3 h-3 text-[#963DFF]" />
                         Key & Limit
                       </button>
                     </div>
@@ -538,7 +538,7 @@ export default function AdminAiProvidersPage() {
                         onClick={() => handleTest(p)}
                         className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] text-[#141311] font-semibold cursor-pointer"
                       >
-                        <Activity className="w-3 h-3 text-[#D94E28]" />
+                        <Activity className="w-3 h-3 text-[#963DFF]" />
                         {testingId === p.id ? 'Testing...' : 'Test Live'}
                       </button>
                       <button
@@ -678,7 +678,7 @@ export default function AdminAiProvidersPage() {
               type="checkbox"
               checked={editForm.autoFailover}
               onChange={(e) => setEditForm({ ...editForm, autoFailover: e.target.checked })}
-              className="rounded accent-[#D94E28]"
+              className="rounded accent-[#963DFF]"
             />
             <span className="font-semibold text-[#141311]">
               Automatically fail over to next engine if quota reaches 100% or errors occur
@@ -696,7 +696,7 @@ export default function AdminAiProvidersPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Configuration'}
             </button>
@@ -829,7 +829,7 @@ export default function AdminAiProvidersPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold cursor-pointer"
             >
               {saving ? 'Adding...' : 'Add Engine'}
             </button>

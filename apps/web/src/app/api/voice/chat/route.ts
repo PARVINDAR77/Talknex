@@ -12,7 +12,6 @@ const MAX_CHAT_BODY_BYTES = 32_768;
 interface LiveCatalogSnapshot {
   fetchedAt: number;
   brandName: string;
-  companyName: string;
   supportEmail: string;
   plansSummary: string;
   faqsSummary: string;
@@ -47,9 +46,12 @@ async function fetchLiveCatalog(): Promise<LiveCatalogSnapshot> {
     safeGet('/faqs')
   ]);
 
-  const brandName = settings?.brandName || 'TalkNex';
-  const companyName = settings?.companyName || 'Emperor Smart Solutions';
-  const supportEmail = settings?.supportEmail || 'support@talknex.com';
+  const rawBrand = settings?.brandName || 'EmperorNexus';
+  const brandName = rawBrand.toLowerCase().includes('talknex') ? 'EmperorNexus' : rawBrand;
+  const rawEmail = settings?.supportEmail || 'support@emperornexus.com';
+  const supportEmail = rawEmail.toLowerCase().includes('talknex')
+    ? 'support@emperornexus.com'
+    : rawEmail;
 
   const planLines = Array.isArray(plans)
     ? plans
@@ -68,28 +70,28 @@ async function fetchLiveCatalog(): Promise<LiveCatalogSnapshot> {
   cachedCatalog = {
     fetchedAt: now,
     brandName,
-    companyName,
     supportEmail,
-    plansSummary: planLines.length > 0 ? planLines.join('; ') : 'Visit the pricing page for current plans.',
+    plansSummary:
+      planLines.length > 0 ? planLines.join('; ') : 'Visit emperornexus.com/pricing for current plans.',
     faqsSummary: faqLines.join(' | ')
   };
   return cachedCatalog;
 }
 
 function buildSystemPrompt(catalog: LiveCatalogSnapshot): string {
-  return `You are the live Voice Representative for ${catalog.brandName} (built by ${catalog.companyName}).
+  return `You are the live AI Voice & Platform Representative for ${catalog.brandName} (https://emperornexus.com).
 You are speaking live with a prospective customer on the website.
 
 STRICT RULES:
-1. Discuss ONLY ${catalog.brandName} voice calling solutions, pricing, integrations, compliance, and business use cases. Politely decline off-topic questions.
+1. Discuss ONLY ${catalog.brandName} solutions: AI voice calls (Phone & WhatsApp), AI website & WhatsApp chat, 1-line website script & API integration, pricing, and business use cases. Politely decline off-topic questions.
 2. Mirror the caller's language (Gujarati, Hindi/Hinglish, or Indian English) naturally.
 3. Quote ONLY the live verified data below — never invent unverified percentages or claims.
 4. Keep every spoken answer concise (1 to 3 short natural sentences) with zero markdown formatting.
 
 LIVE VERIFIED PLATFORM DATA:
-- Brand: ${catalog.brandName} by ${catalog.companyName} (Support: ${catalog.supportEmail})
+- Platform: ${catalog.brandName} (https://emperornexus.com · Support: ${catalog.supportEmail})
 - Live Pricing Plans: ${catalog.plansSummary}
-- Key FAQs: ${catalog.faqsSummary || 'Phone SIP and WhatsApp Business calling with Hindi, Gujarati, and English support.'}`;
+- Key FAQs: ${catalog.faqsSummary || 'Phone & WhatsApp AI voice calls, AI website chat, and 1-line copy-paste script integration with Hindi, Gujarati, and English support.'}`;
 }
 
 function isOutOfDomainQuery(text: string): boolean {
@@ -148,14 +150,14 @@ export async function POST(req: NextRequest) {
 
     if (isOutOfDomainQuery(lastUserMessage)) {
       return NextResponse.json({
-        answer: `I am trained specifically to help with ${catalog.brandName} voice calling solutions by ${catalog.companyName}. How can I assist you with our voice agents, plans, or WhatsApp calling?`,
+        answer: `I am trained specifically to help with ${catalog.brandName} AI voice calls, AI chat, and website script integrations. How can I assist you today?`,
         model: 'guardrail'
       });
     }
 
     if (!GROQ_API_KEY) {
       return NextResponse.json({
-        answer: `${catalog.brandName} offers live plans starting with ${catalog.plansSummary}. You can also book a tailored walkthrough from our Book Demo page or contact ${catalog.supportEmail}.`,
+        answer: `${catalog.brandName} unifies AI voice calls, AI chat, and a copy-paste website script. Plans start with ${catalog.plansSummary}. You can also request an instant Call Now callback on WhatsApp or email ${catalog.supportEmail}.`,
         model: 'live-catalog'
       });
     }

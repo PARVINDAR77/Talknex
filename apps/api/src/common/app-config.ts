@@ -11,7 +11,8 @@ import { TransformInterceptor } from './interceptors/transform.interceptor';
 
 export function getAllowedCorsOrigins(): Set<string> {
   const raw =
-    process.env.CORS_ORIGIN ?? 'http://localhost:3000,https://talknex.com';
+    process.env.CORS_ORIGIN ??
+    'http://localhost:3000,https://emperornexus.com,https://www.emperornexus.com,https://talknex.com';
   return new Set(
     raw
       .split(',')
@@ -50,6 +51,7 @@ export function configureApp(app: INestApplication): void {
       hsts: isProd
         ? { maxAge: 31536000, includeSubDomains: true, preload: true }
         : false,
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       crossOriginEmbedderPolicy: false
     })
   );
@@ -78,25 +80,46 @@ export function configureApp(app: INestApplication): void {
 
   app.use(cookieParser());
 
-  app.enableCors({
-    origin: (origin, callback) => {
-      const allowed = getAllowedCorsOrigins();
-      if (!origin || allowed.has(origin)) {
-        callback(null, true);
-      } else {
-        callback(new ForbiddenException('CORS origin denied'), false);
-      }
-    },
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: [
-      'Content-Type',
-      'Authorization',
-      'X-CSRF-Token',
-      'Idempotency-Key',
-      'X-Request-Id',
-      'X-Razorpay-Signature'
-    ],
-    credentials: true
+  app.enableCors((req: any, callback: (err: Error | null, options?: any) => void) => {
+    const reqPath = String(req?.path || req?.originalUrl || '').split('?')[0];
+    if (reqPath.startsWith('/api/v1/widget')) {
+      callback(null, {
+        origin: true,
+        credentials: false,
+        methods: ['GET', 'HEAD', 'POST', 'OPTIONS'],
+        allowedHeaders: [
+          'Content-Type',
+          'X-Widget-Key',
+          'X-Request-Id',
+          'Idempotency-Key'
+        ]
+      });
+      return;
+    }
+
+    callback(null, {
+      origin: (
+        origin: string | undefined,
+        originCallback: (err: Error | null, allow?: boolean) => void
+      ) => {
+        const allowed = getAllowedCorsOrigins();
+        if (!origin || allowed.has(origin)) {
+          originCallback(null, true);
+        } else {
+          originCallback(new ForbiddenException('CORS origin denied'), false);
+        }
+      },
+      methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-CSRF-Token',
+        'Idempotency-Key',
+        'X-Request-Id',
+        'X-Razorpay-Signature'
+      ],
+      credentials: true
+    });
   });
 
   app.setGlobalPrefix('api/v1');

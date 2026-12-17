@@ -8,18 +8,20 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { VoiceCallWidget } from '../voice/VoiceCallWidget';
 import { CookieConsentBanner } from './CookieConsentBanner';
+import { SmoothScrollProvider } from '../shared/SmoothScrollProvider';
 
 export function ShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const isAdmin = pathname?.startsWith('/admin');
   const isPortal = pathname === '/app' || pathname?.startsWith('/app/');
   const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isEmbedPage = pathname?.startsWith('/embed');
 
   const [navigation, setNavigation] = useState<NavigationResponse | null>(null);
   const [settings, setSettings] = useState<WebsiteSettingModel | null>(null);
 
   useEffect(() => {
-    if (isAdmin || isPortal || isAuthPage) return;
+    if (isAdmin || isPortal || isAuthPage || isEmbedPage) return;
     let active = true;
     Promise.all([api.getNavigation(), api.getWebsiteSettings()]).then(([nav, site]) => {
       if (!active) return;
@@ -29,7 +31,11 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isAdmin, isPortal, isAuthPage]);
+  }, [isAdmin, isPortal, isAuthPage, isEmbedPage]);
+
+  if (isEmbedPage) {
+    return <div className="min-h-screen bg-[#F5F4F0] text-[#141311]">{children}</div>;
+  }
 
   if (isAdmin) {
     return <div className="min-h-screen bg-[#FAF8F5] text-[#141311]">{children}</div>;
@@ -41,20 +47,22 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#141311]">
+      <div className="min-h-screen bg-[#F5F4F0] text-[#141311]">
         {children}
-        <CookieConsentBanner />
+        <CookieConsentBanner variant="light" />
       </div>
     );
   }
 
   return (
-    <>
-      <Header navigation={navigation} />
-      <main className="flex-1 overflow-x-clip">{children}</main>
-      <Footer navigation={navigation} settings={settings} />
-      <VoiceCallWidget />
-      <CookieConsentBanner />
-    </>
+    <SmoothScrollProvider>
+      <div className="min-h-screen flex flex-col bg-[#F5F4F0] text-[#141311]">
+        <Header navigation={navigation} />
+        <main className="flex-1 overflow-x-clip">{children}</main>
+        <Footer navigation={navigation} settings={settings} />
+        <VoiceCallWidget />
+        <CookieConsentBanner variant="light" />
+      </div>
+    </SmoothScrollProvider>
   );
 }

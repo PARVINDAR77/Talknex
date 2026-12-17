@@ -18,55 +18,55 @@ interface PageSeedDef {
 const CMS_PAGES: PageSeedDef[] = [
   {
     slug: 'home',
-    title: 'TalkNex — Autonomous AI Voice Agents for India',
-    description: 'Natural Hindi, Gujarati, and English phone and WhatsApp voice agents for Indian businesses.',
-    metaTitle: 'TalkNex — AI Voice Calling & WhatsApp Agents for India',
-    metaDescription: 'Automate inbound reception, outbound qualification, and WhatsApp voice follow-ups in Hindi, Gujarati, and English.',
+    title: 'EmperorNexus — Unified AI Voice Calls, AI Chat & Website Script Platform',
+    description: 'Natural Hindi, Gujarati, and English AI voice calls, AI chat, and 1-line website integration for modern businesses.',
+    metaTitle: 'EmperorNexus — AI Voice Calling, AI Chat & Website Automation',
+    metaDescription: 'Deploy AI voice calls, AI website & WhatsApp chat, and WhatsApp-verified Call Now callbacks from one unified platform.',
     sections: [
       {
         sectionKey: 'hero',
-        heading: 'Every lead called in seconds, in the',
-        subheading: 'language they trust.',
+        heading: 'AI voice calls, chat & instant callbacks,',
+        subheading: 'live on your website in minutes.',
         orderIndex: 1,
         content: {
-          eyebrow: 'Phone & WhatsApp Voice Agents · Built for India',
+          eyebrow: 'Unified AI Voice, Chat & 1-Line Website Script',
           description:
-            'Natural Hindi, Gujarati, and English voice agents that qualify buyers, book visits, and follow up on WhatsApp — automatically.',
+            'Turn any website and business line into an autonomous AI voice and chat desk in Hindi, Gujarati, and English — with WhatsApp-verified Call Now callbacks.',
           primaryCtaLabel: 'Start free workspace',
           primaryCtaHref: '/register',
-          secondaryCtaLabel: 'Talk to TalkNex live'
+          secondaryCtaLabel: 'Talk to EmperorNexus live'
         }
       },
       {
         sectionKey: 'dual-channel',
-        heading: 'Phone calling and WhatsApp voice,',
+        heading: 'AI voice calls, AI chat, and 1-line website script,',
         subheading: 'working as one team.',
         orderIndex: 2,
         content: {
-          eyebrow: 'Dual-Channel Reach',
+          eyebrow: 'Three Unified Pillars',
           description:
-            'Most platforms stop at a single missed phone ring. TalkNex combines Indian phone lines and WhatsApp Business calling under one shared agent memory so fewer leads slip away.',
+            'EmperorNexus unifies Indian phone lines, official WhatsApp Business voice & chat, and an embeddable website script under one shared business brain.',
           cards: [
             {
-              step: '01 · OUTBOUND & INBOUND PHONE',
+              step: '01 · AI VOICE CALLS',
               icon: 'phone',
-              title: 'Instant phone calling on every Indian mobile',
+              title: 'Inbound & outbound Phone + WhatsApp voice calling',
               description:
-                'Reach new leads moments after an ad click or form submission. TalkNex speaks naturally, pauses politely when callers interrupt, and scales across concurrent lines.'
+                'Reach new leads moments after an enquiry or answer incoming calls 24/7. EmperorNexus speaks naturally, handles interruptions politely, and scales across concurrent lines.'
             },
             {
-              step: '02 · WHATSAPP VOICE & FOLLOW-UP',
+              step: '02 · AI WEBSITE & WHATSAPP CHAT',
               icon: 'whatsapp',
-              title: 'Smart WhatsApp fallback when calls go missed',
+              title: 'Shared knowledge brain with live CRM & order lookups',
               description:
-                'When a buyer misses a phone call, TalkNex sends a branded WhatsApp message letting them speak directly on WhatsApp — and shares brochures or booking links in the same chat.'
+                'Answer visitor questions on your website and WhatsApp with one trained brain, share branded brochures and setup guides on WhatsApp, and run live order lookups.'
             },
             {
-              step: '03 · QUALIFIED LEAD HANDOFF',
+              step: '03 · COPY-PASTE <SCRIPT> & API',
               icon: 'handoff',
-              title: 'Qualified buyers delivered straight to your team',
+              title: 'Embed voice, chat & Call Now on any site in 60 seconds',
               description:
-                'Every completed call is scored as Hot, Warm, or Cold with extracted budget, timeline, and recording — pushed straight to your CRM or transferred live to a human representative.'
+                'Paste one script tag or connect our REST API to unlock live web voice calls, AI chat, and WhatsApp-verified Call Now callbacks with domain-level security.'
             }
           ]
         }
@@ -78,22 +78,22 @@ const CMS_PAGES: PageSeedDef[] = [
         orderIndex: 3,
         content: {
           eyebrow: 'Three Simple Steps',
-          description: 'No complex setup or lengthy onboarding. Launch directly from your TalkNex workspace.',
+          description: 'No complex setup or lengthy onboarding. Launch directly from your EmperorNexus workspace.',
           steps: [
             {
               number: '01',
               title: 'Train on your business',
-              description: 'Upload your pricing PDFs, brochures, FAQs, or paste your website URL so the voice agent knows your exact offerings.'
+              description: 'Upload your pricing PDFs, brochures, FAQs, or paste your website URL so your AI knows your exact offerings.'
             },
             {
               number: '02',
-              title: 'Connect phone & WhatsApp',
-              description: 'Link an Indian business phone line and your official WhatsApp Business number with DND and calling-hour guardrails built in.'
+              title: 'Paste 1 script or connect Phone & WhatsApp',
+              description: 'Embed our copy-paste website script on your domain or link an Indian phone line and official WhatsApp Business number.'
             },
             {
               number: '03',
               title: 'Launch & review qualified leads',
-              description: 'Start inbound or outbound campaigns and watch live transcripts, lead scores, and booked appointments appear in your workspace.'
+              description: 'Start inbound, outbound, or Call Now campaigns and watch live transcripts, lead scores, and booked appointments appear in your workspace.'
             }
           ]
         }
@@ -126,20 +126,20 @@ const CMS_PAGES: PageSeedDef[] = [
   },
   {
     slug: 'about',
-    title: 'About TalkNex & Emperor Smart Solutions',
-    description: 'Engineering reliable Indian voice AI infrastructure for modern sales and customer operations.',
-    metaTitle: 'About Us | TalkNex by Emperor Smart Solutions',
-    metaDescription: 'Learn about Emperor Smart Solutions and the engineering principles behind TalkNex AI voice agents.',
+    title: 'About EmperorNexus',
+    description: 'Engineering unified AI voice calling, AI chat, and website automation infrastructure for modern businesses.',
+    metaTitle: 'About Us | EmperorNexus',
+    metaDescription: 'Learn about EmperorNexus and the principles behind our unified AI voice, chat, and website integration platform.',
     sections: [
       {
         sectionKey: 'hero',
         heading: 'Built in India for the way',
-        subheading: 'India actually talks.',
+        subheading: 'modern businesses converse.',
         orderIndex: 1,
         content: {
-          eyebrow: 'About Emperor Smart Solutions',
+          eyebrow: 'About EmperorNexus',
           description:
-            'TalkNex is engineered by Emperor Smart Solutions to replace rigid IVR menus and slow manual follow-ups with natural multilingual phone and WhatsApp voice agents.'
+            'EmperorNexus replaces rigid IVR menus, disconnected chatbots, and slow manual follow-ups with unified multilingual AI voice calls, AI chat, and 1-line website integration.'
         }
       },
       {
@@ -172,10 +172,10 @@ const CMS_PAGES: PageSeedDef[] = [
   },
   {
     slug: 'how-it-works',
-    title: 'How TalkNex Works',
-    description: 'Four clear stages from uploading your business knowledge to automated calls and CRM sync.',
-    metaTitle: 'How It Works | TalkNex AI Voice Agents',
-    metaDescription: 'See how TalkNex trains on your business documents, connects to Indian phone and WhatsApp lines, and delivers qualified leads.',
+    title: 'How EmperorNexus Works',
+    description: 'Four clear stages from uploading your business knowledge to automated voice calls, website chat, and CRM sync.',
+    metaTitle: 'How It Works | EmperorNexus AI Platform',
+    metaDescription: 'See how EmperorNexus trains on your business documents, embeds on your website, connects Indian phone and WhatsApp lines, and delivers qualified leads.',
     sections: [
       {
         sectionKey: 'steps',
@@ -212,9 +212,9 @@ const CMS_PAGES: PageSeedDef[] = [
   },
   {
     slug: 'product',
-    title: 'TalkNex Product Suite',
-    description: 'Unified phone and WhatsApp voice automation modules built for Indian teams.',
-    metaTitle: 'Product Overview | TalkNex AI Voice Platform',
+    title: 'EmperorNexus Product Suite',
+    description: 'Unified AI voice calling, AI chat, and website embed modules built for modern teams.',
+    metaTitle: 'Product Overview | EmperorNexus AI Platform',
     metaDescription: 'Explore AI Voice Agents, Outbound Campaigns, Inbound Reception, Lead Qualification, Appointment Booking, Analytics, and Integrations.',
     sections: [
       {
@@ -292,7 +292,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-ai-voice-agents',
     title: 'AI Voice Agents',
     description: 'Natural multilingual voice agents trained strictly on your business knowledge.',
-    metaTitle: 'AI Voice Agents | TalkNex',
+    metaTitle: 'AI Voice Agents | EmperorNexus',
     metaDescription: 'Deploy human-like Hindi, Gujarati, and English voice agents trained on your PDFs, brochures, and FAQs.',
     sections: [
       {
@@ -308,7 +308,7 @@ const CMS_PAGES: PageSeedDef[] = [
             { title: 'Natural Barge-In Handling', description: 'When a caller speaks mid-sentence, the agent pauses cleanly and responds to their new question without talking over them.' },
             { title: 'Multilingual Code-Mixing', description: 'Switch seamlessly between Hindi, Gujarati, Hinglish, and Indian English within the same phone call.' },
             { title: 'Grounded Knowledge Retrieval', description: 'Upload pricing sheets, project brochures, and FAQs so agents quote verified figures instead of guessing.' },
-            { title: 'Live Human Escalation', description: 'Transfer ready-to-buy callers directly to your sales desk or ring your team inside the TalkNex Live Inbox.' }
+            { title: 'Live Human Escalation', description: 'Transfer ready-to-buy callers directly to your sales desk or ring your team inside the EmperorNexus Live Inbox.' }
           ]
         }
       }
@@ -318,7 +318,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-outbound-calling',
     title: 'Outbound Campaigns',
     description: 'Compliant automated outbound phone and WhatsApp follow-up campaigns.',
-    metaTitle: 'Outbound Voice Campaigns | TalkNex',
+    metaTitle: 'Outbound Voice Campaigns | EmperorNexus',
     metaDescription: 'Automate high-volume outbound qualification, reminders, and COD verification calls with built-in TRAI and DND compliance.',
     sections: [
       {
@@ -344,7 +344,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-inbound-calling',
     title: 'Inbound Receptionist',
     description: 'Always-on phone and WhatsApp receptionist with live human transfer.',
-    metaTitle: 'Inbound AI Receptionist | TalkNex',
+    metaTitle: 'Inbound AI Receptionist | EmperorNexus',
     metaDescription: 'Answer incoming customer calls around the clock without hold music or frustrating keypad IVRs.',
     sections: [
       {
@@ -370,7 +370,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-lead-qualification',
     title: 'Lead Qualification',
     description: 'Structured discovery, scoring, and instant CRM sync on every call.',
-    metaTitle: 'AI Lead Qualification | TalkNex',
+    metaTitle: 'AI Lead Qualification | EmperorNexus',
     metaDescription: 'Automatically capture buyer budget, timeline, and requirements during natural calls and deliver Hot leads to your sales team.',
     sections: [
       {
@@ -381,7 +381,7 @@ const CMS_PAGES: PageSeedDef[] = [
         content: {
           eyebrow: 'Sales Qualification',
           description:
-            'TalkNex conducts structured discovery conversations, extracts key buyer criteria, assigns Hot/Warm/Cold grades, and pushes clean summaries to your CRM.',
+            'EmperorNexus conducts structured discovery conversations, extracts key buyer criteria, assigns Hot/Warm/Cold grades, and pushes clean summaries to your CRM.',
           features: [
             { title: 'Structured Discovery Fields', description: 'Capture Budget, Authority, Need, and Timeline naturally without sounding like a robotic survey.' },
             { title: 'Transparent Lead Scoring', description: 'Review every score alongside the exact call transcript and recommended next action.' },
@@ -396,7 +396,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-appointment-booking',
     title: 'Appointment Booking',
     description: 'Live calendar scheduling, confirmations, and polite reminder calls.',
-    metaTitle: 'Automated Appointment Booking | TalkNex',
+    metaTitle: 'Automated Appointment Booking | EmperorNexus',
     metaDescription: 'Let AI voice agents book, confirm, and reschedule site visits, clinic appointments, and consultations automatically.',
     sections: [
       {
@@ -422,7 +422,7 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'product-analytics',
     title: 'Analytics & Transcripts',
     description: 'Real-time visibility across calls, outcomes, languages, and wallet spend.',
-    metaTitle: 'Voice Analytics & Transcripts | TalkNex',
+    metaTitle: 'Voice Analytics & Transcripts | EmperorNexus',
     metaDescription: 'Monitor real-time call outcomes, bilingual transcripts, lead conversion funnels, and wallet usage in one workspace.',
     sections: [
       {
@@ -447,9 +447,9 @@ const CMS_PAGES: PageSeedDef[] = [
   {
     slug: 'product-integrations',
     title: 'Integrations & Webhooks',
-    description: 'Connect TalkNex to your CRM, calendar, store, and custom backend.',
-    metaTitle: 'CRM & Telephony Integrations | TalkNex',
-    metaDescription: 'Sync TalkNex voice calls with HubSpot, Salesforce, Zoho CRM, Shopify, Google Calendar, WhatsApp Business, and signed webhooks.',
+    description: 'Connect EmperorNexus to your CRM, calendar, store, website, and custom backend.',
+    metaTitle: 'CRM, Website & Telephony Integrations | EmperorNexus',
+    metaDescription: 'Sync EmperorNexus voice calls and chat with HubSpot, Salesforce, Zoho CRM, Shopify, Google Calendar, WhatsApp Business, and signed webhooks.',
     sections: [
       {
         sectionKey: 'overview',
@@ -468,8 +468,8 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'case-studies',
     title: 'Deployment Blueprints & Case Studies',
     description: 'Real operational workflows for Indian sales, commerce, and healthcare teams.',
-    metaTitle: 'Deployment Blueprints & Case Studies | TalkNex',
-    metaDescription: 'Explore how real estate, D2C e-commerce, and healthcare teams deploy TalkNex phone and WhatsApp voice workflows.',
+    metaTitle: 'Deployment Blueprints & Case Studies | EmperorNexus',
+    metaDescription: 'Explore how real estate, D2C e-commerce, and healthcare teams deploy EmperorNexus phone, WhatsApp, and website AI workflows.',
     sections: [
       {
         sectionKey: 'blueprints',
@@ -479,13 +479,13 @@ const CMS_PAGES: PageSeedDef[] = [
         content: {
           eyebrow: 'Deployment Blueprints',
           description:
-            'Each workflow below is configurable directly inside your TalkNex workspace using your own scripts, documents, and CRM hooks.',
+            'Each workflow below is configurable directly inside your EmperorNexus workspace using your own scripts, documents, and CRM hooks.',
           items: [
             {
               industry: 'Real Estate',
               title: 'Instant Portal Lead Qualification & Site-Visit Scheduling',
               challenge: 'Property inquiries arriving from portals and social ads often wait hours for a first phone call, causing buyers to move on.',
-              workflow: 'TalkNex dials new inquiries automatically, checks BHK and budget requirements in Hindi, Gujarati, or English, books a site visit, and sends the project brochure on WhatsApp.',
+              workflow: 'EmperorNexus dials new inquiries automatically, checks BHK and budget requirements in Hindi, Gujarati, or English, books a site visit, and sends the project brochure on WhatsApp.',
               outcomes: [
                 'Immediate callback triggered via CRM or ad-lead webhook',
                 'Structured budget, location, and visit-time capture',
@@ -496,7 +496,7 @@ const CMS_PAGES: PageSeedDef[] = [
               industry: 'E-commerce D2C',
               title: 'Automated Cash-on-Delivery Verification Before Dispatch',
               challenge: 'Unconfirmed COD orders and incomplete addresses create costly return shipments for warehouse teams.',
-              workflow: 'Moments after checkout, TalkNex places a short confirmation call in the buyer’s language to verify order intent, delivery address, and preferred time window.',
+              workflow: 'Moments after checkout, EmperorNexus places a short confirmation call in the buyer’s language to verify order intent, delivery address, and preferred time window.',
               outcomes: [
                 'Verifies buyer intent before warehouse packing',
                 'Captures address corrections and delivery slot notes',
@@ -507,7 +507,7 @@ const CMS_PAGES: PageSeedDef[] = [
               industry: 'Healthcare Clinics',
               title: 'Always-On Appointment Desk & Morning Reminder Calls',
               challenge: 'Busy reception desks miss incoming calls during OPD hours while manual reminder calls consume staff time.',
-              workflow: 'TalkNex answers patient booking calls around the clock, confirms doctor slots, and runs automated reminder calls with WhatsApp clinic directions.',
+              workflow: 'EmperorNexus answers patient booking calls around the clock, confirms doctor slots, and runs automated reminder calls with WhatsApp clinic directions.',
               outcomes: [
                 'Zero keypad menus for patients calling to book',
                 'Automated rescheduling when patients need a different slot',
@@ -523,8 +523,8 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'guides',
     title: 'Playbooks & Operational Guides',
     description: 'Practical guides on Indian voice compliance, prompt design, and dual-channel calling.',
-    metaTitle: 'Guides & Playbooks | TalkNex',
-    metaDescription: 'Read operational guides on TRAI compliance, bilingual voice scripting, and Phone + WhatsApp calling workflows.',
+    metaTitle: 'Guides & Playbooks | EmperorNexus',
+    metaDescription: 'Read operational guides on TRAI compliance, bilingual voice scripting, website embeds, and Phone + WhatsApp calling workflows.',
     sections: [
       {
         sectionKey: 'guides',
@@ -558,7 +558,7 @@ const CMS_PAGES: PageSeedDef[] = [
             {
               category: 'CRM & Sales',
               readTime: '4 min read',
-              title: 'Connecting TalkNex Lead Scores to Zoho, HubSpot & Salesforce',
+              title: 'Connecting EmperorNexus Lead Scores to Zoho, HubSpot & Salesforce',
               description: 'Map extracted buyer budget, timeline, and call recordings directly into your existing sales pipeline using signed webhooks.',
               href: '/integrations'
             }
@@ -569,10 +569,10 @@ const CMS_PAGES: PageSeedDef[] = [
   },
   {
     slug: 'careers',
-    title: 'Careers at Emperor Smart Solutions',
-    description: 'Join the engineering and product team building TalkNex.',
-    metaTitle: 'Careers | TalkNex by Emperor Smart Solutions',
-    metaDescription: 'Explore open engineering, voice AI, and customer success roles at Emperor Smart Solutions.',
+    title: 'Careers at EmperorNexus',
+    description: 'Join the engineering and product team building EmperorNexus.',
+    metaTitle: 'Careers | EmperorNexus',
+    metaDescription: 'Explore open engineering, voice AI, and customer success roles at EmperorNexus.',
     sections: [
       {
         sectionKey: 'openings',
@@ -613,9 +613,9 @@ const CMS_PAGES: PageSeedDef[] = [
   {
     slug: 'partners',
     title: 'Agency & Implementation Partners',
-    description: 'Partner with TalkNex to deliver autonomous voice calling for your clients.',
-    metaTitle: 'Partner Program | TalkNex',
-    metaDescription: 'Join the TalkNex Agency, CRM Implementation, and Technology Partner program.',
+    description: 'Partner with EmperorNexus to deliver autonomous voice calling and AI chat for your clients.',
+    metaTitle: 'Partner Program | EmperorNexus',
+    metaDescription: 'Join the EmperorNexus Agency, CRM Implementation, and Technology Partner program.',
     sections: [
       {
         sectionKey: 'tiers',
@@ -642,7 +642,7 @@ const CMS_PAGES: PageSeedDef[] = [
             {
               name: 'Enterprise Reseller',
               audience: 'Telecom & BPO solution providers',
-              description: 'Pair Indian SIP connectivity with TalkNex multilingual voice agents for regional and national enterprise accounts.',
+              description: 'Pair Indian SIP connectivity with EmperorNexus multilingual voice agents for regional and national enterprise accounts.',
               benefits: ['BYOC & carrier trunk onboarding', 'Custom volume pricing', 'Priority technical escalation']
             }
           ]
@@ -654,8 +654,8 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'resources',
     title: 'Resources Hub',
     description: 'Guides, blog insights, FAQs, and deployment blueprints for voice automation.',
-    metaTitle: 'Resources | TalkNex',
-    metaDescription: 'Access TalkNex guides, articles, compliance docs, deployment blueprints, and FAQs.',
+    metaTitle: 'Resources | EmperorNexus',
+    metaDescription: 'Access EmperorNexus guides, articles, compliance docs, deployment blueprints, and FAQs.',
     sections: [
       {
         sectionKey: 'hub',
@@ -680,8 +680,8 @@ const CMS_PAGES: PageSeedDef[] = [
     slug: 'compliance',
     title: 'Regulatory Compliance & Data Protection',
     description: 'TRAI calling guardrails, DND scrubbing, and India DPDP-aligned data practices.',
-    metaTitle: 'Compliance & Data Protection | TalkNex',
-    metaDescription: 'Learn how TalkNex enforces TRAI calling hours, NDNC DND scrubbing, and secure data governance for Indian businesses.',
+    metaTitle: 'Compliance & Data Protection | EmperorNexus',
+    metaDescription: 'Learn how EmperorNexus enforces TRAI calling hours, NDNC DND scrubbing, and secure data governance for Indian businesses.',
     sections: [
       {
         sectionKey: 'pillars',
@@ -691,7 +691,7 @@ const CMS_PAGES: PageSeedDef[] = [
         content: {
           eyebrow: 'Trust & Compliance',
           description:
-            'TalkNex builds regulatory guardrails directly into every outbound campaign and customer workspace.',
+            'EmperorNexus builds regulatory guardrails directly into every outbound campaign, website widget, and customer workspace.',
           items: [
             {
               title: 'TRAI Calling-Hour Guardrails',
@@ -741,7 +741,18 @@ export async function seedCmsPages(prisma: PrismaClient): Promise<void> {
       const existing = await prisma.pageSection.findFirst({
         where: { pageId: page.id, sectionKey: sec.sectionKey }
       });
-      if (!existing) {
+      if (existing) {
+        await prisma.pageSection.update({
+          where: { id: existing.id },
+          data: {
+            heading: sec.heading,
+            subheading: sec.subheading ?? null,
+            content: sec.content as any,
+            orderIndex: sec.orderIndex,
+            isActive: true
+          }
+        });
+      } else {
         await prisma.pageSection.create({
           data: {
             pageId: page.id,

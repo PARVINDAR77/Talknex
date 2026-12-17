@@ -222,4 +222,18 @@ export class ConvozaBridgeController {
   ) {
     return this.bridgeService.handleAgentStudioTestTool(req.headers, req.rawBody, body);
   }
+
+  @Post('auto-provision')
+  @HttpCode(HttpStatus.OK)
+  @RawResponse()
+  @ApiOperation({
+    summary:
+      'Idempotently provision an isolated TalkNex workspace, default AI assistant, and signed bridge for a CONVOZA workspace'
+  })
+  async autoProvision(
+    @Req() req: RawBodyRequest<Request>,
+    @Body() body: Record<string, any>
+  ) {
+    return this.bridgeService.handleAutoProvision(req.headers, req.rawBody, body);
+  }
 }

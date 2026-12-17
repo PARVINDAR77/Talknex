@@ -29,7 +29,7 @@ export function AdminPlatformHealth({
           </div>
           <Link
             href="/admin/system-health"
-            className="text-xs font-semibold text-[#D94E28] hover:underline"
+            className="text-xs font-semibold text-[#963DFF] hover:underline"
           >
             Diagnostics →
           </Link>

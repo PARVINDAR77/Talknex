@@ -71,8 +71,8 @@ describe('TalkNex Unit & Domain Logic Test Suite', () => {
 
     it('getWebsiteSettings returns verified company info', async () => {
       const res = await pagesController.getWebsiteSettings();
-      expect(res.companyName).toBe('Emperor Smart Solutions');
-      expect(res.brandName).toBe('TalkNex');
+      expect(res.companyName).toBe('EmperorNexus');
+      expect(res.brandName).toBe('EmperorNexus');
     });
   });
 

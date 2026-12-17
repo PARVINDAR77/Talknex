@@ -208,3 +208,24 @@ export enum WebhookDeliveryStatus {
   RETRYING = 'RETRYING',
   DLQ = 'DLQ'
 }
+
+export enum CallNowStatus {
+  PENDING_WHATSAPP_PERMISSION = 'PENDING_WHATSAPP_PERMISSION',
+  CONFIRMED = 'CONFIRMED',
+  CALL_INITIATED = 'CALL_INITIATED',
+  DECLINED = 'DECLINED',
+  EXPIRED = 'EXPIRED',
+  CALL_FAILED = 'CALL_FAILED'
+}
+
+export enum BrandAssetType {
+  PLAN_BROCHURE = 'plan_brochure',
+  PLAN_BROCHURE_PDF = 'plan_brochure_pdf',
+  FEATURE_VOICE_CALLS = 'feature_voice_calls',
+  FEATURE_AI_CHAT = 'feature_ai_chat',
+  FEATURE_SCRIPT_API = 'feature_script_api',
+  SETUP_SCRIPT_EMBED = 'setup_script_embed',
+  SETUP_CALL_NOW = 'setup_call_now',
+  ALL_FEATURES = 'all_features',
+  ALL_SETUP_GUIDES = 'all_setup_guides'
+}

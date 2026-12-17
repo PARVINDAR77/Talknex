@@ -343,7 +343,7 @@ export default function AdminAnalyticsPage() {
                       <td className="py-3 px-5">
                         <div className="font-semibold text-[#141311]">{a.agentName}</div>
                         {a.isPublicShowcase && (
-                          <span className="text-[10px] font-bold text-[#D94E28]">Live Studio Showcase</span>
+                          <span className="text-[10px] font-bold text-[#963DFF]">Live Studio Showcase</span>
                         )}
                       </td>
                       <td className="py-3 px-4 text-[#57534E]">
@@ -398,7 +398,7 @@ export default function AdminAnalyticsPage() {
                       </div>
                       <div className="h-2 w-full bg-[#F5F3EF] rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#D94E28] rounded-full"
+                          className="h-full bg-[#963DFF] rounded-full"
                           style={{ width: `${Math.max(ch.calls > 0 ? 6 : 0, ch.sharePercent)}%` }}
                         />
                       </div>

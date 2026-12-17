@@ -189,7 +189,7 @@ function LeadsContent() {
               setSearch(e.target.value);
             }}
             placeholder="Search name, phone, need, or summary..."
-            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#78716C] focus:border-[#D94E28] focus:outline-none"
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#78716C] focus:border-[#963DFF] focus:outline-none"
           />
         </div>
       </div>
@@ -280,7 +280,7 @@ function LeadsContent() {
                             onClick={() => setSelectedLead(lead)}
                             className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <Eye className="w-3.5 h-3.5 text-[#D94E28]" />
+                            <Eye className="w-3.5 h-3.5 text-[#963DFF]" />
                             <span>Inspect</span>
                           </button>
                           <button
@@ -384,11 +384,11 @@ function LeadsContent() {
             {/* AI Summary & Next Step */}
             <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-2 text-xs">
               <div className="inline-flex items-center gap-1.5 font-extrabold text-[#141311]">
-                <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#963DFF]" />
                 <span>AI Call Summary</span>
               </div>
               <p className="text-[#3D3A35] leading-relaxed">{selectedLead.summary}</p>
-              <div className="font-semibold text-[#D94E28] pt-1 border-t border-[#E6E0D6]">
+              <div className="font-semibold text-[#963DFF] pt-1 border-t border-[#E6E0D6]">
                 Next Action: {selectedLead.nextAction}
               </div>
             </div>

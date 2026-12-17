@@ -195,7 +195,7 @@ function BillingContent() {
                   setPage(1);
                 }}
                 placeholder="Search reference ID, workspace, or note..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] focus:outline-none focus:border-[#D94E28]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] focus:outline-none focus:border-[#963DFF]"
               />
             </div>
 
@@ -230,7 +230,7 @@ function BillingContent() {
             <button
               type="button"
               onClick={() => setAdjustOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Adjust Wallet Balance
@@ -398,7 +398,7 @@ function BillingContent() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Posting...' : 'Post Adjustment'}
             </button>

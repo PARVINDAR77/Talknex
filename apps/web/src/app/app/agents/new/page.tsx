@@ -194,7 +194,7 @@ export default function NewAgentWizardPage() {
         <div>
           <Link
             href="/app/agents"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D94E28] hover:underline mb-1"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#963DFF] hover:underline mb-1"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to AI Agents</span>
@@ -220,14 +220,14 @@ export default function NewAgentWizardPage() {
               }}
               className={`p-3.5 rounded-xl border text-left transition-all flex items-center justify-between ${
                 active
-                  ? 'bg-[#D94E28]/15 border-[#D94E28] text-[#141311]'
+                  ? 'bg-[#963DFF]/15 border-[#963DFF] text-[#141311]'
                   : completed
                   ? 'bg-white border-[#D1FAE5] text-[#166534]'
                   : 'bg-white border-[#E6E0D6] text-[#57534E]'
               }`}
             >
               <span className="text-xs font-bold">{s.title}</span>
-              {completed && !active && <Check className="w-4 h-4 text-[#D94E28]" />}
+              {completed && !active && <Check className="w-4 h-4 text-[#963DFF]" />}
             </button>
           );
         })}
@@ -242,10 +242,10 @@ export default function NewAgentWizardPage() {
       {createdAgent && (
         <div className="p-3.5 rounded-xl bg-[#ECFDF3] border border-[#D1FAE5] text-[#166534] text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#D94E28]" />
+            <CheckCircle2 className="w-4 h-4 text-[#963DFF]" />
             <span>Agent <strong>{createdAgent.name}</strong> saved to your workspace.</span>
           </div>
-          <Link href="/app/agents" className="text-[#D94E28] font-bold underline">
+          <Link href="/app/agents" className="text-[#963DFF] font-bold underline">
             Go to Agents List →
           </Link>
         </div>
@@ -255,7 +255,7 @@ export default function NewAgentWizardPage() {
         {step === 1 && (
           <div className="space-y-4 text-xs">
             <div className="flex items-center gap-2 pb-2 border-b border-[#E6E0D6]">
-              <Bot className="w-4 h-4 text-[#D94E28]" />
+              <Bot className="w-4 h-4 text-[#963DFF]" />
               <h3 className="text-sm font-bold text-[#141311]">Step 1: Identity &amp; Language</h3>
             </div>
 
@@ -270,7 +270,7 @@ export default function NewAgentWizardPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. Priya — Site Visit Advisor"
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 />
               </div>
 
@@ -282,7 +282,7 @@ export default function NewAgentWizardPage() {
                   id="wizard-industry"
                   value={industry}
                   onChange={(e) => setIndustry(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 >
                   <option value="Real Estate">Real Estate</option>
                   <option value="Healthcare">Healthcare</option>
@@ -303,7 +303,7 @@ export default function NewAgentWizardPage() {
                 id="wizard-primary-lang"
                 value={languagePrimary}
                 onChange={(e) => setLanguagePrimary(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               >
                 {LANGUAGE_OPTIONS.map((lang) => (
                   <option key={lang.id} value={lang.id}>
@@ -325,7 +325,7 @@ export default function NewAgentWizardPage() {
                       type="checkbox"
                       checked={supportedLanguages.includes(lang.id)}
                       onChange={() => toggleLanguage(lang.id)}
-                      className="rounded accent-[#D94E28]"
+                      className="rounded accent-[#963DFF]"
                     />
                     <span className="text-[#141311]">{lang.label}</span>
                   </label>
@@ -339,7 +339,7 @@ export default function NewAgentWizardPage() {
           <div className="space-y-4 text-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#D94E28]" />
+                <Sparkles className="w-4 h-4 text-[#963DFF]" />
                 <h3 className="text-sm font-bold text-[#141311]">Step 2: Knowledge &amp; Persona</h3>
               </div>
 
@@ -366,7 +366,7 @@ export default function NewAgentWizardPage() {
                 rows={3}
                 value={greetingMessage}
                 onChange={(e) => setGreetingMessage(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -379,11 +379,11 @@ export default function NewAgentWizardPage() {
                 rows={6}
                 value={systemPrompt}
                 onChange={(e) => setSystemPrompt(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-3 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
               <p className="text-[11px] text-[#57534E] mt-1.5">
                 After saving, you can attach PDFs, website URLs, and FAQs in{' '}
-                <Link href="/app/knowledge" className="text-[#D94E28] underline">
+                <Link href="/app/knowledge" className="text-[#963DFF] underline">
                   Knowledge Base
                 </Link>{' '}
                 so your agent answers with verified business facts.
@@ -396,10 +396,10 @@ export default function NewAgentWizardPage() {
           <div className="space-y-4 text-xs">
             <div className="flex items-center justify-between pb-2 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4 text-[#D94E28]" />
+                <Volume2 className="w-4 h-4 text-[#963DFF]" />
                 <h3 className="text-sm font-bold text-[#141311]">Step 3: Voice, Channel &amp; Test Call</h3>
               </div>
-              <span className="px-2.5 py-1 rounded-full bg-[#ECFDF3] border border-[#D1FAE5] text-[#D94E28] font-bold">
+              <span className="px-2.5 py-1 rounded-full bg-[#ECFDF3] border border-[#D1FAE5] text-[#963DFF] font-bold">
                 Credit Rate: {(multiplierBps / 100).toFixed(1)}x
               </span>
             </div>
@@ -413,7 +413,7 @@ export default function NewAgentWizardPage() {
                   id="wizard-stt"
                   value={sttProvider}
                   onChange={(e) => setSttProvider(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 >
                   {sttOptions.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -431,7 +431,7 @@ export default function NewAgentWizardPage() {
                   id="wizard-llm"
                   value={llmProvider}
                   onChange={(e) => setLlmProvider(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 >
                   {llmOptions.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -454,7 +454,7 @@ export default function NewAgentWizardPage() {
                     const spec = VOICE_PROVIDER_CATALOG.tts.find((t) => t.id === nextId);
                     if (spec?.defaultVoiceId) setVoiceId(spec.defaultVoiceId);
                   }}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 >
                   {ttsOptions.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -475,7 +475,7 @@ export default function NewAgentWizardPage() {
                   type="text"
                   value={voiceId}
                   onChange={(e) => setVoiceId(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#963DFF] focus:outline-none"
                 />
               </div>
 
@@ -489,7 +489,7 @@ export default function NewAgentWizardPage() {
                   value={transferPhoneNumber}
                   onChange={(e) => setTransferPhoneNumber(e.target.value)}
                   placeholder="+919876543210"
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 />
               </div>
             </div>
@@ -499,7 +499,7 @@ export default function NewAgentWizardPage() {
                 type="checkbox"
                 checked={allowWhatsAppTransfer}
                 onChange={(e) => setAllowWhatsAppTransfer(e.target.checked)}
-                className="rounded accent-[#D94E28]"
+                className="rounded accent-[#963DFF]"
               />
               <span>Route WhatsApp Business call handoffs to Live Inbox in this portal</span>
             </label>

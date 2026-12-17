@@ -145,7 +145,7 @@ export default function PortalSettingsPage() {
       <form onSubmit={handleSave} className="space-y-6 text-xs">
         <div className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-[#E6E0D6]">
-            <Building2 className="w-4 h-4 text-[#D94E28]" />
+            <Building2 className="w-4 h-4 text-[#963DFF]" />
             <h3 className="text-sm font-bold text-[#141311]">Organization &amp; TRAI Calling Defaults</h3>
           </div>
 
@@ -166,7 +166,7 @@ export default function PortalSettingsPage() {
                     organizationName: e.target.value
                   })
                 }
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -180,7 +180,7 @@ export default function PortalSettingsPage() {
                 required
                 value={settings.businessEmail}
                 onChange={(e) => setSettings({ ...settings, businessEmail: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -193,7 +193,7 @@ export default function PortalSettingsPage() {
                 type="text"
                 value={settings.phone || ''}
                 onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -206,7 +206,7 @@ export default function PortalSettingsPage() {
                 type="text"
                 value={settings.industry}
                 onChange={(e) => setSettings({ ...settings, industry: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -219,7 +219,7 @@ export default function PortalSettingsPage() {
                 type="text"
                 value={settings.traiWindowStartIst ?? '09:00'}
                 onChange={(e) => setSettings({ ...settings, traiWindowStartIst: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -232,7 +232,7 @@ export default function PortalSettingsPage() {
                 type="text"
                 value={settings.traiWindowEndIst ?? '21:00'}
                 onChange={(e) => setSettings({ ...settings, traiWindowEndIst: e.target.value })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#963DFF] focus:outline-none"
               />
             </div>
           </div>
@@ -242,7 +242,7 @@ export default function PortalSettingsPage() {
               type="checkbox"
               checked={settings.dndScrubbingEnabled ?? true}
               onChange={(e) => setSettings({ ...settings, dndScrubbingEnabled: e.target.checked })}
-              className="rounded accent-[#D94E28]"
+              className="rounded accent-[#963DFF]"
             />
             <span>Automatically filter DND numbers before starting outbound calls</span>
           </label>
@@ -250,7 +250,7 @@ export default function PortalSettingsPage() {
 
         <div className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-[#E6E0D6]">
-            <Lock className="w-4 h-4 text-[#D94E28]" />
+            <Lock className="w-4 h-4 text-[#963DFF]" />
             <h3 className="text-sm font-bold text-[#141311]">Change Account Password (Optional)</h3>
           </div>
 
@@ -266,7 +266,7 @@ export default function PortalSettingsPage() {
                   autoComplete="current-password"
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-3 pr-10 py-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-3 pr-10 py-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -291,7 +291,7 @@ export default function PortalSettingsPage() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-3 pr-10 py-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-3 pr-10 py-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 />
                 <button
                   type="button"

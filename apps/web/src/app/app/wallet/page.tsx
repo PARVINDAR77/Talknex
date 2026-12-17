@@ -154,12 +154,12 @@ export default function PortalWalletPage() {
           <div className="text-2xl font-extrabold text-[#141311] tabular-nums">
             ₹{(summary?.walletBalanceInr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-          <span className="text-[11px] text-[#D94E28]">Prepaid INR credits</span>
+          <span className="text-[11px] text-[#963DFF]">Prepaid INR credits</span>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-1">
           <span className="text-xs text-[#57534E] font-semibold">Available for Dialing</span>
-          <div className="text-2xl font-extrabold text-[#D94E28] tabular-nums">
+          <div className="text-2xl font-extrabold text-[#963DFF] tabular-nums">
             ₹{(summary?.availableInr ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <span className="text-[11px] text-[#57534E]">Ready for outbound &amp; inbound calls</span>
@@ -179,7 +179,7 @@ export default function PortalWalletPage() {
         <div className="bg-white rounded-2xl p-5 border border-[#E6E0D6] space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-[#FDF0EC] border border-[#F8D0C2] flex items-center justify-center text-[#D94E28]">
+              <div className="w-9 h-9 rounded-xl bg-[#F5EEFF] border border-[#F8D0C2] flex items-center justify-center text-[#963DFF]">
                 <Layers className="w-4 h-4" />
               </div>
               <div>
@@ -224,7 +224,7 @@ export default function PortalWalletPage() {
               </div>
               <div className="h-2 w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-[#D94E28] rounded-full transition-all"
+                  className="h-full bg-[#963DFF] rounded-full transition-all"
                   style={{
                     width: `${Math.min(
                       100,
@@ -251,7 +251,7 @@ export default function PortalWalletPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           {MULTIPLIER_TIERS.map((item) => (
             <div key={item.tier} className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-1">
-              <div className="font-bold text-[#D94E28]">{item.tier}</div>
+              <div className="font-bold text-[#963DFF]">{item.tier}</div>
               <p className="text-[#57534E] leading-relaxed">{item.description}</p>
             </div>
           ))}
@@ -262,7 +262,7 @@ export default function PortalWalletPage() {
       <div className="bg-white rounded-2xl border border-[#E6E0D6] overflow-hidden">
         <div className="px-5 py-4 border-b border-[#E6E0D6] flex items-center justify-between">
           <h3 className="text-sm font-bold text-[#141311]">Wallet Ledger History</h3>
-          <Wallet className="w-4 h-4 text-[#D94E28]" />
+          <Wallet className="w-4 h-4 text-[#963DFF]" />
         </div>
 
         {entries.length === 0 ? (
@@ -300,7 +300,7 @@ export default function PortalWalletPage() {
                     </td>
                     <td
                       className={`py-3 px-4 text-right font-mono font-bold tabular-nums ${
-                        entry.deltaInr >= 0 ? 'text-[#D94E28]' : 'text-[#B91C1C]'
+                        entry.deltaInr >= 0 ? 'text-[#963DFF]' : 'text-[#B91C1C]'
                       }`}
                     >
                       {entry.deltaInr >= 0 ? '+' : ''}₹{entry.deltaInr.toFixed(2)}
@@ -325,7 +325,7 @@ export default function PortalWalletPage() {
           >
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
               <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-[#D94E28]" />
+                <CreditCard className="w-4 h-4 text-[#963DFF]" />
                 <h3 className="text-base font-extrabold text-[#141311]">Add Calling Credits</h3>
               </div>
               <button
@@ -346,7 +346,7 @@ export default function PortalWalletPage() {
                   onClick={() => setTopupAmount(amt)}
                   className={`py-2.5 rounded-xl border font-bold cursor-pointer ${
                     topupAmount === amt
-                      ? 'bg-[#D94E28]/15 border-[#D94E28] text-[#D94E28]'
+                      ? 'bg-[#963DFF]/15 border-[#963DFF] text-[#963DFF]'
                       : 'bg-[#FAF8F5] border-[#E6E0D6] text-[#3D3A35]'
                   }`}
                 >
@@ -367,7 +367,7 @@ export default function PortalWalletPage() {
                 required
                 value={topupAmount}
                 onChange={(e) => setTopupAmount(Number(e.target.value))}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] font-mono focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 

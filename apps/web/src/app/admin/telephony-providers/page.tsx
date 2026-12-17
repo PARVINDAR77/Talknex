@@ -201,7 +201,7 @@ export default function AdminTelephonyPage() {
             <button
               type="button"
               onClick={() => (tab === 'POOLS' ? setPoolModal(true) : setCarrierModal(true))}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {tab === 'POOLS' ? 'Add SIP Trunk Pool' : 'Add Carrier'}
@@ -230,7 +230,7 @@ export default function AdminTelephonyPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <div className="flex items-center gap-2">
-                          <Server className="w-4 h-4 text-[#D94E28]" />
+                          <Server className="w-4 h-4 text-[#963DFF]" />
                           <h3 className="text-sm font-bold text-[#141311]">{pool.name}</h3>
                         </div>
                         <p className="text-[11px] text-[#6B655D] mt-1 font-mono">
@@ -248,7 +248,7 @@ export default function AdminTelephonyPage() {
                         </span>
                       </div>
                       <div className="h-2 rounded-full bg-[#F3EFE8] overflow-hidden">
-                        <div className="h-full bg-[#D94E28] rounded-full" style={{ width: `${Math.max(2, utilPct)}%` }} />
+                        <div className="h-full bg-[#963DFF] rounded-full" style={{ width: `${Math.max(2, utilPct)}%` }} />
                       </div>
                     </div>
 
@@ -300,7 +300,7 @@ export default function AdminTelephonyPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <PhoneCall className="w-4 h-4 text-[#D94E28]" />
+                      <PhoneCall className="w-4 h-4 text-[#963DFF]" />
                       <h3 className="text-sm font-bold text-[#141311]">{c.name}</h3>
                     </div>
                     <p className="text-[11px] text-[#6B655D] font-mono mt-1">
@@ -334,7 +334,7 @@ export default function AdminTelephonyPage() {
                     onClick={() => handleTestCarrier(c)}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] font-semibold cursor-pointer"
                   >
-                    <Activity className="w-3.5 h-3.5 text-[#D94E28]" />
+                    <Activity className="w-3.5 h-3.5 text-[#963DFF]" />
                     Test SIP
                   </button>
                   <button
@@ -439,7 +439,7 @@ export default function AdminTelephonyPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] text-white font-semibold cursor-pointer"
             >
               {saving ? 'Saving...' : 'Create Trunk Pool'}
             </button>
@@ -517,7 +517,7 @@ export default function AdminTelephonyPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] text-white font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] text-white font-semibold cursor-pointer"
             >
               {saving ? 'Adding...' : 'Register Carrier'}
             </button>

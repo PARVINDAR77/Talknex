@@ -19,12 +19,12 @@ export default function AdminSettingsPage() {
   const [copiedCmd, setCopiedCmd] = useState(false);
 
   const [form, setForm] = useState({
-    brandName: 'TalkNex',
-    companyName: 'Emperor Smart Solutions',
+    brandName: 'EmperorNexus',
+    companyName: 'EmperorNexus',
     tagline: '',
-    supportEmail: 'support@talknex.com',
-    salesEmail: 'sales@talknex.com',
-    contactPhone: '+91 98765 43210',
+    supportEmail: 'support@emperornexus.com',
+    salesEmail: 'sales@emperornexus.com',
+    contactPhone: '+91 63591 20081',
     address: ''
   });
 
@@ -38,8 +38,8 @@ export default function AdminSettingsPage() {
       ]);
       if (settings) {
         setForm({
-          brandName: settings.brandName || 'TalkNex',
-          companyName: settings.companyName || 'Emperor Smart Solutions',
+          brandName: settings.brandName || 'EmperorNexus',
+          companyName: settings.companyName || 'EmperorNexus',
           tagline: settings.tagline || '',
           supportEmail: settings.supportEmail || '',
           salesEmail: settings.salesEmail || '',
@@ -106,7 +106,7 @@ export default function AdminSettingsPage() {
               className="lg:col-span-3 bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-4 text-xs"
             >
               <div className="flex items-center gap-2 pb-3 border-b border-[#EFECE6]">
-                <Settings className="w-4 h-4 text-[#D94E28]" />
+                <Settings className="w-4 h-4 text-[#963DFF]" />
                 <div>
                   <h2 className="text-sm font-bold text-[#141311]">Brand & Public Contact Profile</h2>
                   <p className="text-[11px] text-[#57534E]">
@@ -122,7 +122,7 @@ export default function AdminSettingsPage() {
                     required
                     value={form.brandName}
                     onChange={(e) => setForm({ ...form, brandName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -131,7 +131,7 @@ export default function AdminSettingsPage() {
                     required
                     value={form.companyName}
                     onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -141,7 +141,7 @@ export default function AdminSettingsPage() {
                     type="email"
                     value={form.supportEmail}
                     onChange={(e) => setForm({ ...form, supportEmail: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -151,7 +151,7 @@ export default function AdminSettingsPage() {
                     type="email"
                     value={form.salesEmail}
                     onChange={(e) => setForm({ ...form, salesEmail: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -159,7 +159,7 @@ export default function AdminSettingsPage() {
                   <input
                     value={form.contactPhone}
                     onChange={(e) => setForm({ ...form, contactPhone: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -167,7 +167,7 @@ export default function AdminSettingsPage() {
                   <input
                     value={form.address}
                     onChange={(e) => setForm({ ...form, address: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
               </div>
@@ -177,7 +177,7 @@ export default function AdminSettingsPage() {
                 <input
                   value={form.tagline}
                   onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#D94E28] focus:outline-none"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E6E2DA] bg-[#FAF8F5] focus:bg-white focus:border-[#963DFF] focus:outline-none"
                 />
               </div>
 
@@ -185,7 +185,7 @@ export default function AdminSettingsPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="w-3.5 h-3.5" />
                   {saving ? 'Saving...' : 'Save Platform Settings'}
@@ -197,7 +197,7 @@ export default function AdminSettingsPage() {
             <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-4 text-xs">
               <div className="flex items-start justify-between gap-2 pb-3 border-b border-[#EFECE6]">
                 <div className="flex items-center gap-2">
-                  <Database className="w-4 h-4 text-[#D94E28]" />
+                  <Database className="w-4 h-4 text-[#963DFF]" />
                   <div>
                     <h2 className="text-sm font-bold text-[#141311]">Data & Launch Readiness</h2>
                     <p className="text-[11px] text-[#57534E]">Live record inventory & clean-slate launch reset</p>
@@ -252,7 +252,7 @@ export default function AdminSettingsPage() {
 
                   <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-[#F4A088]">
+                      <span className="text-[11px] font-semibold text-[#B06EFF]">
                         Pre-Launch 1-Command Demo Purge
                       </span>
                       <button

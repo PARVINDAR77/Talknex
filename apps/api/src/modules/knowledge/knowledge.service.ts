@@ -421,7 +421,7 @@ export class KnowledgeService {
     const res = await safeOutboundFetch(dto.url, {
       method: 'GET',
       headers: {
-        'User-Agent': 'TalkNexKnowledgeCrawler/1.0 (+https://talknex.com)',
+        'User-Agent': 'EmperorNexusKnowledgeCrawler/1.0 (+https://emperornexus.com)',
         Accept: 'text/html,text/plain,application/xhtml+xml'
       }
     });

@@ -153,7 +153,30 @@ export interface SendConvozaTemplateParams {
   contactName?: string;
   templateName: string;
   bodyParams?: string[];
+  bodyText?: string;
+  buttons?: Array<{ id: string; title: string }>;
   callRecordId?: string;
+}
+
+export interface SendConvozaMediaParams {
+  contactPhone: string;
+  contactName?: string;
+  mediaType: 'image' | 'document';
+  mediaUrl: string;
+  caption?: string;
+  filename?: string;
+  assetKey?: string;
+  callRecordId?: string;
+}
+
+export interface InitiateConvozaWhatsAppCallParams {
+  contactPhone: string;
+  contactName?: string;
+  sessionId: string;
+  callRecordId: string;
+  sdpOffer: string;
+  agentId: string;
+  callNowRequestId?: string;
 }
 
 export class WhatsAppCallOfferDto {

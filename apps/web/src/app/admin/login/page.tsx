@@ -61,8 +61,8 @@ export default function AdminLoginPage() {
           <div className="flex items-center gap-3">
             <Logo variant="light" showTagline={false} />
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#141311] text-[#FAF8F5] text-[11px] font-semibold">
-              <Crown className="w-3 h-3 text-[#F49378]" />
-              <span>Super Admin Console</span>
+              <Crown className="w-3 h-3 text-[#B06EFF]" />
+              <span>EmperorNexus Super Admin</span>
             </span>
           </div>
 
@@ -86,7 +86,7 @@ export default function AdminLoginPage() {
           <div className="bg-white rounded-2xl border border-[#E6E2DA] shadow-sm overflow-hidden">
             {/* Charcoal Executive Crown Header */}
             <div className="bg-[#141311] px-7 py-6 text-[#FAF8F5]">
-              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[#F49378] mb-2">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-[#B06EFF] mb-2">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Restricted Platform Area</span>
               </div>
@@ -120,7 +120,7 @@ export default function AdminLoginPage() {
               <form onSubmit={handleAdminLogin} className="space-y-4">
                 <div>
                   <label htmlFor="admin-email" className="block text-xs font-semibold text-[#141311] mb-1.5">
-                    Administrator Email <span className="text-[#D94E28]">*</span>
+                    Administrator Email <span className="text-[#963DFF]">*</span>
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[#8A837A] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -131,15 +131,15 @@ export default function AdminLoginPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@talknex.com"
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#DED9CE] text-sm text-[#141311] placeholder:text-[#9A9389] focus:outline-none focus:bg-white focus:border-[#D94E28] focus:ring-2 focus:ring-[#D94E28]/15 transition-all"
+                      placeholder="admin@emperornexus.com"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#DED9CE] text-sm text-[#141311] placeholder:text-[#9A9389] focus:outline-none focus:bg-white focus:border-[#963DFF] focus:ring-2 focus:ring-[#963DFF]/15 transition-all"
                     />
                   </div>
                 </div>
 
                 <div>
                   <label htmlFor="admin-password" className="block text-xs font-semibold text-[#141311] mb-1.5">
-                    Password <span className="text-[#D94E28]">*</span>
+                    Password <span className="text-[#963DFF]">*</span>
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-[#8A837A] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -151,7 +151,7 @@ export default function AdminLoginPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter administrator password"
-                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#DED9CE] text-sm text-[#141311] placeholder:text-[#9A9389] focus:outline-none focus:bg-white focus:border-[#D94E28] focus:ring-2 focus:ring-[#D94E28]/15 transition-all"
+                      className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#DED9CE] text-sm text-[#141311] placeholder:text-[#9A9389] focus:outline-none focus:bg-white focus:border-[#963DFF] focus:ring-2 focus:ring-[#963DFF]/15 transition-all"
                     />
                     <button
                       type="button"
@@ -173,7 +173,7 @@ export default function AdminLoginPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 px-4 rounded-xl bg-[#D94E28] hover:bg-[#BF411F] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                  className="w-full py-3 px-4 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-sm font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                 >
                   {loading ? (
                     <span>Signing in...</span>
@@ -188,7 +188,7 @@ export default function AdminLoginPage() {
 
               <div className="mt-5 pt-4 border-t border-[#EFECE6] text-center text-xs text-[#6B655D]">
                 Looking for your business workspace?{' '}
-                <Link href="/login" className="text-[#D94E28] font-semibold hover:underline">
+                <Link href="/login" className="text-[#963DFF] font-semibold hover:underline">
                   Open Customer Portal
                 </Link>
               </div>
@@ -196,7 +196,7 @@ export default function AdminLoginPage() {
           </div>
 
           <p className="mt-5 text-center text-[11px] text-[#7A736A]">
-            &copy; {new Date().getFullYear()} Emperor Smart Solutions Pvt Ltd · All administrative actions are recorded.
+            &copy; {new Date().getFullYear()} EmperorNexus · All administrative actions are recorded.
           </p>
         </div>
       </main>

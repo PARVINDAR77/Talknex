@@ -1,23 +1,44 @@
 export const themeTokens = {
   colors: {
+    obsidian: {
+      950: '#050507',
+      900: '#07070A',
+      850: '#0B0B10',
+      800: '#111118',
+      700: '#161620',
+      border: 'rgba(255, 255, 255, 0.09)',
+      borderStrong: '#232332'
+    },
+    violet: {
+      500: '#963DFF',
+      600: '#7F22FE',
+      glow: 'rgba(150, 61, 255, 0.16)',
+      border: 'rgba(150, 61, 255, 0.35)'
+    },
+    ink: {
+      primary: '#F5F5F7',
+      secondary: '#B4B4C2',
+      muted: '#7E7E92',
+      lightPrimary: '#141311'
+    },
     midnight: {
-      950: '#040711',
-      900: '#060b18',
-      850: '#081022',
-      800: '#0b162f',
-      700: '#112247',
-      600: '#193368',
-      500: '#234790'
+      950: '#050507',
+      900: '#07070A',
+      850: '#0B0B10',
+      800: '#111118',
+      700: '#161620',
+      600: '#232332',
+      500: '#2E2E42'
     },
     emerald: {
       500: '#10b981',
       600: '#059669',
-      accent: '#00f59b'
+      accent: '#10b981'
     },
     slate: {
-      50: '#f8fafc',
+      50: '#faf8f5',
       100: '#f1f5f9',
-      200: '#e2e8f0',
+      200: '#e6e0d6',
       300: '#cbd5e1',
       400: '#94a3b8',
       500: '#64748b',
@@ -28,12 +49,14 @@ export const themeTokens = {
     }
   },
   typography: {
-    fontSans: ['Inter', 'system-ui', 'sans-serif'],
+    fontDisplay: ['Syne', 'system-ui', 'sans-serif'],
+    fontSans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
     fontMono: ['JetBrains Mono', 'monospace']
   },
   shadows: {
-    glowGreen: '0 0 25px rgba(0, 245, 155, 0.25)',
-    glowNavy: '0 10px 30px -10px rgba(6, 11, 24, 0.5)',
+    glowViolet: '0 0 28px rgba(150, 61, 255, 0.28)',
+    glowGreen: '0 0 25px rgba(16, 185, 129, 0.25)',
+    glowNavy: '0 10px 30px -10px rgba(5, 5, 7, 0.65)',
     cardLight: '0 10px 30px -10px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.03)'
   }
 };
@@ -84,7 +107,7 @@ export const VOICE_PROVIDER_CATALOG: {
     },
     {
       id: 'sandbox',
-      label: 'TalkNex Sandbox STT',
+      label: 'EmperorNexus Sandbox STT',
       category: 'STT',
       languages: ['hi-IN', 'gu-IN', 'en-IN'],
       creditMultiplierBps: 100,
@@ -140,7 +163,7 @@ export const VOICE_PROVIDER_CATALOG: {
     },
     {
       id: 'sandbox',
-      label: 'TalkNex Sandbox Conversational Engine',
+      label: 'EmperorNexus Sandbox Conversational Engine',
       category: 'LLM',
       languages: ['hi-IN', 'gu-IN', 'en-IN'],
       creditMultiplierBps: 100,
@@ -191,7 +214,7 @@ export const VOICE_PROVIDER_CATALOG: {
     },
     {
       id: 'sandbox',
-      label: 'TalkNex Sandbox Voice',
+      label: 'EmperorNexus Sandbox Voice',
       category: 'TTS',
       languages: ['hi-IN', 'gu-IN', 'en-IN'],
       creditMultiplierBps: 100,

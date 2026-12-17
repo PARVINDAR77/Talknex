@@ -11,7 +11,7 @@ export const ContactEnquirySchema = z.object({
   sourcePage: z.string().optional(),
   utmParams: z.record(z.string()).optional(),
   consent: z.boolean().refine((val) => val === true, {
-    message: 'You must agree to receive communications from TalkNex'
+    message: 'You must agree to receive communications from EmperorNexus'
   }),
   honeypot: z.string().max(0, 'Spam detected').optional()
 });
@@ -208,6 +208,81 @@ export const CreateWebhookEndpointSchema = z
   })
   .strict();
 
+export const WidgetChatSchema = z
+  .object({
+    message: z.string().trim().min(1, 'Message cannot be empty').max(2000),
+    history: z
+      .array(
+        z
+          .object({
+            role: z.enum(['user', 'assistant']),
+            content: z.string().trim().min(1).max(1000)
+          })
+          .strict()
+      )
+      .max(10)
+      .optional(),
+    visitorName: z.string().trim().min(1).max(100).optional(),
+    visitorPhone: phoneE164OrIndianSchema.optional(),
+    agentId: z.string().uuid().optional()
+  })
+  .strict();
+
+export const WidgetVoiceTokenSchema = z
+  .object({
+    callerName: z.string().trim().min(1).max(80).optional(),
+    language: z.string().trim().min(2).max(20).optional(),
+    voiceId: z.string().trim().min(2).max(32).optional(),
+    agentId: z.string().uuid().optional()
+  })
+  .strict();
+
+export const CallNowRequestSchema = z
+  .object({
+    name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
+    phone: phoneE164OrIndianSchema,
+    topic: z.string().trim().max(500).optional(),
+    preferredChannel: z.enum(['WHATSAPP', 'PSTN_SIP']).optional().default('WHATSAPP'),
+    agentId: z.string().uuid().optional(),
+    idempotencyKey: z.string().trim().min(4).max(128).optional()
+  })
+  .strict();
+
+const originUrlSchema = z
+  .string()
+  .trim()
+  .refine((val) => {
+    try {
+      const parsed = new URL(val);
+      return (
+        (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+        parsed.origin.toLowerCase() === val.toLowerCase()
+      );
+    } catch {
+      return false;
+    }
+  }, 'Each allowed origin must be a valid http:// or https:// origin (without path)');
+
+export const UpsertWebsiteWidgetConfigSchema = z
+  .object({
+    defaultAgentId: z.string().uuid().nullable().optional(),
+    enabled: z.boolean().optional(),
+    allowedOrigins: z.array(originUrlSchema).max(50).optional(),
+    allowAnyOrigin: z.boolean().optional(),
+    brandTitle: z.string().trim().min(2).max(80).optional(),
+    welcomeMessage: z.string().trim().min(5).max(400).optional(),
+    accentColor: z
+      .string()
+      .trim()
+      .regex(/^#[0-9A-Fa-f]{6}$/, 'Accent color must be a valid 6-digit hex color')
+      .optional(),
+    position: z.enum(['left', 'right']).optional(),
+    enableVoiceCall: z.boolean().optional(),
+    enableAiChat: z.boolean().optional(),
+    enableCallNow: z.boolean().optional()
+  })
+  .strict();
+
 export type ContactEnquiryInput = z.infer<typeof ContactEnquirySchema>;
 export type DemoBookingInput = z.infer<typeof DemoBookingSchema>;
 export type NewsletterSubscriptionInput = z.infer<typeof NewsletterSubscriptionSchema>;
@@ -223,3 +298,7 @@ export type ImportCampaignLeadsInput = z.infer<typeof ImportCampaignLeadsSchema>
 export type CreateVoiceTokenInput = z.infer<typeof CreateVoiceTokenSchema>;
 export type UpsertWhatsAppConfigInput = z.infer<typeof UpsertWhatsAppConfigSchema>;
 export type CreateWebhookEndpointInput = z.infer<typeof CreateWebhookEndpointSchema>;
+export type WidgetChatInput = z.infer<typeof WidgetChatSchema>;
+export type WidgetVoiceTokenInput = z.infer<typeof WidgetVoiceTokenSchema>;
+export type CallNowRequestInput = z.infer<typeof CallNowRequestSchema>;
+export type UpsertWebsiteWidgetConfigInput = z.infer<typeof UpsertWebsiteWidgetConfigSchema>;

@@ -2,9 +2,11 @@ import React from 'react';
 import { api, findSection } from '../services/api';
 import { Hero } from '../components/home/Hero';
 import { TrustedCompanies } from '../components/home/TrustedCompanies';
-import { DualChannelShowcase } from '../components/home/DualChannelShowcase';
+import { RevenueLeakCalculator } from '../components/home/RevenueLeakCalculator';
+import { ScrollyPipelineSection } from '../components/home/ScrollyPipelineSection';
+import { CallNowSection } from '../components/home/CallNowSection';
+import { EmbedShowcaseSection } from '../components/home/EmbedShowcaseSection';
 import { CapabilitiesAndUseCases } from '../components/home/CapabilitiesAndUseCases';
-import { HowItWorksSection } from '../components/home/HowItWorksSection';
 import { PricingSection } from '../components/home/PricingSection';
 import { TestimonialsSection } from '../components/home/TestimonialsSection';
 import { FaqSection } from '../components/home/FaqSection';
@@ -23,40 +25,47 @@ export default async function HomePage() {
   ]);
 
   const heroSection = findSection(homePage, 'hero');
-  const dualChannelSection = findSection(homePage, 'dual-channel');
   const howItWorksSection = findSection(homePage, 'how-it-works');
   const testimonialsSection = findSection(homePage, 'testimonials');
   const ctaSection = findSection(homePage, 'cta');
 
   return (
-    <div className="flex flex-col bg-[#FAF8F5] text-[#141311]">
-      {/* 1. Editorial Hero + Interactive Dual-Channel Live Voice Console (100% API-Driven) */}
+    <div className="flex flex-col bg-[#F5F4F0] text-[#141311]">
+      {/* Chapter 1: Warm Gallery Stone Editorial Hero + 3D Interactive Acoustic Stage */}
       <Hero section={heroSection} stats={platformStats} useCases={useCases} />
 
-      {/* 2. Live Database Capability & Telemetry Strip */}
+      {/* Live API Capability & Telemetry Strip */}
       <TrustedCompanies stats={platformStats} />
 
-      {/* 3. Unified Phone + WhatsApp Dual-Channel Story (CMS Driven) */}
+      {/* Chapter 2: Interactive Cost-of-Inaction ROI Calculator (Loss Aversion / PAS) */}
       <ScrollReveal>
-        <DualChannelShowcase section={dualChannelSection} />
+        <RevenueLeakCalculator />
       </ScrollReveal>
 
-      {/* 4. Interactive Industry Playbooks (Live UseCase Table) */}
+      {/* Chapter 3: GSAP ScrollTrigger 4-Stage Pipeline & Editorial Architecture */}
+      <ScrollyPipelineSection section={howItWorksSection} />
+
+      {/* Chapter 4: Consent-First WhatsApp Call Now Live Interactive Form */}
+      <ScrollReveal>
+        <CallNowSection />
+      </ScrollReveal>
+
+      {/* Chapter 5a: 1-Line Copy-Paste Script, Developer Endpoints & Branded Assets */}
+      <ScrollReveal>
+        <EmbedShowcaseSection />
+      </ScrollReveal>
+
+      {/* Live Industry Playbooks */}
       <ScrollReveal>
         <CapabilitiesAndUseCases useCases={useCases} />
       </ScrollReveal>
 
-      {/* 5. 3-Step Self-Serve Launch Timeline (CMS Driven) */}
-      <ScrollReveal>
-        <HowItWorksSection section={howItWorksSection} />
-      </ScrollReveal>
-
-      {/* 6. Full-Width Transparent Pricing (Live PricingPlan Table) */}
+      {/* Chapter 5b: Anchored Transparent Pricing */}
       <ScrollReveal>
         <PricingSection initialPlans={plans} />
       </ScrollReveal>
 
-      {/* 7. Verified Customer Outcomes (Shown only when published in CMS) & Live FAQ */}
+      {/* Verified Outcomes (CMS-driven) & FAQ */}
       <ScrollReveal>
         <TestimonialsSection section={testimonialsSection} />
       </ScrollReveal>
@@ -64,7 +73,7 @@ export default async function HomePage() {
         <FaqSection initialFaqs={faqs} />
       </ScrollReveal>
 
-      {/* 8. Deep Charcoal Editorial Closing CTA (CMS Driven) */}
+      {/* Editorial Obsidian Close */}
       <ScrollReveal>
         <CtaBanner section={ctaSection} />
       </ScrollReveal>

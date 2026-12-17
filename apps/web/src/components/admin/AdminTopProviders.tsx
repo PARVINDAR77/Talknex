@@ -18,7 +18,7 @@ export function AdminTopProviders({ providers }: { providers: TopProviderRow[] }
           <h3 className="text-sm font-bold text-[#141311]">Active Voice AI Providers</h3>
           <p className="text-xs text-[#6B655D] mt-0.5">Priority routing engines online</p>
         </div>
-        <Link href="/admin/ai-providers" className="text-xs font-semibold text-[#D94E28] hover:underline">
+        <Link href="/admin/ai-providers" className="text-xs font-semibold text-[#963DFF] hover:underline">
           Configure →
         </Link>
       </div>
@@ -40,7 +40,7 @@ export function AdminTopProviders({ providers }: { providers: TopProviderRow[] }
                   className="h-full rounded-full"
                   style={{
                     width: `${Math.min(100, Math.max(4, p.percentage))}%`,
-                    backgroundColor: p.color || '#D94E28'
+                    backgroundColor: p.color || '#963DFF'
                   }}
                 />
               </div>

@@ -27,9 +27,9 @@ export function AdminQuickActions() {
             <Link
               key={a.label}
               href={a.href}
-              className="flex items-start gap-3 p-3 rounded-xl border border-[#EFECE6] bg-[#FAF8F5] hover:border-[#D94E28]/60 hover:bg-white transition-all group"
+              className="flex items-start gap-3 p-3 rounded-xl border border-[#EFECE6] bg-[#FAF8F5] hover:border-[#963DFF]/60 hover:bg-white transition-all group"
             >
-              <div className="w-8 h-8 rounded-lg bg-white border border-[#E6E2DA] flex items-center justify-center text-[#141311] group-hover:text-[#D94E28] shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-white border border-[#E6E2DA] flex items-center justify-center text-[#141311] group-hover:text-[#963DFF] shrink-0">
                 <Icon className="w-4 h-4" />
               </div>
               <div className="min-w-0">

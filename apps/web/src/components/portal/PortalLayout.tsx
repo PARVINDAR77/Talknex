@@ -39,7 +39,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const verify = async () => {
-      const session = await fetchCurrentSession();
+      const session = await fetchCurrentSession(true);
       if (cancelled) return;
 
       const current = getAuthUser();
@@ -97,8 +97,10 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-8 h-8 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-[#57534E]">Loading your TalkNex workspace...</p>
+          <div className="w-8 h-8 rounded-full bg-[#963DFF]/15 border border-[#963DFF]/30 flex items-center justify-center mx-auto">
+            <div className="w-4 h-4 border-2 border-[#963DFF] border-t-transparent rounded-full animate-spin" />
+          </div>
+          <p className="text-xs text-[#57534E]">Loading your EmperorNexus workspace...</p>
         </div>
       </div>
     );
@@ -147,10 +149,10 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             </button>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-[#141311] truncate">
-                {user.company || 'TalkNex Workspace'}
+                {user.company || 'EmperorNexus Workspace'}
               </h1>
               <p className="text-[11px] text-[#78716C] hidden sm:block truncate">
-                Phone &amp; WhatsApp voice operations
+                AI voice calls, chat &amp; website integration
               </p>
             </div>
           </div>
@@ -161,7 +163,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] transition-colors tabular-nums"
               title="Wallet Balance"
             >
-              <Wallet className="w-3.5 h-3.5 text-[#D94E28]" />
+              <Wallet className="w-3.5 h-3.5 text-[#963DFF]" />
               <span>
                 {walletInr !== null
                   ? `₹${walletInr.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`

@@ -7,7 +7,10 @@ import {
   VoiceChannel,
   OrganizationModel,
   UserModel,
-  WalletLedgerEntryModel
+  WalletLedgerEntryModel,
+  BrandMediaAttachment,
+  CallNowStatus,
+  WebsiteWidgetConfigModel
 } from '@talknex/shared';
 
 export interface ApiResponseMeta {
@@ -314,4 +317,110 @@ export interface VoiceEngineCallCompletedDto {
   recordingS3Key?: string;
   turns: VoiceEngineTurnPayload[];
   qualification?: VoiceEngineQualificationPayload;
+}
+
+// ==========================================
+// WEBSITE WIDGET & CALL NOW DTOs
+// ==========================================
+
+export interface WidgetDefaultAgentSummary {
+  id: string;
+  name: string;
+  languagePrimary: string;
+  supportedLanguages: string[];
+}
+
+export interface WidgetConfigResponse {
+  publicKey: string;
+  organizationName: string;
+  brandTitle: string;
+  welcomeMessage: string;
+  accentColor: string;
+  position: string;
+  enableVoiceCall: boolean;
+  enableAiChat: boolean;
+  enableCallNow: boolean;
+  defaultAgent: WidgetDefaultAgentSummary | null;
+}
+
+export interface WidgetChatDto {
+  message: string;
+  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  visitorName?: string;
+  visitorPhone?: string;
+  agentId?: string;
+}
+
+export interface WidgetChatResponse {
+  reply: string;
+  agentId: string;
+  agentName: string;
+  languageDetected: string;
+  matchedSources: string[];
+  toolsExecuted: Array<{ toolName: string; ok: boolean; durationMs: number }>;
+  latencyMs: number;
+  mediaAttachments?: BrandMediaAttachment[];
+}
+
+export interface WidgetVoiceTokenDto {
+  callerName?: string;
+  language?: string;
+  voiceId?: string;
+  agentId?: string;
+}
+
+export interface PublicCallNowDto {
+  name: string;
+  phone: string;
+  topic?: string;
+  preferredChannel?: 'WHATSAPP' | 'PSTN_SIP';
+  agentId?: string;
+  idempotencyKey?: string;
+}
+
+export interface CallNowCreatedResponse {
+  requestId: string;
+  status: CallNowStatus | string;
+  preferredChannel: string;
+  whatsappSent: boolean;
+  deduplicated: boolean;
+  createdAt: string;
+  expiresAt: string;
+  message?: string;
+}
+
+export interface CallNowStatusResponse {
+  requestId: string;
+  status: CallNowStatus | string;
+  preferredChannel: string;
+  whatsappSent: boolean;
+  createdAt: string;
+  expiresAt: string;
+  callRecordId: string | null;
+}
+
+export interface UpsertWebsiteWidgetConfigDto {
+  defaultAgentId?: string | null;
+  enabled?: boolean;
+  allowedOrigins?: string[];
+  allowAnyOrigin?: boolean;
+  brandTitle?: string;
+  welcomeMessage?: string;
+  accentColor?: string;
+  position?: 'left' | 'right';
+  enableVoiceCall?: boolean;
+  enableAiChat?: boolean;
+  enableCallNow?: boolean;
+}
+
+export interface ManageWebsiteWidgetResponse {
+  config: WebsiteWidgetConfigModel;
+  embedSnippet: string;
+  apiBaseUrl: string;
+  availableAgents: Array<{
+    id: string;
+    name: string;
+    languagePrimary: string;
+    isActive: boolean;
+  }>;
 }

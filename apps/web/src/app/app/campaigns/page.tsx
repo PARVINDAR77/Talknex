@@ -229,7 +229,7 @@ function CampaignsContent() {
             <span
               className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border inline-flex items-center gap-1 ${
                 traiOpenNow
-                  ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
+                  ? 'bg-[#ECFDF3] text-[#963DFF] border-[#D1FAE5]'
                   : 'bg-amber-50 text-[#B45309] border-amber-500/30'
               }`}
             >
@@ -288,7 +288,7 @@ function CampaignsContent() {
         </div>
       ) : filteredCampaigns.length === 0 ? (
         <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-3">
-          <Megaphone className="w-10 h-10 text-[#D94E28] mx-auto" />
+          <Megaphone className="w-10 h-10 text-[#963DFF] mx-auto" />
           <h3 className="text-base font-bold text-[#141311]">No campaigns in this view</h3>
           <p className="text-xs text-[#57534E] max-w-md mx-auto">
             Create an outbound campaign, import a CSV list of leads, and let your AI voice agent dial automatically inside TRAI hours.
@@ -344,7 +344,7 @@ function CampaignsContent() {
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                             c.status === 'RUNNING'
-                              ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
+                              ? 'bg-[#ECFDF3] text-[#963DFF] border-[#D1FAE5]'
                               : c.status === 'PAUSED'
                               ? 'bg-amber-50 text-[#B45309] border-amber-500/30'
                               : 'bg-[#F3EFE8] text-[#3D3A35] border-[#E6E0D6]'
@@ -372,7 +372,7 @@ function CampaignsContent() {
                             }}
                             className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                           >
-                            <Upload className="w-3.5 h-3.5 text-[#D94E28]" />
+                            <Upload className="w-3.5 h-3.5 text-[#963DFF]" />
                             <span>Import</span>
                           </button>
 
@@ -449,7 +449,7 @@ function CampaignsContent() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Q4 Real Estate Follow-ups"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -462,7 +462,7 @@ function CampaignsContent() {
                 required
                 value={agentId}
                 onChange={(e) => setAgentId(e.target.value)}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               >
                 {agents.length === 0 && <option value="">Create an AI agent first</option>}
                 {agents.map((a) => (
@@ -481,7 +481,7 @@ function CampaignsContent() {
                 id="cmp-routing"
                 value={routingMode}
                 onChange={(e) => setRoutingMode(e.target.value as 'PSTN_SIP' | 'WHATSAPP' | 'DUAL')}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               >
                 <option value="DUAL">Dual-Channel (Tata SIP + WhatsApp Fallback)</option>
                 <option value="PSTN_SIP">Tata SIP Trunk Only</option>
@@ -500,7 +500,7 @@ function CampaignsContent() {
                 max={100}
                 value={maxConcurrency}
                 onChange={(e) => setMaxConcurrency(Number(e.target.value))}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -555,7 +555,7 @@ function CampaignsContent() {
 
             {parsedLeads.length > 0 && (
               <div className="rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] p-3 space-y-2">
-                <div className="font-bold text-[#D94E28]">
+                <div className="font-bold text-[#963DFF]">
                   Preview: {parsedLeads.length} valid contacts ready for DND check &amp; import
                 </div>
                 <div className="max-h-40 overflow-y-auto divide-y divide-[#E6E0D6]">

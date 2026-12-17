@@ -6,18 +6,23 @@ import {
   Blocks,
   Check,
   CheckCircle2,
+  Code2,
   Copy,
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Link2,
   MessageSquare,
   Plus,
   RefreshCw,
+  RotateCw,
+  Terminal,
   Trash2,
   Webhook
 } from 'lucide-react';
 import type { WebhookEndpointModel } from '@talknex/shared';
+import type { ManageWebsiteWidgetResponse } from '@talknex/contracts';
 import {
   portalApi,
   type ConvozaBridgeConfigData,
@@ -28,10 +33,31 @@ import { AgentToolsPanel } from '../../../components/portal/AgentToolsPanel';
 export default function PortalIntegrationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [savingWidget, setSavingWidget] = useState(false);
+  const [rotatingKey, setRotatingKey] = useState(false);
+  const [confirmRotate, setConfirmRotate] = useState(false);
   const [savingBridge, setSavingBridge] = useState(false);
   const [savingWa, setSavingWa] = useState(false);
   const [savingHook, setSavingHook] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Website Embed <script> & API state
+  const [widgetData, setWidgetData] = useState<ManageWebsiteWidgetResponse | null>(null);
+  const [widgetEnabled, setWidgetEnabled] = useState(true);
+  const [widgetDefaultAgentId, setWidgetDefaultAgentId] = useState('');
+  const [widgetOriginsText, setWidgetOriginsText] = useState('');
+  const [widgetAllowAnyOrigin, setWidgetAllowAnyOrigin] = useState(false);
+  const [widgetBrandTitle, setWidgetBrandTitle] = useState('EmperorNexus AI');
+  const [widgetWelcomeMsg, setWidgetWelcomeMsg] = useState(
+    'Hi! Ask a question, start a voice call, or request a callback on WhatsApp.'
+  );
+  const [widgetAccentColor, setWidgetAccentColor] = useState('#963DFF');
+  const [widgetPosition, setWidgetPosition] = useState<'left' | 'right'>('right');
+  const [widgetEnableChat, setWidgetEnableChat] = useState(true);
+  const [widgetEnableCallNow, setWidgetEnableCallNow] = useState(true);
+  const [widgetEnableVoice, setWidgetEnableVoice] = useState(true);
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
+  const [copiedWidgetKey, setCopiedWidgetKey] = useState(false);
 
   // CONVOZA WhatsApp Bridge form
   const [bridgeMeta, setBridgeMeta] = useState<ConvozaBridgeConfigData | null>(null);
@@ -55,7 +81,9 @@ export default function PortalIntegrationsPage() {
   const [appSecret, setAppSecret] = useState('');
   const [verifyToken, setVerifyToken] = useState('');
   const [showWaSecrets, setShowWaSecrets] = useState(false);
-  const [callPermissionTemplateName, setCallPermissionTemplateName] = useState('call_permission_request');
+  const [callPermissionTemplateName, setCallPermissionTemplateName] = useState(
+    'call_now_permission_request'
+  );
   const [missedCallTemplateName, setMissedCallTemplateName] = useState('missed_call_callback');
   const [callingEnabled, setCallingEnabled] = useState(true);
 
@@ -74,16 +102,39 @@ export default function PortalIntegrationsPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
+  const applyWidgetResponse = (res: ManageWebsiteWidgetResponse) => {
+    setWidgetData(res);
+    const c = res.config;
+    setWidgetEnabled(Boolean(c.enabled));
+    setWidgetDefaultAgentId(c.defaultAgentId || '');
+    setWidgetOriginsText((c.allowedOrigins || []).join('\n'));
+    setWidgetAllowAnyOrigin(Boolean(c.allowAnyOrigin));
+    setWidgetBrandTitle(c.brandTitle || 'EmperorNexus AI');
+    setWidgetWelcomeMsg(
+      c.welcomeMessage ||
+        'Hi! Ask a question, start a voice call, or request a callback on WhatsApp.'
+    );
+    setWidgetAccentColor(c.accentColor || '#963DFF');
+    setWidgetPosition(c.position === 'left' ? 'left' : 'right');
+    setWidgetEnableChat(Boolean(c.enableAiChat));
+    setWidgetEnableCallNow(Boolean(c.enableCallNow));
+    setWidgetEnableVoice(Boolean(c.enableVoiceCall));
+  };
+
   const loadData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const [bridge, wa, hooks, deliveryRes] = await Promise.all([
+      const [widgetRes, bridge, wa, hooks, deliveryRes] = await Promise.all([
+        portalApi.getWidgetConfig().catch(() => null),
         portalApi.getConvozaBridgeConfig().catch(() => null),
         portalApi.getWhatsAppConfig().catch(() => null),
         portalApi.listWebhookEndpoints().catch(() => []),
         portalApi.listWebhookDeliveries().catch(() => ({ items: [], total: 0 }))
       ]);
+      if (widgetRes) {
+        applyWidgetResponse(widgetRes);
+      }
       if (bridge) {
         setBridgeMeta(bridge);
         setBridgeEnabled(Boolean(bridge.enabled));
@@ -97,7 +148,9 @@ export default function PortalIntegrationsPage() {
         setWabaId(wa.wabaId || '');
         setPhoneNumberId(wa.phoneNumberId || '');
         setDisplayPhoneNumber(wa.displayPhoneNumber || '');
-        setCallPermissionTemplateName(wa.callPermissionTemplateName || 'call_permission_request');
+        setCallPermissionTemplateName(
+          wa.callPermissionTemplateName || 'call_now_permission_request'
+        );
         setMissedCallTemplateName(wa.missedCallTemplateName || 'missed_call_callback');
         setCallingEnabled(Boolean(wa.callingEnabled));
       }
@@ -114,18 +167,78 @@ export default function PortalIntegrationsPage() {
     loadData();
   }, []);
 
-  const handleCopyText = async (value: string, kind: 'workspace' | 'key') => {
+  const handleSaveWidget = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingWidget(true);
+    try {
+      const parsedOrigins = widgetOriginsText
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const updated = await portalApi.updateWidgetConfig({
+        enabled: widgetEnabled,
+        defaultAgentId: widgetDefaultAgentId || null,
+        allowedOrigins: parsedOrigins,
+        allowAnyOrigin: widgetAllowAnyOrigin,
+        brandTitle: widgetBrandTitle.trim() || 'EmperorNexus AI',
+        welcomeMessage:
+          widgetWelcomeMsg.trim() ||
+          'Hi! Ask a question, start a voice call, or request a callback on WhatsApp.',
+        accentColor: /^#[0-9A-Fa-f]{6}$/.test(widgetAccentColor.trim())
+          ? widgetAccentColor.trim()
+          : '#963DFF',
+        position: widgetPosition,
+        enableAiChat: widgetEnableChat,
+        enableCallNow: widgetEnableCallNow,
+        enableVoiceCall: widgetEnableVoice
+      });
+      applyWidgetResponse(updated);
+      showToast('Website embed script settings saved.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to save website embed settings.');
+    } finally {
+      setSavingWidget(false);
+    }
+  };
+
+  const handleRotateWidgetKey = async () => {
+    setRotatingKey(true);
+    try {
+      const updated = await portalApi.rotateWidgetKey();
+      applyWidgetResponse(updated);
+      setConfirmRotate(false);
+      showToast('New public widget key generated. Update the script tag on your website.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unable to rotate widget key.');
+    } finally {
+      setRotatingKey(false);
+    }
+  };
+
+  const handleCopyText = async (
+    value: string,
+    kind: 'workspace' | 'key' | 'snippet' | 'widgetKey'
+  ) => {
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
       if (kind === 'workspace') {
         setCopiedWorkspaceId(true);
         setTimeout(() => setCopiedWorkspaceId(false), 2000);
+        showToast('EmperorNexus Workspace ID copied.');
+      } else if (kind === 'snippet') {
+        setCopiedSnippet(true);
+        setTimeout(() => setCopiedSnippet(false), 2000);
+        showToast('Embed <script> snippet copied.');
+      } else if (kind === 'widgetKey') {
+        setCopiedWidgetKey(true);
+        setTimeout(() => setCopiedWidgetKey(false), 2000);
+        showToast('Public Widget Key copied.');
       } else {
         setCopiedKey(true);
         setTimeout(() => setCopiedKey(false), 2000);
+        showToast('Shared pairing key copied.');
       }
-      showToast(kind === 'workspace' ? 'TalkNex Workspace ID copied.' : 'Shared pairing key copied.');
     } catch {
       showToast('Copy failed. Please copy the text manually.');
     }
@@ -281,11 +394,17 @@ export default function PortalIntegrationsPage() {
     );
   }
 
+  const embedSnippet =
+    widgetData?.embedSnippet ||
+    `<script\n  src="https://emperornexus.com/embed/widget.js"\n  data-widget-key="${widgetData?.config?.publicKey || 'enx_pub_...'}"\n  async\n></script>`;
+
+  const apiBaseUrl = widgetData?.apiBaseUrl || 'https://emperornexus.com';
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-10">
       {toast && (
         <div className="p-3.5 rounded-xl bg-[#141311] text-[#FAF8F5] text-xs font-extrabold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#10B981] shrink-0" />
           <span>{toast}</span>
         </div>
       )}
@@ -293,9 +412,266 @@ export default function PortalIntegrationsPage() {
       <div>
         <h2 className="text-xl font-extrabold text-[#141311] tracking-tight">Integrations</h2>
         <p className="text-xs text-[#57534E] mt-0.5">
-          Pair with CONVOZA WhatsApp, configure Meta WhatsApp Business Calling, and connect your team tools for automatic lead updates.
+          Embed EmperorNexus AI Chat, Call Now, and Voice on your website, pair WhatsApp, and connect CRM webhooks.
         </p>
       </div>
+
+      {/* Website Embed <script> & API */}
+      <form
+        onSubmit={handleSaveWidget}
+        autoComplete="off"
+        className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-5 text-xs"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <Code2 className="w-4 h-4 text-[#963DFF]" />
+              <h3 className="text-sm font-bold text-[#141311]">
+                Website Embed &lt;script&gt; &amp; API
+              </h3>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  widgetEnabled
+                    ? 'bg-[#ECFDF3] text-[#166534] border-[#BBF7D0]'
+                    : 'bg-[#FAF8F5] text-[#57534E] border-[#E6E0D6]'
+                }`}
+              >
+                {widgetEnabled ? 'Active' : 'Paused'}
+              </span>
+            </div>
+            <p className="text-[11px] text-[#57534E]">
+              Paste this single script before &lt;/body&gt; on any external website to launch AI Chat, WhatsApp Call Now, and Live Voice.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 cursor-pointer shrink-0">
+            <input
+              type="checkbox"
+              checked={widgetEnabled}
+              onChange={(e) => setWidgetEnabled(e.target.checked)}
+              className="rounded accent-[#963DFF]"
+            />
+            <span className="font-semibold text-[#141311]">Enable Website Widget</span>
+          </label>
+        </div>
+
+        {/* Ready-to-copy <script> snippet */}
+        <div className="rounded-xl bg-[#0B0B10] border border-[#232332] p-4 space-y-3 text-[#F5F5F7]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-[#B06EFF]" />
+              <span className="font-bold text-xs">Copy-Paste Website Snippet</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleCopyText(embedSnippet, 'snippet')}
+              className="px-3 py-1.5 rounded-lg bg-[#963DFF] hover:bg-[#7F22FE] text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              {copiedSnippet ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedSnippet ? 'Copied' : 'Copy <script>'}</span>
+            </button>
+          </div>
+          <pre className="p-3 rounded-lg bg-[#050507] border border-white/[0.08] font-mono text-[11px] text-[#B06EFF] overflow-x-auto leading-relaxed">
+            {embedSnippet}
+          </pre>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <div className="min-w-0">
+              <span className="text-[10px] uppercase tracking-wider text-[#7E7E92] block">
+                Public Widget Key (X-Widget-Key)
+              </span>
+              <span className="font-mono text-xs text-[#F5F5F7] truncate block">
+                {widgetData?.config?.publicKey || 'Generating...'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => handleCopyText(widgetData?.config?.publicKey || '', 'widgetKey')}
+                className="px-3 py-1.5 rounded-lg bg-[#161620] border border-white/[0.12] hover:border-[#963DFF] text-[#F5F5F7] font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {copiedWidgetKey ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copiedWidgetKey ? 'Copied' : 'Copy Key'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmRotate(true)}
+                className="px-3 py-1.5 rounded-lg bg-[#161620] border border-white/[0.12] hover:border-amber-400 text-amber-300 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+                <span>Rotate Key</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="widget-agent" className="block font-bold text-[#3D3A35] mb-1">
+              Default AI Agent
+            </label>
+            <select
+              id="widget-agent"
+              value={widgetDefaultAgentId}
+              onChange={(e) => setWidgetDefaultAgentId(e.target.value)}
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+            >
+              <option value="">Auto-select first active workspace agent</option>
+              {(widgetData?.availableAgents || []).map((ag) => (
+                <option key={ag.id} value={ag.id}>
+                  {ag.name} ({ag.languagePrimary}){ag.isActive ? '' : ' · Inactive'}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="widget-title" className="block font-bold text-[#3D3A35] mb-1">
+              Widget Header Title
+            </label>
+            <input
+              id="widget-title"
+              type="text"
+              value={widgetBrandTitle}
+              onChange={(e) => setWidgetBrandTitle(e.target.value)}
+              placeholder="EmperorNexus AI"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-2">
+            <label htmlFor="widget-welcome" className="block font-bold text-[#3D3A35] mb-1">
+              Welcome Message
+            </label>
+            <input
+              id="widget-welcome"
+              type="text"
+              value={widgetWelcomeMsg}
+              onChange={(e) => setWidgetWelcomeMsg(e.target.value)}
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label htmlFor="widget-accent" className="block font-bold text-[#3D3A35] mb-1">
+                Accent Color
+              </label>
+              <input
+                id="widget-accent"
+                type="text"
+                value={widgetAccentColor}
+                onChange={(e) => setWidgetAccentColor(e.target.value)}
+                placeholder="#963DFF"
+                className="w-full font-mono bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="widget-pos" className="block font-bold text-[#3D3A35] mb-1">
+                Position
+              </label>
+              <select
+                id="widget-pos"
+                value={widgetPosition}
+                onChange={(e) => setWidgetPosition(e.target.value === 'left' ? 'left' : 'right')}
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+              >
+                <option value="right">Bottom Right</option>
+                <option value="left">Bottom Left</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="widget-origins" className="block font-bold text-[#3D3A35] mb-1">
+              Allowed Website Origins (one URL per line)
+            </label>
+            <textarea
+              id="widget-origins"
+              rows={3}
+              value={widgetOriginsText}
+              onChange={(e) => setWidgetOriginsText(e.target.value)}
+              placeholder={'https://yourcompany.com\nhttps://www.yourcompany.com'}
+              className="w-full font-mono bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
+            />
+            <label className="mt-2 flex items-center gap-2 cursor-pointer text-[11px] text-[#57534E]">
+              <input
+                type="checkbox"
+                checked={widgetAllowAnyOrigin}
+                onChange={(e) => setWidgetAllowAnyOrigin(e.target.checked)}
+                className="rounded accent-[#963DFF]"
+              />
+              <span>Allow any origin / server-to-server REST API calls</span>
+            </label>
+          </div>
+
+          <div className="space-y-2">
+            <span className="block font-bold text-[#3D3A35]">Enabled Capabilities</span>
+            <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={widgetEnableChat}
+                onChange={(e) => setWidgetEnableChat(e.target.checked)}
+                className="rounded accent-[#963DFF]"
+              />
+              <span className="font-semibold text-[#141311]">AI Website Chat</span>
+            </label>
+            <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={widgetEnableCallNow}
+                onChange={(e) => setWidgetEnableCallNow(e.target.checked)}
+                className="rounded accent-[#963DFF]"
+              />
+              <span className="font-semibold text-[#141311]">Call Now (WhatsApp Permission First)</span>
+            </label>
+            <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={widgetEnableVoice}
+                onChange={(e) => setWidgetEnableVoice(e.target.checked)}
+                className="rounded accent-[#963DFF]"
+              />
+              <span className="font-semibold text-[#141311]">Live Browser Voice Call</span>
+            </label>
+          </div>
+        </div>
+
+        {/* REST API Quick Reference */}
+        <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-2">
+          <div className="flex items-center gap-2 font-bold text-[#141311]">
+            <Terminal className="w-3.5 h-3.5 text-[#963DFF]" />
+            <span>REST API Quick Reference</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px] text-[#3D3A35]">
+            <div className="p-2 rounded-lg bg-white border border-[#E6E0D6] truncate">
+              GET {apiBaseUrl}/api/v1/widget/config
+            </div>
+            <div className="p-2 rounded-lg bg-white border border-[#E6E0D6] truncate">
+              POST {apiBaseUrl}/api/v1/widget/chat
+            </div>
+            <div className="p-2 rounded-lg bg-white border border-[#E6E0D6] truncate">
+              POST {apiBaseUrl}/api/v1/widget/call-now
+            </div>
+            <div className="p-2 rounded-lg bg-white border border-[#E6E0D6] truncate">
+              POST {apiBaseUrl}/api/v1/widget/voice-token
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-1">
+          <button
+            type="submit"
+            disabled={savingWidget}
+            className="px-5 py-2.5 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-extrabold disabled:opacity-50 cursor-pointer"
+          >
+            {savingWidget ? 'Saving...' : 'Save Website Widget Settings'}
+          </button>
+        </div>
+      </form>
 
       {/* CONVOZA WhatsApp Bridge */}
       <form
@@ -306,7 +682,7 @@ export default function PortalIntegrationsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Link2 className="w-4 h-4 text-[#D94E28]" />
+              <Link2 className="w-4 h-4 text-[#963DFF]" />
               <h3 className="text-sm font-bold text-[#141311]">CONVOZA WhatsApp Bridge</h3>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
@@ -327,7 +703,7 @@ export default function PortalIntegrationsPage() {
               </span>
             </div>
             <p className="text-[11px] text-[#57534E]">
-              Launch AI voice calls directly from CONVOZA WhatsApp conversations and automatically sync call summaries and brochures between both workspaces.
+              Deliver Call Now WhatsApp permission messages, launch AI voice calls from WhatsApp threads, and send brochures automatically.
             </p>
           </div>
           <label className="flex items-center gap-2 cursor-pointer shrink-0">
@@ -335,16 +711,15 @@ export default function PortalIntegrationsPage() {
               type="checkbox"
               checked={bridgeEnabled}
               onChange={(e) => setBridgeEnabled(e.target.checked)}
-              className="rounded accent-[#D94E28]"
+              className="rounded accent-[#963DFF]"
             />
             <span className="font-semibold text-[#141311]">Enable Bridge</span>
           </label>
         </div>
 
-        {/* TalkNex Workspace ID for pairing in CONVOZA */}
         <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[#3D3A35]">TalkNex Workspace ID</div>
+            <div className="text-[11px] font-bold text-[#3D3A35]">EmperorNexus Workspace ID</div>
             <div className="text-xs font-mono text-[#141311] truncate mt-0.5">
               {bridgeMeta?.organizationId || 'Loading workspace ID...'}
             </div>
@@ -359,7 +734,7 @@ export default function PortalIntegrationsPage() {
               type="button"
               disabled={!bridgeMeta?.organizationId}
               onClick={() => handleCopyText(bridgeMeta?.organizationId || '', 'workspace')}
-              className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
+              className="px-3 py-1.5 rounded-lg bg-white border border-[#E6E0D6] hover:border-[#963DFF] text-[#141311] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50"
             >
               {copiedWorkspaceId ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedWorkspaceId ? 'Copied' : 'Copy ID'}</span>
@@ -374,14 +749,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-url"
-              name="talknex_convoza_url"
+              name="enx_convoza_url"
               type="url"
               autoComplete="off"
               required
               value={convozaBaseUrl}
               onChange={(e) => setConvozaBaseUrl(e.target.value)}
               placeholder="https://convoza.emperorsmartsolutions.com"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -391,14 +766,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-org-id"
-              name="talknex_convoza_org_id"
+              name="enx_convoza_org_id"
               type="text"
               autoComplete="off"
               required
               value={convozaOrgId}
               onChange={(e) => setConvozaOrgId(e.target.value)}
               placeholder="Paste your CONVOZA Workspace ID"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -408,13 +783,13 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="convoza-phone-id"
-              name="talknex_convoza_phone_id"
+              name="enx_convoza_phone_id"
               type="text"
               autoComplete="off"
               value={bridgePhoneNumberId}
               onChange={(e) => setBridgePhoneNumberId(e.target.value)}
               placeholder="Leave blank to use CONVOZA default"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
         </div>
@@ -427,7 +802,7 @@ export default function PortalIntegrationsPage() {
             <div className="relative flex-1">
               <input
                 id="convoza-pairing-key"
-                name="talknex_convoza_pairing_key"
+                name="enx_convoza_pairing_key"
                 type={showBridgeSecret ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={bridgeSecret}
@@ -437,7 +812,7 @@ export default function PortalIntegrationsPage() {
                     ? 'Leave blank to keep your saved pairing key'
                     : 'Enter a shared pairing key or generate a new one'
                 }
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-10 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-10 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
               <button
                 type="button"
@@ -451,9 +826,9 @@ export default function PortalIntegrationsPage() {
             <button
               type="button"
               onClick={handleGenerateBridgeKey}
-              className="px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] hover:border-[#963DFF] text-[#141311] font-bold inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
             >
-              <KeyRound className="w-3.5 h-3.5 text-[#D94E28]" />
+              <KeyRound className="w-3.5 h-3.5 text-[#963DFF]" />
               <span>Generate New Key</span>
             </button>
           </div>
@@ -470,7 +845,7 @@ export default function PortalIntegrationsPage() {
               <button
                 type="button"
                 onClick={() => handleCopyText(revealedBridgeSecret, 'key')}
-                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:border-[#D94E28] text-[#141311] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white border border-amber-300 hover:border-[#963DFF] text-[#141311] font-bold inline-flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 {copiedKey ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedKey ? 'Copied' : 'Copy Key'}</span>
@@ -485,7 +860,7 @@ export default function PortalIntegrationsPage() {
               type="checkbox"
               checked={syncCallSummaries}
               onChange={(e) => setSyncCallSummaries(e.target.checked)}
-              className="mt-0.5 rounded accent-[#D94E28]"
+              className="mt-0.5 rounded accent-[#963DFF]"
             />
             <div>
               <span className="block font-bold text-[#141311]">
@@ -502,14 +877,14 @@ export default function PortalIntegrationsPage() {
               type="checkbox"
               checked={routeBrochureViaConvoza}
               onChange={(e) => setRouteBrochureViaConvoza(e.target.checked)}
-              className="mt-0.5 rounded accent-[#D94E28]"
+              className="mt-0.5 rounded accent-[#963DFF]"
             />
             <div>
               <span className="block font-bold text-[#141311]">
                 Send WhatsApp Brochures via CONVOZA
               </span>
               <span className="block text-[11px] text-[#57534E] mt-0.5">
-                Deliver post-call brochures and missed-call follow-up templates through your paired CONVOZA WhatsApp number.
+                Deliver plan brochures, feature cards, and setup guides through your paired CONVOZA WhatsApp number.
               </span>
             </div>
           </label>
@@ -534,7 +909,7 @@ export default function PortalIntegrationsPage() {
       >
         <div className="flex items-center justify-between pb-3 border-b border-[#E6E0D6]">
           <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-[#D94E28]" />
+            <MessageSquare className="w-4 h-4 text-[#963DFF]" />
             <h3 className="text-sm font-bold text-[#141311]">Meta WhatsApp Business Calling</h3>
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
@@ -542,7 +917,7 @@ export default function PortalIntegrationsPage() {
               type="checkbox"
               checked={callingEnabled}
               onChange={(e) => setCallingEnabled(e.target.checked)}
-              className="rounded accent-[#D94E28]"
+              className="rounded accent-[#963DFF]"
             />
             <span className="font-semibold text-[#141311]">Enable WhatsApp Calling</span>
           </label>
@@ -555,14 +930,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-waba"
-              name="talknex_wa_waba_id"
+              name="enx_wa_waba_id"
               type="text"
               autoComplete="off"
               required
               value={wabaId}
               onChange={(e) => setWabaId(e.target.value)}
               placeholder="e.g. 104829104810"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -572,14 +947,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-phone-id"
-              name="talknex_wa_phone_id"
+              name="enx_wa_phone_id"
               type="text"
               autoComplete="off"
               required
               value={phoneNumberId}
               onChange={(e) => setPhoneNumberId(e.target.value)}
               placeholder="e.g. 394810294812"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -589,14 +964,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-display-phone"
-              name="talknex_wa_display_phone"
+              name="enx_wa_display_phone"
               type="text"
               autoComplete="off"
               required
               value={displayPhoneNumber}
               onChange={(e) => setDisplayPhoneNumber(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
         </div>
@@ -619,13 +994,13 @@ export default function PortalIntegrationsPage() {
             </div>
             <input
               id="wa-token"
-              name="talknex_wa_access_token"
+              name="enx_wa_access_token"
               type={showWaSecrets ? 'text' : 'password'}
               autoComplete="new-password"
               value={accessToken}
               onChange={(e) => setAccessToken(e.target.value)}
               placeholder="Leave blank to keep existing token"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -635,13 +1010,13 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-secret"
-              name="talknex_wa_app_secret"
+              name="enx_wa_app_secret"
               type={showWaSecrets ? 'text' : 'password'}
               autoComplete="new-password"
               value={appSecret}
               onChange={(e) => setAppSecret(e.target.value)}
               placeholder="Leave blank to keep existing secret"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -651,13 +1026,13 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-verify"
-              name="talknex_wa_verify_token"
+              name="enx_wa_verify_token"
               type={showWaSecrets ? 'text' : 'password'}
               autoComplete="new-password"
               value={verifyToken}
               onChange={(e) => setVerifyToken(e.target.value)}
               placeholder="Custom verification token"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
         </div>
@@ -669,12 +1044,12 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-perm-tpl"
-              name="talknex_wa_call_perm_tpl"
+              name="enx_wa_call_perm_tpl"
               type="text"
               autoComplete="off"
               value={callPermissionTemplateName}
               onChange={(e) => setCallPermissionTemplateName(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
 
@@ -684,12 +1059,12 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="wa-missed-tpl"
-              name="talknex_wa_missed_call_tpl"
+              name="enx_wa_missed_call_tpl"
               type="text"
               autoComplete="off"
               value={missedCallTemplateName}
               onChange={(e) => setMissedCallTemplateName(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
         </div>
@@ -708,7 +1083,7 @@ export default function PortalIntegrationsPage() {
       {/* CRM Webhooks */}
       <div className="bg-white rounded-2xl p-6 border border-[#E6E0D6] space-y-5 text-xs">
         <div className="flex items-center gap-2 pb-3 border-b border-[#E6E0D6]">
-          <Webhook className="w-4 h-4 text-[#D94E28]" />
+          <Webhook className="w-4 h-4 text-[#963DFF]" />
           <h3 className="text-sm font-bold text-[#141311]">CRM &amp; Automation Webhooks</h3>
         </div>
 
@@ -719,14 +1094,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="hook-name"
-              name="talknex_webhook_name"
+              name="enx_webhook_name"
               type="text"
               autoComplete="off"
               required
               value={hookName}
               onChange={(e) => setHookName(e.target.value)}
               placeholder="e.g. HubSpot Lead Sync"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
           <div className="md:col-span-4">
@@ -735,14 +1110,14 @@ export default function PortalIntegrationsPage() {
             </label>
             <input
               id="hook-url"
-              name="talknex_webhook_url"
+              name="enx_webhook_url"
               type="url"
               autoComplete="off"
               required
               value={hookUrl}
               onChange={(e) => setHookUrl(e.target.value)}
-              placeholder="https://crm.example.com/webhooks/talknex"
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              placeholder="https://crm.example.com/webhooks/emperornexus"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
             />
           </div>
           <div className="md:col-span-3">
@@ -752,13 +1127,13 @@ export default function PortalIntegrationsPage() {
             <div className="relative">
               <input
                 id="hook-secret"
-                name="talknex_webhook_secret"
+                name="enx_webhook_secret"
                 type={showHookSecret ? 'text' : 'password'}
                 autoComplete="new-password"
                 value={hookSecret}
                 onChange={(e) => setHookSecret(e.target.value)}
                 placeholder="Auto-generated if empty"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-9 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-9 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
               <button
                 type="button"
@@ -811,14 +1186,13 @@ export default function PortalIntegrationsPage() {
           </div>
         )}
 
-        {/* Recent Webhook Deliveries & 1-Click Retry */}
         <div className="pt-4 border-t border-[#E6E0D6] space-y-3">
           <div className="flex items-center justify-between">
             <h4 className="font-bold text-[#141311]">Recent Event Deliveries ({deliveries.length})</h4>
             <button
               type="button"
               onClick={loadData}
-              className="text-[11px] font-semibold text-[#D94E28] hover:underline inline-flex items-center gap-1 cursor-pointer"
+              className="text-[11px] font-semibold text-[#963DFF] hover:underline inline-flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" />
               Refresh
@@ -873,6 +1247,36 @@ export default function PortalIntegrationsPage() {
       </div>
 
       <AgentToolsPanel />
+
+      {confirmRotate && (
+        <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-[#E6E0D6] p-6 space-y-4 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#141311]">
+              Rotate Public Widget Key?
+            </h3>
+            <p className="text-xs text-[#57534E]">
+              Generating a new key will immediately invalidate the previous <code className="font-mono">enx_pub_...</code> key. Make sure to update your website&rsquo;s &lt;script&gt; snippet right after rotating.
+            </p>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[#E6E0D6]">
+              <button
+                type="button"
+                onClick={() => setConfirmRotate(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#57534E] hover:text-[#141311] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={rotatingKey}
+                onClick={handleRotateWidgetKey}
+                className="px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+              >
+                {rotatingKey ? 'Rotating...' : 'Rotate Key'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deletingHook && (
         <div className="fixed inset-0 z-50 bg-[#141311]/45 backdrop-blur-sm flex items-center justify-center p-4">

@@ -22,7 +22,7 @@ export function AdminActivitiesList({ activities }: { activities: ActivityRow[] 
         </div>
         <Link
           href="/admin/audit-logs"
-          className="text-xs font-semibold text-[#D94E28] hover:underline"
+          className="text-xs font-semibold text-[#963DFF] hover:underline"
         >
           Audit Logs →
         </Link>

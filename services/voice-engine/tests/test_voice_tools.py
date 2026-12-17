@@ -7,17 +7,20 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.agent_worker import AgentRuntimeConfig, VoiceSessionRunner
+from app.agent_worker import AgentRuntimeConfig, VoiceSessionRunner, needs_tool_schemas
 from app.config import Settings
 from app.main import create_app
 from app.rag.hybrid_retriever import HybridRetriever
 from app.tools.voice_tools import (
+    BRAND_ASSET_ENUM,
+    BRAND_ASSETS,
     VoiceCallContext,
     VoiceToolRegistry,
     build_localized_goodbye,
     compute_ist_callback_time,
     detect_explicit_callback_request,
     detect_explicit_hangup_reason,
+    resolve_brand_assets,
 )
 
 
@@ -380,4 +383,112 @@ async def test_schedule_callback_computes_ist_persists_and_arms_graceful_hangup(
     assert detect_explicit_hangup_reason("Not interested, call cut karo") == "NOT_INTERESTED"
     assert detect_explicit_hangup_reason("Wrong number") == "WRONG_NUMBER"
     assert detect_explicit_hangup_reason("What is the price of 3 BHK?") is None
+    await http_client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_send_whatsapp_brochure_schema_and_asset_forwarding() -> None:
+    settings = Settings(
+        VOICE_SANDBOX_MODE=False,
+        INTERNAL_API_URL="http://api.test:4000",
+        INTERNAL_SERVICE_SECRET="test_internal_secret_1234567890",
+        NEXT_PUBLIC_SITE_URL="https://emperornexus.com",
+    )
+    http_calls: list[tuple[str, dict[str, str], dict[str, Any]]] = []
+    http_client = _make_mock_http_client(http_calls)
+    tools = VoiceToolRegistry(
+        settings=settings,
+        retriever=HybridRetriever(settings=settings),
+        http_client=http_client,
+    )
+    ctx = VoiceCallContext(
+        call_record_id="call-enx-1",
+        organization_id="org-enx",
+        agent_id="agent-riya-enx",
+        room_name="room-enx-1",
+        channel="WEB_WEBRTC",
+        caller_number="+919825011001",
+    )
+
+    # 1. Tool schema exposes canonical EmperorNexus asset_type enum & caption
+    schemas = tools.tool_schemas(ctx)
+    brochure_schema = next(
+        s["function"] for s in schemas if s["function"]["name"] == "send_whatsapp_brochure"
+    )
+    props = brochure_schema["parameters"]["properties"]
+    assert set(props["asset_type"]["enum"]) == set(BRAND_ASSET_ENUM)
+    assert "caption" in props
+
+    # 2. Canonical BRAND_ASSETS resolution
+    assert len(resolve_brand_assets("all_features")) == 3
+    assert len(resolve_brand_assets("all_setup_guides")) == 2
+    assert resolve_brand_assets("plan_brochure")[0]["mediaUrl"] == (
+        "https://emperornexus.com/brand/emperornexus-plan-brochure.png"
+    )
+    assert resolve_brand_assets("plan_brochure_pdf")[0]["mediaType"] == "document"
+    assert set(BRAND_ASSETS.keys()) == set(BRAND_ASSET_ENUM)
+
+    # 3. Direct tool invocations forward assetType & caption
+    for asset_key in (
+        "plan_brochure",
+        "feature_voice_calls",
+        "feature_ai_chat",
+        "feature_script_api",
+        "setup_script_embed",
+        "setup_call_now",
+        "all_features",
+        "all_setup_guides",
+    ):
+        res = await tools.send_whatsapp_brochure(
+            ctx,
+            phone_number="+919825011001",
+            asset_type=asset_key,
+            caption=f"Here is {asset_key}",
+        )
+        assert res.ok is True
+        _, _, body = http_calls[-1]
+        assert body["assetType"] == asset_key
+        assert body["caption"] == f"Here is {asset_key}"
+
+    # 4. VoiceSessionRunner._execute_tool_call wires asset_type and caption cleanly
+    runner = VoiceSessionRunner(
+        settings=settings,
+        call_ctx=ctx,
+        agent_config=AgentRuntimeConfig(
+            agent_id="agent-riya-enx",
+            organization_id="org-enx",
+            stt_provider="sandbox",
+            llm_provider="sandbox",
+            tts_provider="sandbox",
+        ),
+        retriever=HybridRetriever(settings=settings),
+        tools=tools,
+        http_client=http_client,
+    )
+    name, tool_res = await runner._execute_tool_call(
+        {
+            "function": {
+                "name": "send_whatsapp_brochure",
+                "arguments": (
+                    '{"phone_number": "+919825011001", '
+                    '"asset_type": "setup_call_now", '
+                    '"caption": "4-step Call Now guide"}'
+                ),
+            }
+        }
+    )
+    assert name == "send_whatsapp_brochure"
+    assert tool_res is not None and tool_res.ok is True
+    assert http_calls[-1][0].endswith("/api/v1/internal/voice/tools/send-whatsapp-brochure")
+    assert http_calls[-1][2]["assetType"] == "setup_call_now"
+    assert http_calls[-1][2]["caption"] == "4-step Call Now guide"
+
+    # 5. Tool intent keywords cover pricing, plan, setup, guide, script, feature, image
+    for utterance in (
+        "EmperorNexus ke pricing plans batao",
+        "Website script embed karne ki setup guide bhej do",
+        "All features ke image WhatsApp par bhejo",
+    ):
+        assert needs_tool_schemas(utterance) is True
+
     await http_client.aclose()
