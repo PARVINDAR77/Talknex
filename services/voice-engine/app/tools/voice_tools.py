@@ -16,6 +16,134 @@ logger = logging.getLogger("talknex.tools")
 
 VoiceChannelType = Literal["PSTN_SIP", "WHATSAPP", "WEB_WEBRTC"]
 
+BrandAssetType = Literal[
+    "plan_brochure",
+    "plan_brochure_pdf",
+    "feature_voice_calls",
+    "feature_ai_chat",
+    "feature_script_api",
+    "setup_script_embed",
+    "setup_call_now",
+    "all_features",
+    "all_setup_guides",
+]
+
+BRAND_ASSET_ENUM: tuple[str, ...] = (
+    "plan_brochure",
+    "plan_brochure_pdf",
+    "feature_voice_calls",
+    "feature_ai_chat",
+    "feature_script_api",
+    "setup_script_embed",
+    "setup_call_now",
+    "all_features",
+    "all_setup_guides",
+)
+
+BRAND_ASSETS: dict[str, list[dict[str, str]]] = {
+    "plan_brochure": [
+        {
+            "assetKey": "plan_brochure",
+            "mediaType": "image",
+            "path": "/brand/emperornexus-plan-brochure.png",
+            "filename": "emperornexus-plan-brochure.png",
+            "caption": "EmperorNexus Plans & Unified AI Brochure (Voice Calls, AI Chat & Website Script)",
+        }
+    ],
+    "plan_brochure_pdf": [
+        {
+            "assetKey": "plan_brochure_pdf",
+            "mediaType": "document",
+            "path": "/brand/emperornexus-plan-brochure.pdf",
+            "filename": "emperornexus-plan-brochure.pdf",
+            "caption": "EmperorNexus Official Plan Brochure (PDF)",
+        }
+    ],
+    "feature_voice_calls": [
+        {
+            "assetKey": "feature_voice_calls",
+            "mediaType": "image",
+            "path": "/brand/feature-ai-voice-calls.png",
+            "filename": "feature-ai-voice-calls.png",
+            "caption": "EmperorNexus AI Voice Calls — Phone Lines & Official WhatsApp Calling",
+        }
+    ],
+    "feature_ai_chat": [
+        {
+            "assetKey": "feature_ai_chat",
+            "mediaType": "image",
+            "path": "/brand/feature-ai-chat.png",
+            "filename": "feature-ai-chat.png",
+            "caption": "EmperorNexus AI Website & WhatsApp Chat — Unified Knowledge Brain & Live Lookups",
+        }
+    ],
+    "feature_script_api": [
+        {
+            "assetKey": "feature_script_api",
+            "mediaType": "image",
+            "path": "/brand/feature-script-api.png",
+            "filename": "feature-script-api.png",
+            "caption": "EmperorNexus 1-Line Website <script> Snippet & REST API",
+        }
+    ],
+    "setup_script_embed": [
+        {
+            "assetKey": "setup_script_embed",
+            "mediaType": "image",
+            "path": "/brand/setup-guide-script-embed.png",
+            "filename": "setup-guide-script-embed.png",
+            "caption": "Setup Guide: How to Embed EmperorNexus <script> on Your Website in 3 Steps",
+        }
+    ],
+    "setup_call_now": [
+        {
+            "assetKey": "setup_call_now",
+            "mediaType": "image",
+            "path": "/brand/setup-guide-call-now.png",
+            "filename": "setup-guide-call-now.png",
+            "caption": "Setup Guide: How WhatsApp-Verified 'Call Now' Works in 4 Steps",
+        }
+    ],
+}
+BRAND_ASSETS["all_features"] = [
+    *BRAND_ASSETS["feature_voice_calls"],
+    *BRAND_ASSETS["feature_ai_chat"],
+    *BRAND_ASSETS["feature_script_api"],
+]
+BRAND_ASSETS["all_setup_guides"] = [
+    *BRAND_ASSETS["setup_script_embed"],
+    *BRAND_ASSETS["setup_call_now"],
+]
+
+
+def resolve_brand_assets(
+    asset_type: str | None = None,
+    *,
+    site_url: str = "https://emperornexus.com",
+    custom_caption: str | None = None,
+) -> list[dict[str, str]]:
+    """Resolve a canonical EmperorNexus asset_type into absolute media descriptors."""
+    key = (asset_type or "plan_brochure").strip()
+    items = BRAND_ASSETS.get(key) or BRAND_ASSETS["plan_brochure"]
+    base = (site_url or "https://emperornexus.com").rstrip("/")
+    resolved: list[dict[str, str]] = []
+    for idx, item in enumerate(items):
+        cap = (
+            custom_caption.strip()
+            if (idx == 0 and custom_caption and custom_caption.strip())
+            else item["caption"]
+        )
+        resolved.append(
+            {
+                "assetKey": item["assetKey"],
+                "mediaType": item["mediaType"],
+                "mediaUrl": f"{base}{item['path']}",
+                "filename": item["filename"],
+                "caption": cap,
+            }
+        )
+    return resolved
+
 
 class LiveKitSIPClient(Protocol):
     async def transfer_sip_participant(
@@ -637,15 +765,29 @@ class VoiceToolRegistry:
         *,
         phone_number: str | None = None,
         template_name: str = "brochure_followup",
+        asset_type: str = "plan_brochure",
+        caption: str | None = None,
     ) -> ToolExecutionResult:
         target = phone_number or ctx.caller_number
-        payload = {
+        clean_asset_type = (asset_type or "plan_brochure").strip()
+        if clean_asset_type not in BRAND_ASSETS:
+            clean_asset_type = "plan_brochure"
+        clean_caption = caption.strip()[:500] if isinstance(caption, str) and caption.strip() else None
+        resolved_assets = resolve_brand_assets(
+            clean_asset_type,
+            site_url=self.settings.public_site_url,
+            custom_caption=clean_caption,
+        )
+        payload: dict[str, Any] = {
             "callRecordId": ctx.call_record_id,
             "organizationId": ctx.organization_id,
             "agentId": ctx.agent_id,
             "phoneNumber": target,
             "templateName": template_name,
+            "assetType": clean_asset_type,
         }
+        if clean_caption:
+            payload["caption"] = clean_caption
         try:
             res = await self._post_internal(
                 "/api/v1/internal/voice/tools/send-whatsapp-brochure", payload
@@ -657,15 +799,26 @@ class VoiceToolRegistry:
                     ok=False,
                     tool="send_whatsapp_brochure",
                     message="Could not send WhatsApp brochure right now.",
-                    data={"error": str(exc)},
+                    data={"error": str(exc), "assetType": clean_asset_type},
                 )
-            res = {"sandboxQueued": True, "phoneNumber": target}
+            res = {
+                "sandboxQueued": True,
+                "phoneNumber": target,
+                "assetType": clean_asset_type,
+                "assets": resolved_assets,
+            }
 
-        ctx.tool_events.append({"tool": "send_whatsapp_brochure", "phoneNumber": target})
+        ctx.tool_events.append(
+            {
+                "tool": "send_whatsapp_brochure",
+                "phoneNumber": target,
+                "assetType": clean_asset_type,
+            }
+        )
         return ToolExecutionResult(
             ok=True,
             tool="send_whatsapp_brochure",
-            message="WhatsApp brochure has been dispatched.",
+            message=f"WhatsApp {clean_asset_type.replace('_', ' ')} has been dispatched.",
             data=res,
         )
 
@@ -780,7 +933,7 @@ class VoiceToolRegistry:
         return ToolExecutionResult(
             ok=True,
             tool="transfer_to_human",
-            message="Connecting you to a live advisor inside the TalkNex WebRTC Inbox.",
+            message="Connecting you to a live advisor inside the EmperorNexus WebRTC Inbox.",
             data={
                 "channel": ctx.channel,
                 "transferMode": "WEBRTC_INBOX",
@@ -930,12 +1083,27 @@ class VoiceToolRegistry:
                 "type": "function",
                 "function": {
                     "name": "send_whatsapp_brochure",
-                    "description": "Send project brochure or confirmation message to the caller on WhatsApp.",
+                    "description": (
+                        "Send EmperorNexus plan brochure, product feature visuals, or visual setup guides "
+                        "to the caller on WhatsApp."
+                    ),
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "phone_number": {"type": "string"},
                             "template_name": {"type": "string"},
+                            "asset_type": {
+                                "type": "string",
+                                "enum": list(BRAND_ASSET_ENUM),
+                                "description": (
+                                    "Which branded WhatsApp asset to send: pricing plan brochure, "
+                                    "specific product feature card, or visual setup guide."
+                                ),
+                            },
+                            "caption": {
+                                "type": "string",
+                                "description": "Optional WhatsApp caption accompanying the shared asset.",
+                            },
                         },
                     },
                 },

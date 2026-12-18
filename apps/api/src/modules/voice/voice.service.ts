@@ -92,7 +92,7 @@ export class VoiceService {
           id: a.id,
           name: a.name,
           industry: a.industry,
-          organizationName: org?.name ?? 'TalkNex Showcase',
+          organizationName: org?.name ?? 'EmperorNexus Showcase',
           organizationSlug: org?.slug ?? null,
           languagePrimary: a.languagePrimary,
           supportedLanguages: Array.isArray(a.supportedLanguages) ? a.supportedLanguages : [a.languagePrimary],
@@ -103,8 +103,18 @@ export class VoiceService {
         };
       })
       .sort((a, b) => {
-        const aFlagship = a.organizationSlug === 'emperor-smart-solutions' ? 0 : 1;
-        const bFlagship = b.organizationSlug === 'emperor-smart-solutions' ? 0 : 1;
+        const aFlagship =
+          a.organizationSlug === 'emperor-nexus'
+            ? 0
+            : a.organizationSlug === 'emperor-smart-solutions'
+              ? 1
+              : 2;
+        const bFlagship =
+          b.organizationSlug === 'emperor-nexus'
+            ? 0
+            : b.organizationSlug === 'emperor-smart-solutions'
+              ? 1
+              : 2;
         return aFlagship - bFlagship;
       });
 
@@ -265,7 +275,7 @@ export class VoiceService {
     }
 
     const maxDurationSeconds = options.isAuthenticatedTenant ? 600 : 180;
-    const roomName = `talknex-web-${crypto.randomUUID().slice(0, 12)}`;
+    const roomName = `emperornexus-web-${crypto.randomUUID().slice(0, 12)}`;
 
     let agent: any = null;
     if (dto.agentId) {
@@ -285,7 +295,7 @@ export class VoiceService {
       }
     }
 
-    const agentName = agent?.name ?? 'TalkNex AI Assistant';
+    const agentName = agent?.name ?? 'EmperorNexus AI Assistant';
     const organizationId = agent?.organizationId ?? options.organizationId ?? 'public-showcase';
     const language = dto.language || agent?.languagePrimary || 'hi-IN';
 
@@ -434,7 +444,7 @@ export class VoiceService {
     const language = dto.language || agent.languagePrimary || 'hi-IN';
     const systemInstruction = [
       agent.systemPrompt,
-      `Business Name: ${org?.name || 'TalkNex Client'} (${agent.industry}).`,
+      `Business Name: ${org?.name || 'EmperorNexus Client'} (${agent.industry}).`,
       `Preferred Language: ${language}. Mirror the caller's language naturally (Hindi, Gujarati, Hinglish, or Indian English).`,
       'Keep replies concise (2 to 4 natural spoken sentences) with accurate figures strictly from the Grounded Business Knowledge below. Do not use markdown tables or asterisks.',
       ragContext ? `Grounded Business Knowledge:\n${ragContext}` : ''
@@ -562,7 +572,7 @@ export class VoiceService {
       answer,
       agentName: agent.name,
       industry: agent.industry,
-      organizationName: org?.name || 'TalkNex Showcase',
+      organizationName: org?.name || 'EmperorNexus Showcase',
       providerName: usedProvider?.name || 'Grounded Knowledge',
       model: usedModel,
       latencyMs,
@@ -598,14 +608,14 @@ export class VoiceService {
       return {
         id: agentId || 'sandbox-agent',
         organizationId,
-        name: 'TalkNex Sandbox Agent',
+        name: 'EmperorNexus Sandbox Agent',
         industry: 'Enterprise',
         languagePrimary: 'hi-IN',
         supportedLanguages: ['hi-IN', 'gu-IN', 'en-IN'],
         systemPrompt:
           'You are a polite, concise Indian enterprise AI voice assistant speaking Hindi, Hinglish, Gujarati, or English.',
         greetingMessage:
-          'नमस्ते! मैं TalkNex AI असिस्टेंट बोल रही हूँ। बताइए मैं आपकी क्या सहायता कर सकती हूँ?',
+          'नमस्ते! मैं EmperorNexus AI असिस्टेंट बोल रही हूँ। बताइए मैं आपकी क्या सहायता कर सकती हूँ?',
         sttProvider: 'deepgram_nova2',
         llmProvider: 'groq_llama3',
         ttsProvider: 'sarvam_tts',
@@ -660,7 +670,7 @@ export class VoiceService {
         campaignLeadId: dto.campaignLeadId ?? null,
         livekitRoomName: dto.livekitRoomName,
         callerNumber: dto.callerNumber || 'unknown',
-        agentName: agent?.name ?? 'TalkNex AI Agent',
+        agentName: agent?.name ?? 'EmperorNexus AI Agent',
         direction: 'inbound',
         channel: dto.channel as any,
         status: CallStatus.IN_PROGRESS as any,
@@ -1194,10 +1204,20 @@ export class VoiceService {
   }
 
   async sendWhatsAppBrochure(dto: SendWhatsAppBrochureToolDto) {
+    if (dto.assetType || dto.caption || !dto.templateName || dto.templateName === 'brochure_followup') {
+      return this.whatsAppService.sendBrandAssets({
+        organizationId: dto.organizationId,
+        toNumber: dto.phoneNumber,
+        assetType: dto.assetType || 'plan_brochure',
+        caption: dto.caption,
+        callRecordId: dto.callRecordId
+      });
+    }
     return this.whatsAppService.sendPostCallBrochure(
       dto.organizationId,
       dto.phoneNumber,
-      dto.templateName || 'brochure_followup'
+      dto.templateName,
+      dto.callRecordId
     );
   }
 

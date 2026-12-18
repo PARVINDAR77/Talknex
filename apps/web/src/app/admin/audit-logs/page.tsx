@@ -75,7 +75,7 @@ export default function AdminAuditLogsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `talknex-audit-logs-page-${page}.csv`;
+    a.download = `emperornexus-audit-logs-page-${page}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -100,7 +100,7 @@ export default function AdminAuditLogsPage() {
                   setPage(1);
                 }}
                 placeholder="Search action or actor email..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-xs focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-xs focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
 

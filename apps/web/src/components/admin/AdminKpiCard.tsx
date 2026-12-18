@@ -15,7 +15,7 @@ interface AdminKpiCardProps {
 }
 
 const ACCENTS = {
-  terracotta: 'bg-[#FDF1EC] text-[#D94E28] border-[#F4C7B8]',
+  terracotta: 'bg-[#FDF1EC] text-[#963DFF] border-[#F4C7B8]',
   charcoal: 'bg-[#F3EFE8] text-[#141311] border-[#E6E2DA]',
   emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   amber: 'bg-amber-50 text-amber-700 border-amber-200'
@@ -32,7 +32,7 @@ export function AdminKpiCard({
 }: AdminKpiCardProps) {
   const helper = subtitle || subtext || 'Live platform total';
   const inner = (
-    <div className="bg-white rounded-2xl border border-[#E6E2DA] p-5 hover:border-[#D94E28]/60 hover:shadow-sm transition-all h-full flex flex-col justify-between group">
+    <div className="bg-white rounded-2xl border border-[#E6E2DA] p-5 hover:border-[#963DFF]/60 hover:shadow-sm transition-all h-full flex flex-col justify-between group">
       <div className="flex items-start justify-between gap-3">
         <span className="text-xs font-semibold text-[#6B655D]">{title}</span>
         <div className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${ACCENTS[accent]}`}>
@@ -45,7 +45,7 @@ export function AdminKpiCard({
         <div className="mt-1.5 flex items-center justify-between gap-2">
           <span className="text-[11px] text-[#7A736A] truncate">{helper}</span>
           {href && (
-            <ArrowUpRight className="w-3.5 h-3.5 text-[#8A837A] group-hover:text-[#D94E28] transition-colors shrink-0" />
+            <ArrowUpRight className="w-3.5 h-3.5 text-[#8A837A] group-hover:text-[#963DFF] transition-colors shrink-0" />
           )}
         </div>
       </div>

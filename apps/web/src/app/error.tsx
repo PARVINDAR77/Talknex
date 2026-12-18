@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
@@ -12,13 +12,13 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('Emperor Nexus App Router caught error:', error);
+    console.error('EmperorNexus App Router caught error:', error);
   }, [error]);
 
   return (
-    <div className="bg-[#FAF8F5] min-h-screen text-[#141311] flex items-center justify-center px-4 pt-20">
+    <div className="bg-[#F5F4F0] min-h-screen text-[#141311] flex items-center justify-center px-4 pt-20">
       <div className="max-w-lg w-full text-center py-20 space-y-6">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-xs font-semibold text-[#B91C1C]">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-500/10 border border-red-500/30 text-xs font-semibold text-red-600">
           <AlertCircle className="w-3.5 h-3.5" />
           <span>Temporary Connection Interruption</span>
         </div>
@@ -27,7 +27,7 @@ export default function ErrorBoundary({
           Something went wrong.
         </h1>
 
-        <p className="text-sm sm:text-base text-[#57534E] leading-relaxed max-w-md mx-auto">
+        <p className="text-sm sm:text-base text-[#4B4742] leading-relaxed max-w-md mx-auto">
           We encountered an unexpected issue while loading this page. Click below to retry cleanly.
         </p>
 
@@ -35,7 +35,7 @@ export default function ErrorBoundary({
           <button
             type="button"
             onClick={() => reset()}
-            className="px-6 py-3 rounded-full bg-[#141311] hover:bg-[#24221F] text-[#FAF8F5] text-xs font-semibold transition-all active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer"
+            className="px-6 py-3 rounded-full bg-[#111114] hover:bg-[#6D28D9] text-white text-xs font-semibold transition-all active:scale-[0.98] inline-flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="w-4 h-4" />
             <span>Try Again</span>
@@ -43,9 +43,9 @@ export default function ErrorBoundary({
 
           <Link
             href="/"
-            className="px-6 py-3 rounded-full bg-white hover:bg-[#F3EFE8] border border-[#E6E0D6] hover:border-[#CFC7BA] text-[#141311] text-xs font-semibold transition-all active:scale-[0.98] inline-flex items-center gap-2"
+            className="px-6 py-3 rounded-full bg-white hover:bg-[#FAF9F6] border border-[#DFD9CE] text-[#141311] text-xs font-semibold transition-all active:scale-[0.98] inline-flex items-center gap-2"
           >
-            <Home className="w-4 h-4 text-[#D94E28]" />
+            <Home className="w-4 h-4 text-[#6D28D9]" />
             <span>Back to Homepage</span>
           </Link>
         </div>

@@ -167,7 +167,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await engine_state.shutdown()
 
     app = FastAPI(
-        title="TalkNex Real-Time Voice Engine",
+        title="EmperorNexus Real-Time Voice Engine",
         version="1.0.0",
         lifespan=lifespan,
     )
@@ -337,14 +337,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         is_male = voice_meta["gender"] == "male"
         display_name = voice_id.capitalize()
         if lang.startswith("en"):
-            sample_text = f"Hi! I am {display_name}, your TalkNex voice assistant. How can I help you today?"
+            sample_text = f"Hi! I am {display_name}, your EmperorNexus voice assistant. How can I help you today?"
         elif lang.startswith("gu"):
-            sample_text = f"નમસ્તે! હું {display_name} છું, તમારી TalkNex વૉઇસ આસિસ્ટન્ટ. આજે હું તમારી શું મદદ કરી શકું?"
+            sample_text = f"નમસ્તે! હું {display_name} છું, તમારી EmperorNexus વૉઇસ આસિસ્ટન્ટ. આજે હું તમારી શું મદદ કરી શકું?"
         else:
             verb = "बोल रहा हूँ" if is_male else "बोल रही हूँ"
-            sample_text = f"नमस्ते! मैं {display_name} {verb}, आपकी TalkNex असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकती हूँ?"
+            sample_text = f"नमस्ते! मैं {display_name} {verb}, आपकी EmperorNexus असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकती हूँ?"
             if is_male:
-                sample_text = f"नमस्ते! मैं {display_name} {verb}, आपका TalkNex असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकता हूँ?"
+                sample_text = f"नमस्ते! मैं {display_name} {verb}, आपका EmperorNexus असिस्टेंट। बताइए मैं आपकी क्या मदद कर सकता हूँ?"
 
         sarvam_key = cfg.sarvam_api_key
         if not sarvam_key:

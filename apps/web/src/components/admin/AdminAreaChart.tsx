@@ -66,7 +66,7 @@ export function AdminAreaChart({
               value={timeRange}
               onChange={(e) => onTimeRangeChange(e.target.value)}
               aria-label="Time range"
-              className="bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#141311] focus:outline-none focus:border-[#D94E28]"
+              className="bg-[#FAF8F5] border border-[#E6E2DA] rounded-xl px-2.5 py-1.5 text-xs font-medium text-[#141311] focus:outline-none focus:border-[#963DFF]"
             >
               <option value="Last 7 Days">Last 7 Days</option>
               <option value="Last 30 Days">Last 30 Days</option>
@@ -95,7 +95,7 @@ export function AdminAreaChart({
                 </span>
                 <div className="w-full h-36 flex items-end justify-center">
                   <div
-                    className="w-full max-w-[36px] rounded-t-lg bg-[#D94E28] group-hover:bg-[#141311] transition-colors"
+                    className="w-full max-w-[36px] rounded-t-lg bg-[#963DFF] group-hover:bg-[#141311] transition-colors"
                     style={{ height: `${heightPct}%` }}
                     title={`${pt.date}: ${pt.totalCalls} calls · ${pt.callMinutes} mins`}
                   />

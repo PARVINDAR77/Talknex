@@ -1,7 +1,8 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
+import { Logo } from '../shared/Logo';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -95,13 +96,13 @@ export function PortalSidebar({
         }`}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#D94E28]' : 'text-[#78716C]'}`} />
+          <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#B06EFF]' : 'text-[#78716C]'}`} />
           <span className="truncate">{item.label}</span>
         </div>
         {typeof item.badge === 'number' && item.badge > 0 && (
           <span
             className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-              active ? 'bg-[#D94E28] text-white' : 'bg-[#FDF0EC] text-[#BF3F1D]'
+              active ? 'bg-[#963DFF] text-white' : 'bg-[#F5EEFF] text-[#7F22FE]'
             }`}
           >
             {item.badge}
@@ -130,18 +131,11 @@ export function PortalSidebar({
         `}
       >
         <div className="shrink-0 px-5 py-4 border-b border-[#E6E0D6] flex items-center justify-between">
-          <Link href="/app" className="flex items-center gap-2.5 min-w-0" onClick={onCloseMobile}>
-            <span className="inline-flex items-center gap-[2px] h-6" aria-hidden="true">
-              <span className="w-[2.5px] h-2.5 rounded-full bg-[#D94E28]/65" />
-              <span className="w-[2.5px] h-5 rounded-full bg-[#D94E28]" />
-              <span className="w-[2.5px] h-3.5 rounded-full bg-[#D94E28]/80" />
-            </span>
-            <div className="min-w-0">
-              <div className="text-[#141311] font-extrabold text-base tracking-tight truncate">Emperor Nexus</div>
-              <div className="flex items-center gap-1 text-[11px] text-[#78716C] truncate">
-                <Building2 className="w-3 h-3 text-[#D94E28] shrink-0" />
-                <span className="truncate">{user.company || 'My Workspace'}</span>
-              </div>
+          <Link href="/app" className="flex flex-col gap-1.5 min-w-0" onClick={onCloseMobile}>
+            <Logo variant="light" href={null} />
+            <div className="flex items-center gap-1 text-[11px] text-[#78716C] truncate pl-0.5">
+              <Building2 className="w-3 h-3 text-[#963DFF] shrink-0" />
+              <span className="truncate">{user.company || 'My Workspace'}</span>
             </div>
           </Link>
 

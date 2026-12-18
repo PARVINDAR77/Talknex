@@ -24,7 +24,7 @@ export function AdminOrganizationsTable({ organizations }: { organizations: Rece
         </div>
         <Link
           href="/admin/organizations"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-[#D94E28] hover:underline"
+          className="inline-flex items-center gap-1 text-xs font-semibold text-[#963DFF] hover:underline"
         >
           <span>View All</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -57,7 +57,7 @@ export function AdminOrganizationsTable({ organizations }: { organizations: Rece
                   <td className="py-3.5 px-6 font-semibold text-[#141311]">
                     <Link
                       href={`/admin/organizations?open=${encodeURIComponent(org.id)}`}
-                      className="hover:text-[#D94E28] transition-colors"
+                      className="hover:text-[#963DFF] transition-colors"
                     >
                       {org.name}
                     </Link>

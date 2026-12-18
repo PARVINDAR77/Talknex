@@ -34,7 +34,7 @@ export function AdminUsageSummary({ usage }: { usage: UsageSummaryData }) {
           return (
             <div key={item.label} className="rounded-xl bg-[#FAF8F5] border border-[#EFECE6] p-3.5">
               <div className="flex items-center gap-2 text-[#6B655D]">
-                <Icon className="w-3.5 h-3.5 text-[#D94E28]" />
+                <Icon className="w-3.5 h-3.5 text-[#963DFF]" />
                 <span className="text-[11px] font-medium truncate">{item.label}</span>
               </div>
               <p className="text-base font-bold text-[#141311] mt-2">{item.value}</p>

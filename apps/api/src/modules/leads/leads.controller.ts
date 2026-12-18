@@ -45,7 +45,7 @@ export class LeadsController {
 
   @Post('newsletter/subscribe')
   @Throttle({ default: { limit: 5, ttl: 900000 } })
-  @ApiOperation({ summary: 'Subscribe to TalkNex email updates and insights' })
+  @ApiOperation({ summary: 'Subscribe to EmperorNexus email updates and insights' })
   @ApiResponse({ status: 201, description: 'Subscribed successfully' })
   async subscribeNewsletter(@Body() dto: SubscribeNewsletterDto) {
     return this.leadsService.subscribeNewsletter(dto);

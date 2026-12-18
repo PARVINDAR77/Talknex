@@ -25,7 +25,7 @@ export class AdminSettingsService {
 
     return {
       ...(settings as unknown as WebsiteSettingModel),
-      platformOwner: 'Emperor Smart Solutions',
+      platformOwner: 'EmperorNexus',
       environment: process.env.NODE_ENV || 'development',
       sandboxMode: process.env.VOICE_SANDBOX_MODE === 'true',
       apiVersion: 'v1.0.0'

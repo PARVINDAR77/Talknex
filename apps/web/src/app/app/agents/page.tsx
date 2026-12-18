@@ -189,7 +189,7 @@ export default function PortalAgentsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search agents by name, industry, or language..."
-            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#963DFF] focus:outline-none"
           />
         </div>
         <div className="text-xs text-[#57534E] font-mono">
@@ -219,7 +219,7 @@ export default function PortalAgentsPage() {
         </div>
       ) : filteredAgents.length === 0 ? (
         <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-3">
-          <Bot className="w-10 h-10 text-[#D94E28] mx-auto" />
+          <Bot className="w-10 h-10 text-[#963DFF] mx-auto" />
           <h3 className="text-base font-bold text-[#141311]">
             {search ? 'No agents match your search' : 'No AI voice agents yet'}
           </h3>
@@ -267,7 +267,7 @@ export default function PortalAgentsPage() {
                     onClick={() => handleToggleActive(agent)}
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer shrink-0 ${
                       agent.isActive
-                        ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
+                        ? 'bg-[#ECFDF3] text-[#963DFF] border-[#D1FAE5]'
                         : 'bg-[#F3EFE8] text-[#57534E] border-[#E6E0D6]'
                     }`}
                   >
@@ -286,7 +286,7 @@ export default function PortalAgentsPage() {
                   </div>
                   <div className="p-2 rounded-lg bg-[#FAF8F5] border border-[#E6E0D6]">
                     <span className="text-[#78716C] block text-[10px]">Credit Rate</span>
-                    <span className="text-[#D94E28] font-bold tabular-nums">
+                    <span className="text-[#963DFF] font-bold tabular-nums">
                       {(agent.creditMultiplierBps / 100).toFixed(1)}x Tier
                     </span>
                   </div>
@@ -307,7 +307,7 @@ export default function PortalAgentsPage() {
                   disabled={simulatingId === agent.id}
                   onClick={() => handleSimulateFullCall(agent)}
                   title="Run an end-to-end sample call that records transcript, lead score, and wallet charge"
-                  className="py-2 px-2.5 rounded-xl bg-[#FDF0EC] hover:bg-[#FCE2D8] border border-[#F8D0C2] text-[#D94E28] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="py-2 px-2.5 rounded-xl bg-[#F5EEFF] hover:bg-[#FCE2D8] border border-[#F8D0C2] text-[#963DFF] text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{simulatingId === agent.id ? 'Running...' : 'Simulate'}</span>
@@ -336,7 +336,7 @@ export default function PortalAgentsPage() {
 
       {/* Edit Slide-Over Drawer */}
       {editingAgent && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/70 backdrop-blur-xs flex justify-end">
           <form
             onSubmit={handleSaveEdit}
             className="w-full max-w-md bg-white border-l border-[#E6E0D6] h-full p-6 overflow-y-auto flex flex-col justify-between space-y-6"
@@ -365,7 +365,7 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.name}
                     onChange={(e) => setEditingAgent({ ...editingAgent, name: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
 
@@ -375,7 +375,7 @@ export default function PortalAgentsPage() {
                     <button
                       type="button"
                       onClick={() => updateEditingVoiceConfig(DEFAULT_VOICE_AGENT_CONFIG)}
-                      className="text-[11px] font-semibold text-[#D94E28] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-[#963DFF] hover:underline cursor-pointer"
                     >
                       Reset Defaults
                     </button>
@@ -425,7 +425,7 @@ export default function PortalAgentsPage() {
                         <div>
                           <div className="flex justify-between font-semibold text-[#3D3A35] mb-1">
                             <label htmlFor="edit-agent-pitch">Voice Pitch</label>
-                            <span className="text-[#D94E28]">
+                            <span className="text-[#963DFF]">
                               {vc.pitchHz >= 0 ? `+${vc.pitchHz} Hz` : `${vc.pitchHz} Hz`}
                               {vc.pitchHz === 2 ? ' (Default)' : ''}
                             </span>
@@ -438,14 +438,14 @@ export default function PortalAgentsPage() {
                             step={1}
                             value={vc.pitchHz}
                             onChange={(e) => updateEditingVoiceConfig({ pitchHz: Number(e.target.value) })}
-                            className="w-full accent-[#D94E28]"
+                            className="w-full accent-[#963DFF]"
                           />
                         </div>
 
                         <div>
                           <div className="flex justify-between font-semibold text-[#3D3A35] mb-1">
                             <label htmlFor="edit-agent-speed">Speaking Speed</label>
-                            <span className="text-[#D94E28]">
+                            <span className="text-[#963DFF]">
                               {vc.speedPercent >= 0 ? `+${vc.speedPercent}%` : `${vc.speedPercent}%`}
                               {vc.speedPercent === 18 ? ' (Default)' : ''}
                             </span>
@@ -458,14 +458,14 @@ export default function PortalAgentsPage() {
                             step={1}
                             value={vc.speedPercent}
                             onChange={(e) => updateEditingVoiceConfig({ speedPercent: Number(e.target.value) })}
-                            className="w-full accent-[#D94E28]"
+                            className="w-full accent-[#963DFF]"
                           />
                         </div>
 
                         <div className="grid grid-cols-2 gap-2.5">
                           <div>
                             <label htmlFor="edit-agent-mic" className="block font-semibold text-[#3D3A35] mb-1">
-                              Mic Pickup Comfort
+                              Noise Isolation &amp; Mic Comfort
                             </label>
                             <select
                               id="edit-agent-mic"
@@ -474,15 +474,15 @@ export default function PortalAgentsPage() {
                                 const sens = e.target.value as VoiceMicSensitivity;
                                 updateEditingVoiceConfig({
                                   micSensitivity: sens,
-                                  speechMinRms: sens === 'HIGH' ? 180 : sens === 'NOISY_OFFICE' ? 420 : 260,
-                                  bargeInMinRms: sens === 'HIGH' ? 480 : sens === 'NOISY_OFFICE' ? 880 : 620
+                                  speechMinRms: sens === 'HIGH' ? 55 : sens === 'NOISY_OFFICE' ? 135 : 85,
+                                  bargeInMinRms: sens === 'HIGH' ? 170 : sens === 'NOISY_OFFICE' ? 340 : 240
                                 });
                               }}
                               className="w-full bg-white border border-[#E6E0D6] rounded-lg px-2.5 py-2 text-[#141311]"
                             >
-                              <option value="HIGH">Soft Voice (Quiet Room)</option>
-                              <option value="NORMAL">Normal (Recommended)</option>
-                              <option value="NOISY_OFFICE">Noisy Office Filter</option>
+                              <option value="NORMAL">Smart Auto — Metro &amp; Office Ready (Recommended)</option>
+                              <option value="HIGH">Whisper / Quiet Room Boost</option>
+                              <option value="NOISY_OFFICE">Heavy Crowd / Metro Shield</option>
                             </select>
                           </div>
                           <div>
@@ -522,7 +522,7 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.greetingMessage}
                     onChange={(e) => setEditingAgent({ ...editingAgent, greetingMessage: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
 
@@ -536,7 +536,7 @@ export default function PortalAgentsPage() {
                     required
                     value={editingAgent.systemPrompt}
                     onChange={(e) => setEditingAgent({ ...editingAgent, systemPrompt: e.target.value })}
-                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
 
@@ -550,7 +550,7 @@ export default function PortalAgentsPage() {
                     value={editingAgent.transferPhoneNumber || ''}
                     onChange={(e) => setEditingAgent({ ...editingAgent, transferPhoneNumber: e.target.value })}
                     placeholder="+919876543210"
-                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
 
@@ -561,7 +561,7 @@ export default function PortalAgentsPage() {
                     onChange={(e) =>
                       setEditingAgent({ ...editingAgent, allowWhatsAppTransfer: e.target.checked })
                     }
-                    className="rounded accent-[#D94E28]"
+                    className="rounded accent-[#963DFF]"
                   />
                   <span>Allow WhatsApp calls to transfer to Live Inbox</span>
                 </label>

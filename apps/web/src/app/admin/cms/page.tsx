@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -293,14 +293,14 @@ export default function AdminCmsPage() {
               onClick={handleRevalidate}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#141311] cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#963DFF]" />
               Refresh Site Cache
             </button>
             {tab === 'NAVIGATION' && (
               <button
                 type="button"
                 onClick={() => setNavModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Link
@@ -310,7 +310,7 @@ export default function AdminCmsPage() {
               <button
                 type="button"
                 onClick={() => setIntegModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add Integration
@@ -320,7 +320,7 @@ export default function AdminCmsPage() {
               <button
                 type="button"
                 onClick={() => setBlogModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 New Article
@@ -330,7 +330,7 @@ export default function AdminCmsPage() {
               <button
                 type="button"
                 onClick={() => setFaqModal(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Add FAQ
@@ -383,7 +383,7 @@ export default function AdminCmsPage() {
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#FDF0EC] text-[#BF3F1D]">
+                            <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#F5EEFF] text-[#7F22FE]">
                               {sec.sectionKey}
                             </span>
                             <span className="text-xs font-semibold text-[#141311] truncate">
@@ -396,7 +396,7 @@ export default function AdminCmsPage() {
                           onClick={() => openSectionEditor(pg, sec)}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E6E2DA] bg-white hover:bg-[#FAF8F5] text-xs font-semibold text-[#141311] cursor-pointer shrink-0 w-fit"
                         >
-                          <Pencil className="w-3.5 h-3.5 text-[#D94E28]" />
+                          <Pencil className="w-3.5 h-3.5 text-[#963DFF]" />
                           Edit Section
                         </button>
                       </div>
@@ -501,7 +501,7 @@ export default function AdminCmsPage() {
             <AdminEmptyState
               icon={Globe}
               title="No blog articles yet"
-              description="Write and publish articles directly to the Emperor Nexus resources blog."
+              description="Write and publish articles directly to the EmperorNexus resources blog."
             />
           ) : (
             <div className="bg-white rounded-2xl border border-[#E6E2DA] divide-y divide-[#EFECE6]">
@@ -556,7 +556,7 @@ export default function AdminCmsPage() {
               <div key={f.id} className="p-4 sm:p-5 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#D94E28]">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#963DFF]">
                       {f.category}
                     </span>
                     {f.isFeatured && (
@@ -676,7 +676,7 @@ export default function AdminCmsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save & Publish Live'}
             </button>
@@ -744,7 +744,7 @@ export default function AdminCmsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer"
             >
               {saving ? 'Adding...' : 'Add Link'}
             </button>
@@ -829,7 +829,7 @@ export default function AdminCmsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer"
             >
               {saving ? 'Adding...' : 'Add Integration'}
             </button>
@@ -884,7 +884,7 @@ export default function AdminCmsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer"
             >
               {saving ? 'Publishing...' : 'Publish Article'}
             </button>
@@ -938,7 +938,7 @@ export default function AdminCmsPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer"
             >
               {saving ? 'Saving...' : 'Add FAQ'}
             </button>

@@ -89,7 +89,7 @@ export function AdminLayout({ children, title, subtitle }: AdminLayoutProps) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex items-center justify-center">
         <div className="text-center space-y-3">
-          <div className="w-9 h-9 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin mx-auto" />
+          <div className="w-9 h-9 border-2 border-[#963DFF] border-t-transparent rounded-full animate-spin mx-auto" />
           <p className="text-xs font-medium text-[#6B655D]">
             Checking administrator session...
           </p>

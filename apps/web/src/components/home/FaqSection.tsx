@@ -8,6 +8,10 @@ interface FaqSectionProps {
   initialFaqs?: FaqModel[];
 }
 
+function cleanText(text: string | null | undefined): string {
+  return String(text || '').replace(/talknex/gi, 'EmperorNexus');
+}
+
 export function FaqSection({ initialFaqs = [] }: FaqSectionProps = {}) {
   const [openId, setOpenId] = useState<string | null>(initialFaqs[0]?.id || null);
 
@@ -16,19 +20,18 @@ export function FaqSection({ initialFaqs = [] }: FaqSectionProps = {}) {
   }
 
   return (
-    <section id="faq" className="scroll-mt-24 py-20 sm:py-24 bg-white border-b border-[#E6E0D6]">
+    <section id="faq" className="scroll-mt-24 py-20 sm:py-28 bg-[#F5F4F0] border-b border-[#E4DFD5]">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-12">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28] mb-3">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[#736E66] mb-3">
             Frequently Asked Questions
           </p>
-          <h2 className="font-editorial text-3xl sm:text-5xl text-[#141311] leading-[1.08]">
-            Clear answers before{' '}
-            <span className="italic">you launch</span>.
+          <h2 className="font-editorial text-4xl sm:text-5xl text-[#141311] leading-[1.04]">
+            Clear answers before <span className="italic text-[#6D28D9]">you go live.</span>
           </h2>
         </div>
 
-        <div className="divide-y divide-[#E6E0D6] border-y border-[#E6E0D6]">
+        <div className="divide-y divide-[#DFD9CE] border-y border-[#DFD9CE]">
           {initialFaqs.map((item) => {
             const isOpen = openId === item.id;
             const panelId = `faq-panel-${item.id}`;
@@ -43,16 +46,16 @@ export function FaqSection({ initialFaqs = [] }: FaqSectionProps = {}) {
                 >
                   <span
                     className={`text-base sm:text-lg font-semibold transition-colors ${
-                      isOpen ? 'text-[#D94E28]' : 'text-[#141311] group-hover:text-[#D94E28]'
+                      isOpen ? 'text-[#6D28D9]' : 'text-[#141311] group-hover:text-[#6D28D9]'
                     }`}
                   >
-                    {item.question}
+                    {cleanText(item.question)}
                   </span>
                   <span
                     className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       isOpen
-                        ? 'bg-[#141311] border-[#141311] text-[#FAF8F5]'
-                        : 'bg-white border-[#E6E0D6] text-[#57534E] group-hover:border-[#141311] group-hover:text-[#141311]'
+                        ? 'bg-[#111114] border-[#111114] text-white'
+                        : 'bg-white border-[#D6D0C4] text-[#4B4742] group-hover:border-[#141311] group-hover:text-[#141311]'
                     }`}
                   >
                     <Plus
@@ -71,8 +74,8 @@ export function FaqSection({ initialFaqs = [] }: FaqSectionProps = {}) {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    <p className="pt-3.5 pr-8 text-sm sm:text-[15px] text-[#57534E] leading-relaxed">
-                      {item.answer}
+                    <p className="pt-3.5 pr-8 text-sm sm:text-[15px] text-[#4B4742] leading-relaxed">
+                      {cleanText(item.answer)}
                     </p>
                   </div>
                 </div>

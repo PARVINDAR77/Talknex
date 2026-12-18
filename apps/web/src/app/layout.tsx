@@ -15,7 +15,7 @@ const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
   weight: ['400'],
   style: ['normal', 'italic'],
-  variable: '--font-display',
+  variable: '--font-editorial',
   display: 'swap'
 });
 
@@ -61,38 +61,57 @@ const interFont = Inter({
   display: 'swap'
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://emperornexus.com';
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://talknex.emperorsmartsolutions.com'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Emperor Nexus — Every Lead Called in Seconds, in the Language They Trust',
     template: '%s | Emperor Nexus'
   },
   description:
-    'Natural Hindi, Gujarati, and English voice agents that call every lead in seconds, qualify buyers, book appointments, and follow up on WhatsApp automatically.',
+    'Turn any website or phone line into an autonomous revenue desk. Launch AI voice calls on Phone & WhatsApp, AI website & WhatsApp chat, and a 1-line embed script in minutes.',
   keywords: [
-    'AI Voice Agents India',
-    'AI Calling Software',
-    'Automated Outbound Calling',
-    'WhatsApp Voice Agents',
-    'Hindi Gujarati AI Receptionist',
-    'AI Lead Qualification'
+    'EmperorNexus',
+    'AI Voice Calling Platform',
+    'AI Website Chat Widget',
+    'WhatsApp Business Voice Calls',
+    'Website Embed Script AI',
+    'Call Now WhatsApp Automation',
+    'Hindi Gujarati English AI Agents'
   ],
-  authors: [{ name: 'Emperor Smart Solutions' }],
-  creator: 'Emperor Smart Solutions',
+  authors: [{ name: 'EmperorNexus' }],
+  creator: 'EmperorNexus',
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://talknex.emperorsmartsolutions.com',
+    url: SITE_URL,
     siteName: 'Emperor Nexus',
     title: 'Emperor Nexus — Phone & WhatsApp Voice Agents Built for India',
     description:
-      'Natural Hindi, Gujarati, and English voice agents that qualify buyers, book visits, and follow up on WhatsApp automatically.'
+      'Autonomous AI voice calls, website & WhatsApp chat, and copy-paste website script integration built for modern businesses.',
+    images: [
+      {
+        url: '/brand/emperornexus-plan-brochure.png',
+        width: 1200,
+        height: 1600,
+        alt: 'EmperorNexus Unified AI Voice & Chat Platform'
+      },
+      {
+        url: '/logo.png',
+        width: 1820,
+        height: 520,
+        alt: 'EmperorNexus Official Logo'
+      }
+    ]
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Emperor Nexus — Phone & WhatsApp Voice Agents Built for India',
-    description: 'Autonomous phone and WhatsApp voice agents for lead qualification and customer care.',
-    creator: '@talknex'
+    description:
+      'Autonomous AI voice calls, AI website & WhatsApp chat, and copy-paste script integration.',
+    creator: '@emperornexus',
+    images: ['/brand/emperornexus-plan-brochure.png', '/logo.png']
   },
   robots: {
     index: true,
@@ -102,6 +121,22 @@ export const metadata: Metadata = {
     icon: '/images/brand-icon.svg',
     shortcut: '/images/brand-icon.svg',
     apple: '/images/brand-icon.svg'
+  }
+};
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Emperor Nexus',
+  url: SITE_URL,
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  description:
+    'Unified AI Voice Calling, AI Website & WhatsApp Chat, and Copy-Paste Website Script & API platform.',
+  offers: {
+    '@type': 'Offer',
+    priceCurrency: 'INR',
+    price: '2999'
   }
 };
 
@@ -118,8 +153,12 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#141311] font-sans antialiased selection:bg-[#FDF0EC] selection:text-[#BF3F1D]"
+        className="min-h-screen flex flex-col bg-[#F5F4F0] text-[#141311] font-sans antialiased selection:bg-[#6D28D9]/15 selection:text-[#141311]"
       >
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         <ShellLayout>{children}</ShellLayout>
       </body>
     </html>

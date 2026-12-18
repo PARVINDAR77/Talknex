@@ -26,7 +26,9 @@ import {
   KnowledgeDocStatus,
   LeadTemperature,
   LedgerEntryType,
-  WebhookDeliveryStatus
+  WebhookDeliveryStatus,
+  CallNowStatus,
+  BrandAssetType
 } from './enums';
 
 export interface WebsitePageModel {
@@ -440,8 +442,8 @@ export const DEFAULT_VOICE_AGENT_CONFIG: VoiceAgentVoiceConfig = {
   pitchHz: 2,
   speedPercent: 18,
   micSensitivity: 'NORMAL',
-  speechMinRms: 260,
-  bargeInMinRms: 620,
+  speechMinRms: 85,
+  bargeInMinRms: 240,
   silenceEndMs: 700,
   incompleteHoldMs: 1600
 };
@@ -451,8 +453,8 @@ export function normalizeVoiceAgentConfig(raw: unknown): VoiceAgentVoiceConfig {
   const rawSens = String(obj.micSensitivity || 'NORMAL').toUpperCase();
   const micSensitivity: VoiceMicSensitivity =
     rawSens === 'HIGH' || rawSens === 'NOISY_OFFICE' ? rawSens : 'NORMAL';
-  const defaultSpeechRms = micSensitivity === 'HIGH' ? 180 : micSensitivity === 'NOISY_OFFICE' ? 420 : 260;
-  const defaultBargeRms = micSensitivity === 'HIGH' ? 480 : micSensitivity === 'NOISY_OFFICE' ? 880 : 620;
+  const defaultSpeechRms = micSensitivity === 'HIGH' ? 55 : micSensitivity === 'NOISY_OFFICE' ? 135 : 85;
+  const defaultBargeRms = micSensitivity === 'HIGH' ? 170 : micSensitivity === 'NOISY_OFFICE' ? 340 : 240;
 
   const clampNum = (v: unknown, fallback: number, min: number, max: number) => {
     const n = Number(v);
@@ -464,8 +466,8 @@ export function normalizeVoiceAgentConfig(raw: unknown): VoiceAgentVoiceConfig {
     pitchHz: clampNum(obj.pitchHz, DEFAULT_VOICE_AGENT_CONFIG.pitchHz, -12, 12),
     speedPercent: clampNum(obj.speedPercent, DEFAULT_VOICE_AGENT_CONFIG.speedPercent, -20, 35),
     micSensitivity,
-    speechMinRms: clampNum(obj.speechMinRms, defaultSpeechRms, 120, 700),
-    bargeInMinRms: clampNum(obj.bargeInMinRms, defaultBargeRms, 320, 1400),
+    speechMinRms: clampNum(obj.speechMinRms, defaultSpeechRms, 40, 700),
+    bargeInMinRms: clampNum(obj.bargeInMinRms, defaultBargeRms, 120, 1400),
     silenceEndMs: clampNum(obj.silenceEndMs, DEFAULT_VOICE_AGENT_CONFIG.silenceEndMs, 450, 1400),
     incompleteHoldMs: clampNum(obj.incompleteHoldMs, DEFAULT_VOICE_AGENT_CONFIG.incompleteHoldMs, 600, 2500)
   };
@@ -689,4 +691,55 @@ export interface WebhookDeliveryModel {
   nextRetryAt?: Date | string | null;
   deliveredAt?: Date | string | null;
   createdAt: Date | string;
+}
+
+export interface BrandMediaAttachment {
+  assetKey: BrandAssetType | string;
+  mediaType: 'image' | 'document';
+  mediaUrl: string;
+  caption: string;
+  filename?: string;
+}
+
+export interface WebsiteWidgetConfigModel {
+  id: string;
+  organizationId: string;
+  defaultAgentId?: string | null;
+  publicKey: string;
+  enabled: boolean;
+  allowedOrigins: string[];
+  allowAnyOrigin: boolean;
+  brandTitle: string;
+  welcomeMessage: string;
+  accentColor: string;
+  position: 'left' | 'right' | string;
+  enableVoiceCall: boolean;
+  enableAiChat: boolean;
+  enableCallNow: boolean;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export interface CallNowRequestModel {
+  id: string;
+  organizationId: string;
+  agentId?: string | null;
+  visitorName: string;
+  phoneNormalized: string;
+  topic?: string | null;
+  source: string;
+  sourceOrigin?: string | null;
+  idempotencyKey?: string | null;
+  status: CallNowStatus | string;
+  preferredChannel: string;
+  whatsappMessageId?: string | null;
+  whatsappReplyText?: string | null;
+  callRecordId?: string | null;
+  errorReason?: string | null;
+  expiresAt: Date | string;
+  confirmedAt?: Date | string | null;
+  declinedAt?: Date | string | null;
+  callInitiatedAt?: Date | string | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
 }

@@ -122,7 +122,7 @@ export default function AdminPlansPage() {
               <div
                 key={plan.id}
                 className={`bg-white rounded-2xl border p-6 flex flex-col justify-between transition-all ${
-                  plan.isPopular ? 'border-[#D94E28] shadow-sm' : 'border-[#E6E2DA]'
+                  plan.isPopular ? 'border-[#963DFF] shadow-sm' : 'border-[#E6E2DA]'
                 }`}
               >
                 <div>
@@ -131,7 +131,7 @@ export default function AdminPlansPage() {
                       <div className="flex items-center gap-2">
                         <h3 className="text-base font-bold text-[#141311]">{plan.name}</h3>
                         {plan.isPopular && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDF1EC] border border-[#F4C7B8] text-[10px] font-bold text-[#D94E28]">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FDF1EC] border border-[#F4C7B8] text-[10px] font-bold text-[#963DFF]">
                             <Star className="w-2.5 h-2.5 fill-current" />
                             Popular
                           </span>
@@ -158,7 +158,7 @@ export default function AdminPlansPage() {
                     </div>
                     <div className="text-right text-xs text-[#57534E]">
                       <div className="inline-flex items-center gap-1 font-semibold text-[#141311]">
-                        <Users className="w-3.5 h-3.5 text-[#D94E28]" />
+                        <Users className="w-3.5 h-3.5 text-[#963DFF]" />
                         {plan._count?.subscriptions ?? 0}
                       </div>
                       <p className="text-[10px]">Subscribers</p>
@@ -271,7 +271,7 @@ export default function AdminPlansPage() {
                 type="checkbox"
                 checked={form.isPopular}
                 onChange={(e) => setForm({ ...form, isPopular: e.target.checked })}
-                className="accent-[#D94E28]"
+                className="accent-[#963DFF]"
               />
               Highlight as Popular
             </label>
@@ -280,7 +280,7 @@ export default function AdminPlansPage() {
                 type="checkbox"
                 checked={form.isActive}
                 onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                className="accent-[#D94E28]"
+                className="accent-[#963DFF]"
               />
               Visible on Public Pricing
             </label>
@@ -297,7 +297,7 @@ export default function AdminPlansPage() {
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold disabled:opacity-50 cursor-pointer"
             >
               {saving ? 'Saving...' : 'Save Plan'}
             </button>

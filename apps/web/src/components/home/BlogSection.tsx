@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { BlogPostModel } from '@talknex/shared';
@@ -15,8 +15,8 @@ export function BlogSection({ initialPosts = [] }: BlogSectionProps = {}) {
   const posts = initialPosts.slice(0, 3).map((p) => ({
     slug: p.slug,
     category: p.category?.name || 'Insights',
-    title: p.title,
-    excerpt: p.excerpt,
+    title: p.title.replace(/talknex/gi, 'EmperorNexus'),
+    excerpt: p.excerpt.replace(/talknex/gi, 'EmperorNexus'),
     readingTime: `${p.readingTimeMinutes || 5} min read`
   }));
 
@@ -24,16 +24,16 @@ export function BlogSection({ initialPosts = [] }: BlogSectionProps = {}) {
     <div className="space-y-8">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#D94E28] mb-2">
+          <p className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#B06EFF] mb-2">
             Journal &amp; Guides
           </p>
-          <h2 className="font-display text-[32px] sm:text-[40px] leading-[1.1] text-[#141311]">
-            From the Emperor Nexus desk
+          <h2 className="font-display text-[32px] sm:text-[40px] leading-[1.1] text-[#F5F5F7]">
+            From the EmperorNexus desk
           </h2>
         </div>
         <Link
           href="/blog"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#141311] hover:text-[#D94E28] transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#F5F5F7] hover:text-[#B06EFF] transition-colors"
         >
           <span>All articles</span>
           <ArrowRight className="w-4 h-4" />
@@ -45,19 +45,19 @@ export function BlogSection({ initialPosts = [] }: BlogSectionProps = {}) {
           <Link
             key={post.slug}
             href={`/blog/${post.slug}`}
-            className="editorial-card rounded-2xl p-6 flex flex-col justify-between group"
+            className="nexus-card rounded-2xl p-6 flex flex-col justify-between group"
           >
             <div>
-              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#78716C] mb-3">
-                <span className="text-[#D94E28]">{post.category}</span>
+              <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#7E7E92] mb-3">
+                <span className="text-[#B06EFF]">{post.category}</span>
                 <span>{post.readingTime}</span>
               </div>
-              <h3 className="text-[17px] font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors leading-snug mb-2.5">
+              <h3 className="text-[17px] font-bold text-[#F5F5F7] group-hover:text-[#B06EFF] transition-colors leading-snug mb-2.5">
                 {post.title}
               </h3>
-              <p className="text-[13.5px] text-[#57534E] leading-relaxed">{post.excerpt}</p>
+              <p className="text-[13.5px] text-[#B4B4C2] leading-relaxed">{post.excerpt}</p>
             </div>
-            <div className="pt-5 mt-5 border-t border-[#E6E0D6] inline-flex items-center gap-1.5 text-xs font-semibold text-[#141311] group-hover:text-[#D94E28]">
+            <div className="pt-5 mt-5 border-t border-white/[0.08] inline-flex items-center gap-1.5 text-xs font-semibold text-[#F5F5F7] group-hover:text-[#B06EFF]">
               <span>Read article</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </div>

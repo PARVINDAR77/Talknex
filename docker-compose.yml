@@ -213,6 +213,7 @@ services:
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_jwt_access_secret_min_32_chars}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_jwt_refresh_secret_min_32_chars}
       INTERNAL_SERVICE_SECRET: ${INTERNAL_SERVICE_SECRET:-change_me_internal_service_secret_min_32_chars}
+      ESS_ECOSYSTEM_PROVISION_KEY: ${ESS_ECOSYSTEM_PROVISION_KEY:-}
     ports:
       - "127.0.0.1:4000:4000"
 

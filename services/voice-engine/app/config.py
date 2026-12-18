@@ -8,7 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Environment-driven configuration for the TalkNex Voice Engine."""
+    """Environment-driven configuration for the EmperorNexus Voice Engine."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -40,11 +40,15 @@ class Settings(BaseSettings):
     wa_webrtc_port_max: int = Field(default=40500, alias="WA_WEBRTC_PORT_MAX")
     public_ip: str = Field(default="", alias="PUBLIC_IP")
 
-    # NestJS Control Plane Internal Hooks
+    # NestJS Control Plane Internal Hooks & Public Brand Site URL
     internal_api_url: str = Field(default="http://localhost:4000", alias="INTERNAL_API_URL")
     internal_service_secret: str = Field(
         default="change_me_internal_service_secret_min_32_chars",
         alias="INTERNAL_SERVICE_SECRET",
+    )
+    public_site_url: str = Field(
+        default="https://emperornexus.com",
+        alias="NEXT_PUBLIC_SITE_URL",
     )
 
     # Default Pluggable Provider IDs (Native Indian STT + Ultra-Fast LLM + Sarvam/Edge TTS)
@@ -83,20 +87,23 @@ class Settings(BaseSettings):
     circuit_breaker_quota_cooldown_s: float = Field(
         default=1800.0, alias="CIRCUIT_BREAKER_QUOTA_COOLDOWN_S"
     )
-    # Comfortable Conversational Mic Lock & Smart Turn Patience (LiveKit + Convoza WhatsApp WebRTC)
+    # Studio-Grade Neural Voice Isolation (RNNoise + Silero VAD v5 + Soft AGC + Caller Voiceprint Lock)
+    noise_cancel_provider: str = Field(default="rnnoise_neural", alias="NOISE_CANCEL_PROVIDER")
+    neural_vad_enabled: bool = Field(default=True, alias="NEURAL_VAD_ENABLED")
+    speaker_lock_enabled: bool = Field(default=True, alias="SPEAKER_LOCK_ENABLED")
     vad_min_silence_ms: int = Field(default=650, alias="VAD_MIN_SILENCE_MS")
-    vad_activation_threshold: float = Field(default=0.72, alias="VAD_ACTIVATION_THRESHOLD")
-    vad_barge_in_min_ms: int = Field(default=380, alias="VAD_BARGE_IN_MIN_MS")
-    vad_barge_in_min_rms: int = Field(default=620, alias="VAD_BARGE_IN_MIN_RMS")
+    vad_activation_threshold: float = Field(default=0.50, alias="VAD_ACTIVATION_THRESHOLD")
+    vad_barge_in_min_ms: int = Field(default=260, alias="VAD_BARGE_IN_MIN_MS")
+    vad_barge_in_min_rms: int = Field(default=240, alias="VAD_BARGE_IN_MIN_RMS")
     vad_coalesce_ms: int = Field(default=140, alias="VAD_COALESCE_MS")
     vad_incomplete_hold_ms: int = Field(default=1400, alias="VAD_INCOMPLETE_HOLD_MS")
-    vad_post_playback_echo_guard_ms: int = Field(default=350, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
-    wa_speech_min_rms: float = Field(default=260.0, alias="WA_SPEECH_MIN_RMS")
-    wa_barge_in_min_rms: float = Field(default=620.0, alias="WA_BARGE_IN_MIN_RMS")
-    wa_barge_in_min_ms: int = Field(default=380, alias="WA_BARGE_IN_MIN_MS")
+    vad_post_playback_echo_guard_ms: int = Field(default=320, alias="VAD_POST_PLAYBACK_ECHO_GUARD_MS")
+    wa_speech_min_rms: float = Field(default=85.0, alias="WA_SPEECH_MIN_RMS")
+    wa_barge_in_min_rms: float = Field(default=240.0, alias="WA_BARGE_IN_MIN_RMS")
+    wa_barge_in_min_ms: int = Field(default=260, alias="WA_BARGE_IN_MIN_MS")
     wa_silence_end_ms: int = Field(default=700, alias="WA_SILENCE_END_MS")
     wa_incomplete_hold_ms: int = Field(default=1600, alias="WA_INCOMPLETE_HOLD_MS")
-    # Crisp Smooth Sales Voice Defaults (tunable per agent from TalkNex & Convoza UI)
+    # Crisp Smooth Sales Voice Defaults (tunable per agent from EmperorNexus & Convoza UI)
     edge_tts_rate: str = Field(default="+18%", alias="EDGE_TTS_RATE")
     edge_tts_pitch: str = Field(default="+2Hz", alias="EDGE_TTS_PITCH")
     sarvam_tts_pace: float = Field(default=1.15, alias="SARVAM_TTS_PACE")

@@ -166,7 +166,7 @@ export default function PortalTeamPage() {
         </div>
       ) : members.length === 0 ? (
         <div className="p-12 rounded-2xl bg-white border border-[#E6E0D6] text-center space-y-3">
-          <Users className="w-10 h-10 text-[#D94E28] mx-auto" />
+          <Users className="w-10 h-10 text-[#963DFF] mx-auto" />
           <h3 className="text-base font-bold text-[#141311]">No additional teammates yet</h3>
           <p className="text-xs text-[#57534E] max-w-md mx-auto">
             Add sales reps, operations leads, or billing managers so everyone can work together in one workspace.
@@ -193,7 +193,7 @@ export default function PortalTeamPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       {m.role === 'OWNER' ? (
-                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FDF0EC] text-[#D94E28] border border-[#F8D0C2]">
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#F5EEFF] text-[#963DFF] border border-[#F8D0C2]">
                           {ROLE_LABELS.OWNER}
                         </span>
                       ) : (
@@ -273,7 +273,7 @@ export default function PortalTeamPage() {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Anjali Deshmukh"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -287,7 +287,7 @@ export default function PortalTeamPage() {
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 placeholder="anjali@company.in"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -303,7 +303,7 @@ export default function PortalTeamPage() {
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   placeholder="Share with your colleague to sign in"
-                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-10 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                  className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 pr-10 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                 />
                 <button
                   type="button"
@@ -321,7 +321,7 @@ export default function PortalTeamPage() {
               <select
                 value={form.role}
                 onChange={(e) => setForm({ ...form, role: e.target.value as any })}
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               >
                 <option value="ADMIN">Administrator (Full Workspace)</option>
                 <option value="MEMBER">Team Member (Agents, Campaigns &amp; Inbox)</option>

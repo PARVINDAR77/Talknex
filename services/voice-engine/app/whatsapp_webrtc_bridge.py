@@ -24,6 +24,7 @@ from app.agent_worker import (
     fetch_runtime_providers,
     is_incomplete_utterance,
 )
+from app.audio_isolation import NeuralUtteranceSegmenter, compute_rms_pcm16
 from app.config import Settings
 from app.rag import HybridRetriever
 from app.speech_naturalizer import verbalize_for_speech
@@ -185,8 +186,8 @@ def resample_48k_to_16k(pcm_bytes: bytes) -> bytes:
     return resample_pcm16_mono(pcm_bytes, WEBRTC_SAMPLE_RATE, STT_SAMPLE_RATE)
 
 
-def audio_frame_to_pcm16_16k(frame: Any) -> bytes:
-    """Convert an incoming PyAV AudioFrame (or test stub) into 16kHz mono s16le PCM bytes."""
+def audio_frame_to_pcm16_rate(frame: Any, target_rate: int) -> bytes:
+    """Convert an incoming PyAV AudioFrame (or test stub) into target_rate mono s16le PCM bytes."""
     if frame is None:
         return b""
     if isinstance(frame, (bytes, bytearray)):
@@ -195,7 +196,7 @@ def audio_frame_to_pcm16_16k(frame: Any) -> bytes:
     src_rate = int(getattr(frame, "sample_rate", WEBRTC_SAMPLE_RATE) or WEBRTC_SAMPLE_RATE)
 
     if isinstance(frame, _FallbackAudioFrame):
-        return resample_pcm16_mono(frame.to_pcm_bytes(), src_rate, STT_SAMPLE_RATE)
+        return resample_pcm16_mono(frame.to_pcm_bytes(), src_rate, target_rate)
 
     if hasattr(frame, "to_ndarray") and _np is not None:
         arr = frame.to_ndarray()
@@ -227,14 +228,24 @@ def audio_frame_to_pcm16_16k(frame: Any) -> bytes:
             pcm_i16 = _np.clip(_np.rint(mono * 32767.0), -32768.0, 32767.0).astype("<i2")
         else:
             pcm_i16 = _np.clip(_np.rint(mono), -32768.0, 32767.0).astype("<i2")
-        return resample_pcm16_mono(pcm_i16.tobytes(), src_rate, STT_SAMPLE_RATE)
+        return resample_pcm16_mono(pcm_i16.tobytes(), src_rate, target_rate)
 
     planes = getattr(frame, "planes", None)
     if planes:
         raw = bytes(planes[0])
-        return resample_pcm16_mono(raw, src_rate, STT_SAMPLE_RATE)
+        return resample_pcm16_mono(raw, src_rate, target_rate)
 
     return b""
+
+
+def audio_frame_to_pcm16_16k(frame: Any) -> bytes:
+    """Convert an incoming PyAV AudioFrame (or test stub) into 16kHz mono s16le PCM bytes."""
+    return audio_frame_to_pcm16_rate(frame, STT_SAMPLE_RATE)
+
+
+def audio_frame_to_pcm16_48k(frame: Any) -> bytes:
+    """Convert an incoming PyAV AudioFrame into native 48kHz mono s16le PCM bytes for RNNoise."""
+    return audio_frame_to_pcm16_rate(frame, WEBRTC_SAMPLE_RATE)
 
 
 def _apply_pcm16_ramp(chunk: bytes, *, fade_in: bool = False, fade_out: bool = False, ramp_samples: int = 192) -> bytes:
@@ -286,6 +297,7 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         self._recv_started = False
         self._playing_active = False
         self._stream_flushed = False
+        self._current_rms: float = 0.0
         self._drained_event = asyncio.Event()
         self._drained_event.set()
 
@@ -315,7 +327,12 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
         self._buffer.clear()
         self._playing_active = False
         self._stream_flushed = False
+        self._current_rms = 0.0
         self._drained_event.set()
+
+    @property
+    def current_rms(self) -> float:
+        return self._current_rms
 
     @property
     def buffered_bytes(self) -> int:
@@ -393,6 +410,7 @@ class OutboundAIAudioTrack(_AiortcMediaStreamTrack):
             chunk = b"\x00" * self.frame_bytes
             self._drained_event.set()
 
+        self._current_rms = compute_rms_pcm16(chunk) if self._playing_active else 0.0
         frame = _build_audio_frame(chunk, pts=self._pts, sample_rate=self.sample_rate)
         self._pts += self.samples_per_frame
         return frame
@@ -1184,12 +1202,14 @@ class WhatsAppWebRTCBridge:
         self, session: ActiveWhatsAppSession, track: Any
     ) -> None:
         cfg = session.runner.agent_config
-        segmenter = EnergyUtteranceSegmenter(
-            speech_rms_threshold=cfg.speech_min_rms,
-            barge_in_rms_threshold=cfg.barge_in_min_rms,
-            barge_in_min_ms=self.settings.wa_barge_in_min_ms,
+        segmenter = NeuralUtteranceSegmenter(
+            mic_sensitivity=cfg.mic_sensitivity,
             silence_end_ms=cfg.silence_end_ms,
+            barge_in_min_ms=self.settings.wa_barge_in_min_ms,
             echo_guard_ms=self.settings.vad_post_playback_echo_guard_ms,
+            noise_cancel_provider=self.settings.noise_cancel_provider,
+            neural_vad_enabled=self.settings.neural_vad_enabled,
+            speaker_lock_enabled=self.settings.speaker_lock_enabled,
         )
         try:
             while not session.terminated:
@@ -1199,13 +1219,26 @@ class WhatsAppWebRTCBridge:
                 if session.answered and not session.greeting_sent:
                     self._schedule_greeting(session)
 
-                pcm_16k = audio_frame_to_pcm16_16k(frame)
-                if not pcm_16k:
-                    continue
-
-                barge_in, utterance_pcm = segmenter.push_pcm(
-                    pcm_16k, is_ai_speaking=session.outbound_track.is_speaking
-                )
+                outbound_rms = session.outbound_track.current_rms
+                if isinstance(frame, (bytes, bytearray)):
+                    pcm_16k = bytes(frame)
+                    if not pcm_16k:
+                        continue
+                    barge_in, utterance_pcm = segmenter.push_pcm_16k(
+                        pcm_16k,
+                        is_ai_speaking=session.outbound_track.is_speaking,
+                        outbound_ai_rms=outbound_rms,
+                    )
+                else:
+                    # Feed native 48kHz Opus-decoded WebRTC audio straight into RNNoise -> 16kHz Silero VAD
+                    pcm_48k = audio_frame_to_pcm16_48k(frame)
+                    if not pcm_48k:
+                        continue
+                    barge_in, utterance_pcm = segmenter.push_pcm_48k(
+                        pcm_48k,
+                        is_ai_speaking=session.outbound_track.is_speaking,
+                        outbound_ai_rms=outbound_rms,
+                    )
                 if not session.silence_hangup_in_progress and (
                     barge_in or segmenter.is_in_speech or utterance_pcm
                 ):

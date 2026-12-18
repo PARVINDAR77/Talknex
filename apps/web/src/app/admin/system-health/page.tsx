@@ -125,7 +125,7 @@ export default function AdminSystemHealthPage() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <div className="bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-3 text-xs">
                 <h3 className="text-sm font-bold text-[#141311] flex items-center gap-2">
-                  <Server className="w-4 h-4 text-[#D94E28]" />
+                  <Server className="w-4 h-4 text-[#963DFF]" />
                   Runtime Footprint
                 </h3>
                 <div className="space-y-2.5 pt-1">
@@ -149,7 +149,7 @@ export default function AdminSystemHealthPage() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-[#57534E]">Voice Mode</span>
-                    <span className="font-bold text-[#D94E28]">
+                    <span className="font-bold text-[#963DFF]">
                       {health.sandboxMode ? 'Showcase / Sandbox' : 'Live Carrier'}
                     </span>
                   </div>
@@ -158,7 +158,7 @@ export default function AdminSystemHealthPage() {
 
               <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E6E2DA] p-6 space-y-3">
                 <h3 className="text-sm font-bold text-[#141311] flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-[#D94E28]" />
+                  <Clock className="w-4 h-4 text-[#963DFF]" />
                   Recent Operational Events
                 </h3>
                 {health.recentEvents.length === 0 ? (

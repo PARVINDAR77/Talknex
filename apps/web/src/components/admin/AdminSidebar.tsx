@@ -1,7 +1,8 @@
-﻿'use client';
+'use client';
 
 import React from 'react';
 import Link from 'next/link';
+import { Logo } from '../shared/Logo';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -102,20 +103,13 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
           <Link
             href="/admin/overview"
             onClick={onCloseMobile}
-            className="flex items-center gap-3 min-w-0"
+            className="flex flex-col gap-1.5 min-w-0"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#D94E28] text-white flex items-center justify-center shrink-0 font-bold text-sm tracking-tight">
-              TN
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[#FAF8F5] font-bold text-[15px] tracking-tight truncate">
-                  Emperor Nexus
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#D94E28]/20 text-[#F49378]">
-                  Admin
-                </span>
-              </div>
+            <Logo variant="dark" href={null} />
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#963DFF]/20 text-[#B06EFF]">
+                Admin
+              </span>
               <p className="text-[11px] text-[#9A9389] truncate">Platform Control Plane</p>
             </div>
           </Link>
@@ -148,7 +142,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
                       onClick={onCloseMobile}
                       className={`flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-colors ${
                         active
-                          ? 'bg-[#D94E28] text-white font-semibold shadow-xs'
+                          ? 'bg-[#963DFF] text-white font-semibold shadow-xs'
                           : 'text-[#C8C2B8] hover:text-white hover:bg-white/[0.07]'
                       }`}
                     >
@@ -173,11 +167,11 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
             <ExternalLink className="w-3.5 h-3.5 text-[#8F887E]" />
           </Link>
           <div className="rounded-xl bg-[#1D1B18] border border-[#2D2A26] p-3 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#D94E28]/15 border border-[#D94E28]/30 flex items-center justify-center text-[#F49378] shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#963DFF]/15 border border-[#963DFF]/30 flex items-center justify-center text-[#B06EFF] shrink-0">
               <Crown className="w-4 h-4" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[#FAF8F5] text-xs font-semibold truncate">Emperor Smart Solutions</p>
+              <p className="text-[#FAF8F5] text-xs font-semibold truncate">EmperorNexus Admin</p>
               <p className="text-[10px] text-[#8F887E] truncate">Super Admin Console</p>
             </div>
           </div>

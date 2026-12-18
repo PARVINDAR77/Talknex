@@ -85,7 +85,7 @@ export default function PortalInboxPage() {
           onClick={loadTransfers}
           className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-bold text-[#141311] inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
         >
-          <RefreshCw className="w-3.5 h-3.5 text-[#D94E28]" />
+          <RefreshCw className="w-3.5 h-3.5 text-[#963DFF]" />
           <span>Refresh Queue</span>
         </button>
       </div>
@@ -126,7 +126,7 @@ export default function PortalInboxPage() {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <span className="font-mono font-extrabold text-sm text-[#141311]">{item.callerNumber}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#D94E28] border border-[#D1FAE5]">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF3] text-[#963DFF] border border-[#D1FAE5]">
                     {item.channel}
                   </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FAF8F5] text-[#3D3A35] border border-[#E6E0D6]">

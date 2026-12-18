@@ -29,12 +29,12 @@ export class EmailService {
   }
 
   async sendEmail(to: string, subject: string, html: string): Promise<boolean> {
-    const from = this.configService.get<string>('EMAIL_FROM', 'no-reply@talknex.com');
+    const from = this.configService.get<string>('EMAIL_FROM', 'no-reply@emperornexus.com');
 
     if (this.isConfigured && this.transporter) {
       try {
         await this.transporter.sendMail({
-          from: `"TalkNex AI" <${from}>`,
+          from: `"EmperorNexus AI" <${from}>`,
           to,
           subject,
           html
@@ -53,15 +53,15 @@ export class EmailService {
   }
 
   async sendContactConfirmation(name: string, email: string): Promise<boolean> {
-    const subject = 'Thank you for reaching out to TalkNex';
+    const subject = 'Thank you for reaching out to EmperorNexus';
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #0f172a;">
-        <h2 style="color: #060b18;">Hello ${name},</h2>
-        <p>Thank you for contacting <strong>TalkNex by Emperor Smart Solutions</strong>.</p>
-        <p>We have received your enquiry regarding our AI Voice Platform. One of our voice automation specialists will review your requirements and reach out within 1 business day.</p>
+        <h2 style="color: #050507;">Hello ${name},</h2>
+        <p>Thank you for contacting <strong>EmperorNexus</strong> (emperornexus.com).</p>
+        <p>We have received your enquiry regarding our unified AI Voice Calling, AI Chat, and Website Integration platform. One of our automation specialists will review your requirements and reach out within 1 business day.</p>
         <p style="margin-top: 30px; font-size: 13px; color: #64748b;">
-          TalkNex — Turn Conversations into Business Growth with AI Voice Agents.<br/>
-          © 2026 Emperor Smart Solutions.
+          EmperorNexus — Unified AI Voice Calls, AI Chat & Website Automation.<br/>
+          © 2026 EmperorNexus (emperornexus.com).
         </p>
       </div>
     `;
@@ -69,19 +69,19 @@ export class EmailService {
   }
 
   async sendDemoConfirmation(name: string, email: string, date: string, time: string): Promise<boolean> {
-    const subject = 'Confirmed: TalkNex AI Voice Platform Live Demonstration';
+    const subject = 'Confirmed: EmperorNexus AI Platform Live Demonstration';
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #0f172a;">
-        <h2 style="color: #060b18;">Your TalkNex Demonstration is Scheduled</h2>
+        <h2 style="color: #050507;">Your EmperorNexus Demonstration is Scheduled</h2>
         <p>Hello ${name},</p>
-        <p>We are excited to demonstrate TalkNex's human-like voice agents, real-time Hindi/English bilingual dialogue, and CRM integrations.</p>
-        <div style="background: #f8fafc; border-left: 4px solid #00f59b; padding: 15px; margin: 20px 0;">
+        <p>We are excited to demonstrate EmperorNexus's AI voice calling, website &amp; WhatsApp chat, and 1-line website script integration.</p>
+        <div style="background: #f8fafc; border-left: 4px solid #963DFF; padding: 15px; margin: 20px 0;">
           <p style="margin: 0;"><strong>Date:</strong> ${date}</p>
           <p style="margin: 5px 0 0;"><strong>Time:</strong> ${time} (IST)</p>
         </div>
         <p>A calendar invitation with Google Meet link has been generated.</p>
         <p style="margin-top: 30px; font-size: 13px; color: #64748b;">
-          Emperor Smart Solutions — TalkNex Team
+          EmperorNexus Team · emperornexus.com
         </p>
       </div>
     `;
@@ -89,7 +89,7 @@ export class EmailService {
   }
 
   async sendInternalLeadNotification(leadType: 'Contact Enquiry' | 'Demo Booking', details: Record<string, any>): Promise<boolean> {
-    const salesEmail = this.configService.get<string>('SALES_NOTIFICATION_EMAIL', 'sales@talknex.com');
+    const salesEmail = this.configService.get<string>('SALES_NOTIFICATION_EMAIL', 'sales@emperornexus.com');
     const subject = `[NEW LEAD] ${leadType} received from ${details.name || 'Visitor'}`;
     const html = `
       <div style="font-family: Arial, sans-serif; padding: 20px;">

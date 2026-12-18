@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { api } from '../services/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://talknex.com';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://emperornexus.com';
 
   const [blogData, useCases, integrations] = await Promise.all([
     api.getBlogPosts(1, 100),
@@ -24,11 +24,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/how-it-works',
     '/pricing',
     '/pricing/compare',
+    '/demo-studio',
     '/integrations',
     '/resources',
     '/blog',
     '/guides',
     '/case-studies',
+    '/faq',
     '/about',
     '/contact',
     '/book-demo',
@@ -69,4 +71,3 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [...staticRoutes, ...blogRoutes, ...useCaseRoutes, ...integrationRoutes];
 }
-

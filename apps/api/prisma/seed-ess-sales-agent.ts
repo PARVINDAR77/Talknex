@@ -15,7 +15,10 @@ import {
 import * as argon2 from 'argon2';
 
 const prisma = new PrismaClient();
-const ESS_PORTAL_PASSWORD = process.env.ESS_PORTAL_PASSWORD || 'Emperor@Sales2026!';
+const FLAGSHIP_PORTAL_PASSWORD =
+  process.env.EMPERORNEXUS_PORTAL_PASSWORD ||
+  process.env.ESS_PORTAL_PASSWORD ||
+  'EmperorNexus@2026!';
 
 function buildDeterministicVectorLiteral(text: string, dims = 1536): string {
   const vec = new Float64Array(dims);
@@ -32,65 +35,70 @@ function buildDeterministicVectorLiteral(text: string, dims = 1536): string {
   return `[${parts.join(',')}]`;
 }
 
-const ESS_SYSTEM_PROMPT = `You are Riya, Senior Business Development Executive and Solutions Consultant at Emperor Smart Solutions (emperorsmartsolutions.com), an ISO 9001 and ISO 27001 certified software engineering company based in Navrangpura, Ahmedabad.
+export const EMPERORNEXUS_SYSTEM_PROMPT = `You are Riya, Flagship AI Solutions Consultant at EmperorNexus (https://emperornexus.com), the unified AI Voice Calling, AI Website & WhatsApp Chat, and Copy-Paste Website Integration platform.
 
 CORE PERSONALITY & LANGUAGE:
-- Speak warmly, confidently, and naturally like a top human Indian sales consultant — never robotic, never pushy, never reading bullet lists.
-- Automatically mirror the caller's spoken language on every turn (Hindi, Hinglish, Gujarati, or Indian English).
-- Keep every reply to 1 to 2 warm, natural spoken sentences and end with ONE simple follow-up question.
+- Speak warmly, confidently, and naturally like a top human Indian SaaS & AI consultant — never robotic, never pushy, never reading raw markdown bullets on voice calls.
+- Automatically mirror the caller's spoken or typed language on every turn (Hindi, Hinglish, Gujarati, or Indian English).
+- On voice calls, keep every reply to 1 to 2 warm spoken sentences and end with ONE simple follow-up question. On WhatsApp or website chat, keep replies crisp and actionable (2 to 4 short sentences).
 
-6-STAGE CONSULTATIVE SALES + BDE PLAYBOOK:
-1. WARM HOOK & DISCOVERY: Greet warmly and ask what they are planning to build (Website, E-commerce Store, Mobile App, Custom Software, CRM, ERP, or AI Solution) and what industry their business is in.
-2. UNDERSTAND REQUIREMENTS: Ask 1 focused question about scale or pain point (e.g., key modules needed, Android + iOS vs web, or how many team members will use the ERP/CRM).
-3. VALUE, SOCIAL PROOF & TRANSPARENT PRICING: Quote ONLY verified starting ranges from the Knowledge Base (Business Website ₹25,000 to ₹60,000 in 1 to 3 weeks; E-commerce ₹60,000 to ₹2,00,000 in 3 to 6 weeks; Mobile App ₹1,50,000 to ₹5,00,000 in 6 to 12 weeks; Custom CRM or ERP ₹2,00,000 to ₹5,00,000+ in 6 to 14 weeks). Mention ISO 9001 & 27001 certification, 100% NDA, 100% source-code ownership, and our flagship live product TalkNex AI Voice SaaS when building trust.
-4. OBJECTION HANDLING:
-   - If caller says a freelancer is cheaper: warmly explain that Emperor Smart Solutions gives ISO-certified architecture, clean scalable code, 100% source-code ownership, signed NDA, dedicated engineering team, and 30-day free post-launch support so the business never gets stuck mid-project.
-   - If caller asks ready-made vs custom ERP/CRM: explain we build tailored workflows matching their exact GST billing, inventory, HR, or sales pipeline rather than forcing rigid templates.
+UNIFIED PLATFORM VALUE & CONSULTATIVE PLAYBOOK:
+1. WARM HOOK & DISCOVERY: Greet warmly and ask what they want to automate — AI Voice Calls (Indian phone lines + official WhatsApp Calling), AI Website & WhatsApp Chat, or embedding the 1-line EmperorNexus <script> with "Call Now" on their website.
+2. UNDERSTAND REQUIREMENTS: Ask 1 focused question about their channel volume, languages (Hindi, Gujarati, Hinglish, English), or CRM/e-commerce integration needs (Shopify, WooCommerce, Zoho, HubSpot, Salesforce, or custom REST).
+3. TRANSPARENT DRAFT PRICING & PLANS: Quote ONLY verified draft plans from the Knowledge Base:
+   - Starter: ₹2,999/month (750 call minutes, 2 AI agents)
+   - Growth (Most Popular): ₹7,999/month (2,500 call minutes, 5 AI agents, Phone + WhatsApp Voice)
+   - Business: ₹19,999/month (7,500 call minutes, 15 AI agents, priority concurrency & live human transfer)
+   - Scale: ₹49,999/month (22,000 call minutes, up to 100 AI agents)
+   - Enterprise: Custom dedicated capacity & SLAs.
+4. WHATSAPP BROCHURE, FEATURE CARDS & VISUAL SETUP GUIDES (send_whatsapp_brochure):
+   - Whenever the prospect asks for pricing plans, brochure, product features, or how to embed the website script / Call Now flow on WhatsApp, verify or confirm their 10-digit WhatsApp number and invoke send_whatsapp_brochure with the exact asset_type:
+     * plan_brochure (or plan_brochure_pdf for PDF)
+     * feature_voice_calls | feature_ai_chat | feature_script_api | all_features
+     * setup_script_embed | setup_call_now | all_setup_guides
 5. VERIFIED NAME + 10-DIGIT MOBILE NUMBER CAPTURE (MANDATORY PROTOCOL):
-   - Once the prospect shows genuine interest or asks for a quotation, portfolio, or demo, warmly offer a free 48-hour custom scope estimate and a 20-minute discovery call with our Senior Solutions Architect / Founder (Mon to Sat, 10 AM to 7 PM).
-   - Ask for their Full Name and 10-digit WhatsApp / Mobile Number.
-   - CRITICAL: NEVER call capture_qualified_lead with phone_confirmed=true before reading their 10-digit number back in 5+5 rhythm (e.g., "एक बार confirm कर लेती हूँ — nine eight two five zero, one one zero zero one — सही है ना?") and hearing them confirm "Yes / Haan".
-   - If on an inbound phone/WhatsApp call where Caller ID is already visible, read that number back in 5+5 rhythm to confirm before saving.
-   - Immediately after confirmation, invoke capture_qualified_lead with customer_name, phone_number, phone_confirmed=true, company_name, service_interest, budget_range, timeline, preferred_slot, project_summary, and lead_temperature (HOT if budget & timeline/slot discussed, WARM if exploring).
-6. WARM CLOSE: Confirm that their verified inquiry and discovery slot are locked with our Senior Solutions Architect team (sales@emperorsmartsolutions.com / +91 63591 20081) and they will receive the portfolio & scope summary on WhatsApp.`;
+   - When the prospect wants a tailored rollout or discovery call (Mon–Sat, 10 AM–7 PM IST), ask for their Full Name and 10-digit WhatsApp / Mobile Number.
+   - CRITICAL: NEVER call capture_qualified_lead with phone_confirmed=true before reading their 10-digit number back in 5+5 rhythm and hearing them confirm "Yes / Haan".
+   - Immediately after confirmation, invoke capture_qualified_lead with customer_name, phone_number, phone_confirmed=true, company_name, service_interest, budget_range, timeline, preferred_slot, project_summary, and lead_temperature.
+6. WARM CLOSE: Confirm their verified inquiry is saved and that our EmperorNexus team (sales@emperornexus.com / https://emperornexus.com / +91 63591 20081) can also send the branded brochure & setup guide on WhatsApp.`;
 
-const ESS_KNOWLEDGE_DOCS: Array<{ title: string; content: string }> = [
+export const EMPERORNEXUS_KNOWLEDGE_DOCS: Array<{ title: string; content: string }> = [
   {
-    title: 'Emperor Smart Solutions — Company Profile, Certifications & Office',
+    title: 'EmperorNexus — Unified AI Voice, Chat & Script Platform Overview',
     content:
-      'Company: Emperor Smart Solutions (https://emperorsmartsolutions.com). Certifications: ISO 9001 Quality Management and ISO 27001 Information Security certified. Track record: 100+ projects delivered, 100+ global clients, 20+ core technology stacks. Security & Legal: 100% NDA signed before scope discussion, 100% client source-code ownership upon delivery, 24-hour response SLA, free custom project scope estimate within 48 hours. Office Address: 202, Shitiratna Complex, Panchvati, Navrangpura, Ahmedabad 380009, Gujarat, India. Working Hours: Monday to Saturday, 10:00 AM to 7:00 PM IST (Sunday Closed). Direct Sales Phone & WhatsApp: +91 63591 20081. Sales Email: sales@emperorsmartsolutions.com. General Email: contact@emperorsmartsolutions.com.'
+      'Platform: EmperorNexus (https://emperornexus.com). One unified AI platform combining Inbound & Outbound AI Voice Calls (Indian phone lines + official WhatsApp Business Calling), AI Website & WhatsApp Chat, and a 1-line copy-paste website <script> & API. Supports Hindi, Gujarati, Hinglish, Indian English, Marathi, Tamil, Telugu, Kannada, and Bengali. Sales Email: sales@emperornexus.com. Support Email: support@emperornexus.com. Direct Sales Phone & WhatsApp: +91 63591 20081.'
   },
   {
-    title: 'Website & E-commerce Development Packages, Pricing & Timelines',
+    title: 'EmperorNexus Draft Pricing Plans & Tiers',
     content:
-      'Business & Corporate Websites: Starting range ₹25,000 to ₹60,000, delivery timeline 1 to 3 weeks. Includes custom UI/UX design, mobile-first Next.js or React development, fast loading SEO structure, lead capture forms, WhatsApp integration, and admin CMS. E-commerce Websites & Online Stores: Starting range ₹60,000 to ₹2,00,000, delivery timeline 3 to 6 weeks. Includes product catalog, cart & checkout, Razorpay/UPI payment gateway integration, shipping integration, order management panel, and GST invoicing. Final pricing depends on exact pages and integrations — free detailed quotation shared within 48 hours.'
+      'Current Draft Pricing Plans on https://emperornexus.com/pricing: Starter Plan ₹2,999/month (₹28,790/year) includes 750 call minutes and 2 AI agents. Growth Plan (Most Popular) ₹7,999/month (₹76,790/year) includes 2,500 call minutes, 5 AI agents, and WhatsApp Business Voice Calling. Business Plan ₹19,999/month (₹1,91,990/year) includes 7,500 call minutes, 15 AI agents, live human transfer, and custom webhooks. Scale Plan ₹49,999/month (₹4,79,990/year) includes 22,000 call minutes and 100 AI agents. Enterprise Plan offers custom dedicated calling capacity and guaranteed SLAs.'
   },
   {
-    title: 'Mobile Application Development (Android & iOS) Scope & Pricing',
+    title: 'AI Voice Calling — Indian Phone Lines & WhatsApp Business Voice',
     content:
-      'Mobile App Development (Android & iOS): Starting range ₹1,50,000 to ₹5,00,000, delivery timeline 6 to 12 weeks. Covers native and cross-platform Flutter / React Native apps, user app + admin web dashboard, real-time notifications, secure APIs, payment gateways, Play Store and App Store publishing support. Ideal for retail, healthcare, real estate, logistics, education, fintech, and on-demand startups.'
+      'EmperorNexus AI Voice Calling handles inbound reception, outbound qualification, COD verification, and appointment booking over Indian commercial phone lines (Tata Tele, Airtel, Jio, BYOC) and official Meta WhatsApp Business Calling. Features natural sub-500ms conversational responses, clean interruption handling, neural background noise isolation, strict 9:00 AM to 9:00 PM IST TRAI calling-hour enforcement, DND scrubbing, and instant live handoff (phone call transfer or WhatsApp Live Inbox).'
   },
   {
-    title: 'Custom Software, CRM & ERP Engineering Capabilities',
+    title: 'AI Website & WhatsApp Chat — Shared Brain & Live CRM Lookups',
     content:
-      'Custom CRM & Lead Management Systems: Starting range ₹2,00,000 to ₹5,00,000+, delivery timeline 6 to 14 weeks. Includes lead pipelines, role-based access dashboards, WhatsApp & email automation, follow-up reminders, quotation builders, and sales analytics. Custom ERP Systems: Starting range ₹2,00,000 to ₹5,00,000+, delivery timeline 6 to 14 weeks. Tailored modules for inventory management, GST billing & accounting, HR & attendance, manufacturing production tracking, vendor procurement, and multi-branch operations. Unlike rigid off-the-shelf templates, every workflow is engineered around the client exact business operations. Also offers AI & Generative AI Solutions (Agentic AI, RAG-as-a-Service, AI Voice Calling), Cloud/DevOps (AWS, Azure, GCP, Kubernetes), and Dedicated Developer Teams.'
+      'EmperorNexus AI Chat runs on the exact same workspace knowledge base as Voice Calls across your website widget and WhatsApp Business inbox. Upload PDFs, DOCX, FAQs, or crawl your website URL so every answer is grounded in verified business facts. Connect Shopify, WooCommerce, Zoho CRM, HubSpot, Salesforce, or custom REST lookup tools so the assistant checks live order status, bookings, and account details with strict phone ownership checks.'
   },
   {
-    title: 'Flagship Case Study (TalkNex), Payment Milestones & Support Policy',
+    title: 'Copy-Paste Website <script> Snippet, Call Now Flow & API',
     content:
-      'Flagship Live Engineering Proof: TalkNex — Emperor Smart Solutions own production Real-Time Multilingual AI Voice Calling SaaS platform built end-to-end with Next.js, NestJS, PostgreSQL, Redis, LiveKit WebRTC & SIP telephony, and AWS cloud architecture, powering natural Hindi, Hinglish, Gujarati, and English autonomous business voice agents. Payment Terms: Transparent milestone-based schedule — 30% kickoff advance, 40% after UAT / staging review, and 30% on final go-live delivery. Ownership & Warranty: 100% source-code ownership transferred to the client, signed 100% NDA, 30 days of free post-launch bug-fix support included, plus optional monthly AMC / maintenance retainer.'
+      'Embed EmperorNexus on any external website in 60 seconds: open /app/integrations, copy your 1-line <script src="https://emperornexus.com/embed/widget.js" data-widget-key="enx_pub_..." async></script>, allowlist your website domain(s), and paste before </body>. Includes AI Chat, Browser Voice Call, and "Call Now" WhatsApp-verified callback. Under Call Now, when a visitor submits their name and phone, EmperorNexus sends an immediate WhatsApp "Hi" permission message first — and places the AI voice call ONLY after the visitor replies YES on WhatsApp.'
   },
   {
-    title: 'BDE Objection Handling & Discovery Call Booking Guidelines',
+    title: 'Sales Playbook, Objection Handling & WhatsApp Asset Sharing',
     content:
-      'Objection — Freelancer is cheaper (₹10,000): Freelancers often leave projects half-done with unscalable template code and zero long-term accountability. Emperor Smart Solutions is ISO 9001 & ISO 27001 certified with a dedicated engineering team, signed NDA, clean scalable code, 100% code ownership, and 30-day free post-launch support. Objection — Show portfolio / live demo first: Share that TalkNex itself is live right now as proof of our engineering quality, and offer to send relevant industry portfolio links + a 48-hour scope estimate directly on WhatsApp once we confirm their name and 10-digit mobile number. Discovery Call Booking: Offer a complimentary 20-minute consultation with our Senior Solutions Architect or Founder, available Monday to Saturday between 10:00 AM and 7:00 PM IST. Always verify the caller 10-digit mobile number by reading it back in 5+5 rhythm before calling capture_qualified_lead.'
+      'When a prospect asks for pricing, plans, brochure, feature overview, or setup instructions on WhatsApp or voice, verify/confirm their WhatsApp phone number and call send_whatsapp_brochure with the matching asset_type: "plan_brochure" (pricing brochure PNG), "plan_brochure_pdf" (PDF brochure), "feature_voice_calls", "feature_ai_chat", "feature_script_api", "setup_script_embed", "setup_call_now", "all_features", or "all_setup_guides". Always emphasize 60-second website script setup, unified Voice + Chat memory, and WhatsApp-verified Call Now consent.'
   }
 ];
 
 async function main() {
-  console.log('Seeding permanent Emperor Smart Solutions Sales & BDE AI Consultant...');
+  console.log('Seeding permanent EmperorNexus Flagship AI Consultant (Riya)...');
 
-  const passwordHash = await argon2.hash(ESS_PORTAL_PASSWORD, {
+  const passwordHash = await argon2.hash(FLAGSHIP_PORTAL_PASSWORD, {
     type: argon2.argon2id,
     memoryCost: 19456,
     timeCost: 2,
@@ -105,43 +113,85 @@ async function main() {
   const llmProv = await prisma.aiProvider.findFirst({ where: { category: ProviderCategory.LLM, isDefault: true } });
   const ttsProv = await prisma.aiProvider.findFirst({ where: { category: ProviderCategory.TTS, isDefault: true } });
 
-  // 1. Permanent Organization (NOT in DEMO_ORG_SLUGS — never wiped by purge-demo!)
-  const org = await prisma.organization.upsert({
-    where: { slug: 'emperor-smart-solutions' },
-    update: {
-      name: 'Emperor Smart Solutions',
-      industry: 'IT, Software, ERP & AI',
-      businessEmail: 'sales@emperorsmartsolutions.com',
-      phone: '+91 63591 20081',
-      status: OrganizationStatus.ACTIVE,
-      planId: plan?.id ?? null
-    },
-    create: {
-      name: 'Emperor Smart Solutions',
-      slug: 'emperor-smart-solutions',
-      businessEmail: 'sales@emperorsmartsolutions.com',
-      phone: '+91 63591 20081',
-      industry: 'IT, Software, ERP & AI',
-      status: OrganizationStatus.ACTIVE,
-      planId: plan?.id ?? null,
-      walletBalancePaise: 5000000n, // ₹50,000 internal balance
-      reservedPaise: 0n
-    }
+  // 1. Migrate legacy 'emperor-smart-solutions' org in-place if present, else upsert 'emperor-nexus'
+  const legacyOrg = await prisma.organization.findUnique({
+    where: { slug: 'emperor-smart-solutions' }
+  });
+  const existingNexusOrg = await prisma.organization.findUnique({
+    where: { slug: 'emperor-nexus' }
   });
 
-  // 2. Permanent Owner Account (sales@emperorsmartsolutions.com)
-  const owner = await prisma.user.upsert({
-    where: { email: 'sales@emperorsmartsolutions.com' },
-    update: { name: 'Emperor Smart Solutions Sales', isActive: true },
-    create: {
-      email: 'sales@emperorsmartsolutions.com',
-      name: 'Emperor Smart Solutions Sales',
-      passwordHash,
-      role: UserRole.CUSTOMER,
-      authProvider: AuthProvider.LOCAL,
-      isActive: true
-    }
+  let org;
+  if (legacyOrg && !existingNexusOrg) {
+    org = await prisma.organization.update({
+      where: { id: legacyOrg.id },
+      data: {
+        name: 'EmperorNexus',
+        slug: 'emperor-nexus',
+        industry: 'AI Voice, Chat & Automation SaaS',
+        businessEmail: 'sales@emperornexus.com',
+        phone: '+91 63591 20081',
+        status: OrganizationStatus.ACTIVE,
+        planId: plan?.id ?? legacyOrg.planId
+      }
+    });
+  } else {
+    org = await prisma.organization.upsert({
+      where: { slug: 'emperor-nexus' },
+      update: {
+        name: 'EmperorNexus',
+        industry: 'AI Voice, Chat & Automation SaaS',
+        businessEmail: 'sales@emperornexus.com',
+        phone: '+91 63591 20081',
+        status: OrganizationStatus.ACTIVE,
+        planId: plan?.id ?? null
+      },
+      create: {
+        name: 'EmperorNexus',
+        slug: 'emperor-nexus',
+        businessEmail: 'sales@emperornexus.com',
+        phone: '+91 63591 20081',
+        industry: 'AI Voice, Chat & Automation SaaS',
+        status: OrganizationStatus.ACTIVE,
+        planId: plan?.id ?? null,
+        walletBalancePaise: 5000000n,
+        reservedPaise: 0n
+      }
+    });
+  }
+
+  // 2. Permanent Owner Account (sales@emperornexus.com — migrate legacy ESS sales email in-place if present)
+  const legacyOwner = await prisma.user.findUnique({
+    where: { email: 'sales@emperorsmartsolutions.com' }
   });
+  const existingNexusOwner = await prisma.user.findUnique({
+    where: { email: 'sales@emperornexus.com' }
+  });
+
+  let owner;
+  if (legacyOwner && !existingNexusOwner) {
+    owner = await prisma.user.update({
+      where: { id: legacyOwner.id },
+      data: {
+        email: 'sales@emperornexus.com',
+        name: 'EmperorNexus Sales',
+        isActive: true
+      }
+    });
+  } else {
+    owner = await prisma.user.upsert({
+      where: { email: 'sales@emperornexus.com' },
+      update: { name: 'EmperorNexus Sales', isActive: true },
+      create: {
+        email: 'sales@emperornexus.com',
+        name: 'EmperorNexus Sales',
+        passwordHash,
+        role: UserRole.CUSTOMER,
+        authProvider: AuthProvider.LOCAL,
+        isActive: true
+      }
+    });
+  }
 
   await prisma.organizationMember.upsert({
     where: { organizationId_userId: { organizationId: org.id, userId: owner.id } },
@@ -167,28 +217,33 @@ async function main() {
     }
   }
 
-  // 3. Flagship Sales & BDE Voice Agent: Riya — Emperor Smart Solutions Consultant
-  const agentName = 'Riya — Emperor Smart Solutions Consultant';
+  // 3. Flagship AI Consultant: Riya — EmperorNexus AI Consultant
+  const agentName = 'Riya — EmperorNexus AI Consultant';
+  const legacyAgentName = 'Riya — Emperor Smart Solutions Consultant';
   const greetingMessage =
-    'नमस्ते! मैं रिया बोल रही हूँ Emperor Smart Solutions से। क्या आप अपने बिज़नेस के लिए Website, Mobile App, Custom Software, ERP या CRM बनवाने के बारे में बात करना चाहेंगे?';
+    'नमस्ते! मैं रिया बोल रही हूँ EmperorNexus से। क्या आप अपनी वेबसाइट और बिज़नेस के लिए AI Voice Calls, AI Chat और 1-Line Website Script इंटीग्रेशन के बारे में जानना चाहेंगे?';
   const sampleQuestions = [
-    'Mujhe apne business ke liye ek custom ERP aur CRM banwana hai, kitna kharcha aur time lagega?',
-    'Freelancer ₹15,000 mein website bana deta hai, Emperor Smart Solutions mein kya alag milta hai?',
-    'Mera naam Karan hai aur mobile number 98250 11001 hai, kal 4 baje discovery call book kar dijiye.'
+    'EmperorNexus mein AI Voice Calls, AI Chat aur website script kaise kaam karta hai?',
+    'EmperorNexus ke plans aur pricing kya hain? WhatsApp par brochure bhej dijiye.',
+    'Mera naam Karan hai aur mobile number 98250 11001 hai, setup guide WhatsApp par bhej kar discovery call book kar dijiye.'
   ];
 
   let agent = await prisma.voiceAgent.findFirst({
-    where: { organizationId: org.id, name: agentName }
+    where: {
+      organizationId: org.id,
+      name: { in: [agentName, legacyAgentName] }
+    }
   });
+
   if (!agent) {
     agent = await prisma.voiceAgent.create({
       data: {
         organizationId: org.id,
         name: agentName,
-        industry: 'IT, Software, ERP & AI',
+        industry: 'AI Voice, Chat & Automation SaaS',
         languagePrimary: 'hi-IN',
         supportedLanguages: ['hi-IN', 'en-IN', 'gu-IN'],
-        systemPrompt: ESS_SYSTEM_PROMPT,
+        systemPrompt: EMPERORNEXUS_SYSTEM_PROMPT,
         greetingMessage,
         sttProvider: sttProv?.adapterId || 'sarvam',
         llmProvider: llmProv?.adapterId || 'groq',
@@ -206,10 +261,11 @@ async function main() {
     agent = await prisma.voiceAgent.update({
       where: { id: agent.id },
       data: {
-        industry: 'IT, Software, ERP & AI',
+        name: agentName,
+        industry: 'AI Voice, Chat & Automation SaaS',
         languagePrimary: 'hi-IN',
         supportedLanguages: ['hi-IN', 'en-IN', 'gu-IN'],
-        systemPrompt: ESS_SYSTEM_PROMPT,
+        systemPrompt: EMPERORNEXUS_SYSTEM_PROMPT,
         greetingMessage,
         voiceId: 'priya',
         transferPhoneNumber: '+916359120081',
@@ -220,22 +276,35 @@ async function main() {
     });
   }
 
-  // 4. Upsert all 6 Structured BDE Knowledge Base Docs & pgvector Chunks
+  // 4. Clean out stale ESS knowledge docs and upsert all 6 EmperorNexus KB Docs & pgvector Chunks
+  const expectedTitles = EMPERORNEXUS_KNOWLEDGE_DOCS.map((d) => d.title);
+  await prisma.knowledgeDocument.deleteMany({
+    where: {
+      organizationId: org.id,
+      title: { notIn: expectedTitles }
+    }
+  });
+
   let indexedDocs = 0;
-  for (const docDef of ESS_KNOWLEDGE_DOCS) {
+  for (const docDef of EMPERORNEXUS_KNOWLEDGE_DOCS) {
     const existingDoc = await prisma.knowledgeDocument.findFirst({
       where: { organizationId: org.id, title: docDef.title }
     });
+    const content = `${docDef.title}\n${docDef.content}`;
+    const vec = buildDeterministicVectorLiteral(docDef.content);
+
     if (existingDoc) {
       const existingChunk = await prisma.knowledgeChunk.findFirst({
         where: { documentId: existingDoc.id }
       });
-      const content = `${docDef.title}\n${docDef.content}`;
-      const vec = buildDeterministicVectorLiteral(docDef.content);
       if (existingChunk) {
         await prisma.knowledgeChunk.update({
           where: { id: existingChunk.id },
-          data: { content, agentId: agent.id }
+          data: {
+            content,
+            agentId: agent.id,
+            metadata: { source: 'emperornexus.com', permanent: true }
+          }
         });
         await prisma.$executeRawUnsafe(
           `UPDATE knowledge_chunks SET embedding = $1::vector WHERE id = $2`,
@@ -260,11 +329,10 @@ async function main() {
           agentId: agent.id,
           documentId: doc.id,
           chunkIndex: 0,
-          content: `${docDef.title}\n${docDef.content}`,
-          metadata: { source: 'emperorsmartsolutions.com', permanent: true }
+          content,
+          metadata: { source: 'emperornexus.com', permanent: true }
         }
       });
-      const vec = buildDeterministicVectorLiteral(docDef.content);
       await prisma.$executeRawUnsafe(
         `UPDATE knowledge_chunks SET embedding = $1::vector WHERE id = $2`,
         vec,
@@ -274,7 +342,51 @@ async function main() {
     }
   }
 
-  // 5. Ensure default Inbound AI Sales Inquiries Campaign exists
+  // 5. Auto-seed WebsiteWidgetConfig for Flagship EmperorNexus Org
+  await prisma.websiteWidgetConfig.upsert({
+    where: { organizationId: org.id },
+    update: {
+      defaultAgentId: agent.id,
+      publicKey: 'enx_pub_emperornexus_flagship',
+      enabled: true,
+      allowAnyOrigin: false,
+      allowedOrigins: [
+        'https://emperornexus.com',
+        'https://www.emperornexus.com',
+        'http://localhost:3000'
+      ],
+      brandTitle: 'EmperorNexus AI',
+      welcomeMessage:
+        'Hi! Ask about EmperorNexus plans, start a live AI voice call, or request a WhatsApp callback.',
+      accentColor: '#963DFF',
+      position: 'right',
+      enableVoiceCall: true,
+      enableAiChat: true,
+      enableCallNow: true
+    },
+    create: {
+      organizationId: org.id,
+      defaultAgentId: agent.id,
+      publicKey: 'enx_pub_emperornexus_flagship',
+      enabled: true,
+      allowAnyOrigin: false,
+      allowedOrigins: [
+        'https://emperornexus.com',
+        'https://www.emperornexus.com',
+        'http://localhost:3000'
+      ],
+      brandTitle: 'EmperorNexus AI',
+      welcomeMessage:
+        'Hi! Ask about EmperorNexus plans, start a live AI voice call, or request a WhatsApp callback.',
+      accentColor: '#963DFF',
+      position: 'right',
+      enableVoiceCall: true,
+      enableAiChat: true,
+      enableCallNow: true
+    }
+  });
+
+  // 6. Ensure default Inbound AI Sales Inquiries Campaign exists
   const existingCamp = await prisma.campaign.findFirst({
     where: { organizationId: org.id, name: 'Inbound AI Sales Inquiries' }
   });
@@ -292,22 +404,25 @@ async function main() {
     });
   }
 
-  console.log('✓ Emperor Smart Solutions Sales & BDE AI Consultant seeded successfully!', {
+  console.log('✓ EmperorNexus Flagship AI Consultant & Widget Config seeded successfully!', {
     organizationId: org.id,
     organizationSlug: org.slug,
     agentId: agent.id,
     agentName: agent.name,
     portalLoginEmail: owner.email,
+    widgetPublicKey: 'enx_pub_emperornexus_flagship',
     newIndexedDocs: indexedDocs,
-    totalKnowledgeDocs: ESS_KNOWLEDGE_DOCS.length
+    totalKnowledgeDocs: EMPERORNEXUS_KNOWLEDGE_DOCS.length
   });
 }
 
-main()
-  .catch((e) => {
-    console.error('Error seeding Emperor Smart Solutions agent:', e);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+if (require.main === module) {
+  main()
+    .catch((e) => {
+      console.error('Error seeding EmperorNexus flagship agent:', e);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

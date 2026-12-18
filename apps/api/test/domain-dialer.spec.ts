@@ -618,7 +618,7 @@ describe('TalkNex Domain, Dialer, Telephony, Knowledge & WhatsApp Test Suite (M2
       expect(res.body.data.sandboxMode).toBe(true);
       expect(res.body.data.mode).toBe('sandbox');
       expect(res.body.data.maxDurationSeconds).toBe(180);
-      expect(res.body.data.roomName).toContain('talknex-web-');
+      expect(res.body.data.roomName).toContain('emperornexus-web-');
     });
 
     it('rejects internal voice calls without secret and processes post-call qualification + ACID billing', async () => {

@@ -17,8 +17,10 @@ import type {
   CreateWebhookEndpointDto,
   CrawlKnowledgeUrlDto,
   ImportCampaignLeadsDto,
+  ManageWebsiteWidgetResponse,
   TopupWalletDto,
   UpdateVoiceAgentDto,
+  UpsertWebsiteWidgetConfigDto,
   UpsertWhatsAppConfigDto,
   VoiceTokenResponse,
   WalletSummaryResponse
@@ -505,7 +507,22 @@ export const portalApi = {
     });
   },
 
-  // Integrations
+  // Integrations & Website Embed Widget
+  getWidgetConfig(): Promise<ManageWebsiteWidgetResponse> {
+    return apiFetch<ManageWebsiteWidgetResponse>('/app/widget');
+  },
+  updateWidgetConfig(dto: UpsertWebsiteWidgetConfigDto): Promise<ManageWebsiteWidgetResponse> {
+    return apiFetch<ManageWebsiteWidgetResponse>('/app/widget', {
+      method: 'PUT',
+      body: JSON.stringify(dto)
+    });
+  },
+  rotateWidgetKey(): Promise<ManageWebsiteWidgetResponse> {
+    return apiFetch<ManageWebsiteWidgetResponse>('/app/widget/rotate-key', {
+      method: 'POST',
+      body: JSON.stringify({})
+    });
+  },
   getConvozaBridgeConfig(): Promise<ConvozaBridgeConfigData> {
     return apiFetch<ConvozaBridgeConfigData>('/app/integrations/convoza');
   },

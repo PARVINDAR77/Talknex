@@ -51,18 +51,29 @@ export function isValidIndianPhone(phone: string): boolean {
   );
 }
 
+export function isValidE164Phone(phone: string): boolean {
+  return /^\+[1-9]\d{9,14}$/.test(String(phone || '').trim());
+}
+
 export function normalizeIndianPhoneE164(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
+  const trimmed = String(phone || '').trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+
+  if (trimmed.startsWith('+')) {
+    const candidate = `+${digits}`;
+    return isValidE164Phone(candidate) ? candidate : '';
+  }
   if (digits.length === 10) {
-    return `+91${digits}`;
+    return /^[6-9]\d{9}$/.test(digits) ? `+91${digits}` : '';
+  }
+  if (digits.length === 11 && digits.startsWith('0')) {
+    return /^[6-9]\d{9}$/.test(digits.slice(1)) ? `+91${digits.slice(1)}` : '';
   }
   if (digits.length === 12 && digits.startsWith('91')) {
-    return `+${digits}`;
+    return /^[6-9]\d{9}$/.test(digits.slice(2)) ? `+${digits}` : '';
   }
-  if (phone.trim().startsWith('+')) {
-    return `+${digits}`;
-  }
-  return `+${digits}`;
+  return '';
 }
 
 function parseHhMmToMinutes(value: string, fallbackMinutes: number): number {

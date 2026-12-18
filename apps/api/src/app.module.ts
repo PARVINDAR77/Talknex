@@ -36,6 +36,8 @@ import { VoiceModule } from './modules/voice/voice.module';
 import { AppPortalModule } from './modules/app-portal/app-portal.module';
 import { ConvozaBridgeModule } from './modules/convoza-bridge/convoza-bridge.module';
 import { AgentToolsModule } from './modules/agent-tools/agent-tools.module';
+import { CallNowModule } from './modules/call-now/call-now.module';
+import { WidgetModule } from './modules/widget/widget.module';
 
 const bullRootImports = isBullMqEnabled()
   ? [
@@ -118,7 +120,9 @@ const bullRootImports = isBullMqEnabled()
     VoiceModule,
     AppPortalModule,
     ConvozaBridgeModule,
-    AgentToolsModule
+    AgentToolsModule,
+    CallNowModule,
+    WidgetModule
   ],
   providers: [
     {

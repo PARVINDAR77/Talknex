@@ -80,7 +80,7 @@ function formatEndedReason(reason?: string | null, status?: string): { label: st
   if (status === 'IN_PROGRESS') {
     return {
       label: 'In Progress',
-      cls: 'bg-[#FDF0EC] text-[#D94E28] border-[#FADBD1]'
+      cls: 'bg-[#F5EEFF] text-[#963DFF] border-[#FADBD1]'
     };
   }
   return {
@@ -163,7 +163,7 @@ export default function PortalCallsPage() {
       {/* Session Depth Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {[
-          { label: 'Total Sessions', value: totalSessions.toLocaleString('en-IN'), icon: PhoneCall, accent: 'text-[#D94E28]' },
+          { label: 'Total Sessions', value: totalSessions.toLocaleString('en-IN'), icon: PhoneCall, accent: 'text-[#963DFF]' },
           { label: 'Completed', value: completedCalls.toLocaleString('en-IN'), icon: CheckCircle2, accent: 'text-[#166534]' },
           { label: 'Callbacks Booked', value: callbacksScheduled.toLocaleString('en-IN'), icon: CalendarClock, accent: 'text-[#B45309]' },
           { label: 'Total Talk Time', value: `${totalMinutes} min`, icon: Clock, accent: 'text-[#141311]' },
@@ -214,7 +214,7 @@ export default function PortalCallsPage() {
               }}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
                 endedReason === opt.key
-                  ? 'bg-[#D94E28] text-white'
+                  ? 'bg-[#963DFF] text-white'
                   : 'text-[#57534E] hover:text-[#141311]'
               }`}
             >
@@ -233,7 +233,7 @@ export default function PortalCallsPage() {
               setSearch(e.target.value);
             }}
             placeholder="Search caller, phone, or agent..."
-            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#78716C] focus:border-[#D94E28] focus:outline-none"
+            className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#141311] placeholder-[#78716C] focus:border-[#963DFF] focus:outline-none"
           />
         </div>
       </div>
@@ -333,7 +333,7 @@ export default function PortalCallsPage() {
                           onClick={() => setSelectedCall(call)}
                           className="px-2.5 py-1.5 rounded-lg bg-[#FAF8F5] hover:bg-[#F3EFE8] border border-[#E6E0D6] text-xs font-semibold text-[#141311] inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <Eye className="w-3.5 h-3.5 text-[#D94E28]" />
+                          <Eye className="w-3.5 h-3.5 text-[#963DFF]" />
                           <span>Inspect</span>
                         </button>
                       </td>
@@ -426,7 +426,7 @@ export default function PortalCallsPage() {
               <div className="p-4 rounded-2xl bg-[#FAF8F5] border border-[#E6E0D6] space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#141311]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D94E28]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#963DFF]" />
                     <span>AI-Captured Summary &amp; Next Action</span>
                   </div>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white border border-[#E6E0D6] text-[#141311]">
@@ -436,7 +436,7 @@ export default function PortalCallsPage() {
                 <p className="text-xs text-[#3D3A35] leading-relaxed">
                   {selectedCall.qualification.summary}
                 </p>
-                <div className="text-xs font-semibold text-[#D94E28]">
+                <div className="text-xs font-semibold text-[#963DFF]">
                   Next Step: {selectedCall.qualification.nextAction}
                 </div>
                 {selectedCall.qualification.extractedData &&
@@ -467,7 +467,7 @@ export default function PortalCallsPage() {
 
             <div className="space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#141311]">
-                <MessageSquareText className="w-3.5 h-3.5 text-[#D94E28]" />
+                <MessageSquareText className="w-3.5 h-3.5 text-[#963DFF]" />
                 <span>Conversation Transcript ({selectedCall.turns?.length ?? 0} turns)</span>
               </div>
               {selectedCall.turns && selectedCall.turns.length > 0 ? (

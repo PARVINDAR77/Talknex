@@ -8,6 +8,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { VoiceCallWidget } from '../voice/VoiceCallWidget';
 import { CookieConsentBanner } from './CookieConsentBanner';
+import { SmoothScrollProvider } from '../shared/SmoothScrollProvider';
 
 export function ShellLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -15,12 +16,13 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
   const isPortal = pathname === '/app' || pathname?.startsWith('/app/');
   const isAuthPage = pathname === '/login' || pathname === '/register';
   const isKineticHome = pathname === '/';
+  const isEmbedPage = pathname?.startsWith('/embed');
 
   const [navigation, setNavigation] = useState<NavigationResponse | null>(null);
   const [settings, setSettings] = useState<WebsiteSettingModel | null>(null);
 
   useEffect(() => {
-    if (isAdmin || isPortal || isAuthPage || isKineticHome) return;
+    if (isAdmin || isPortal || isAuthPage || isKineticHome || isEmbedPage) return;
     let active = true;
     Promise.all([api.getNavigation(), api.getWebsiteSettings()]).then(([nav, site]) => {
       if (!active) return;
@@ -30,16 +32,20 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isAdmin, isPortal, isAuthPage, isKineticHome]);
+  }, [isAdmin, isPortal, isAuthPage, isKineticHome, isEmbedPage]);
 
   if (isKineticHome) {
     return (
       <>
         {children}
         <VoiceCallWidget />
-        <CookieConsentBanner />
+        <CookieConsentBanner variant="light" />
       </>
     );
+  }
+
+  if (isEmbedPage) {
+    return <div className="min-h-screen bg-[#F5F4F0] text-[#141311]">{children}</div>;
   }
 
   if (isAdmin) {
@@ -52,20 +58,22 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
 
   if (isAuthPage) {
     return (
-      <div className="min-h-screen bg-[#FAF8F5] text-[#141311]">
+      <div className="min-h-screen bg-[#F5F4F0] text-[#141311]">
         {children}
-        <CookieConsentBanner />
+        <CookieConsentBanner variant="light" />
       </div>
     );
   }
 
   return (
-    <>
-      <Header navigation={navigation} />
-      <main className="flex-1 overflow-x-clip">{children}</main>
-      <Footer navigation={navigation} settings={settings} />
-      <VoiceCallWidget />
-      <CookieConsentBanner />
-    </>
+    <SmoothScrollProvider>
+      <div className="min-h-screen flex flex-col bg-[#F5F4F0] text-[#141311]">
+        <Header navigation={navigation} />
+        <main className="flex-1 overflow-x-clip">{children}</main>
+        <Footer navigation={navigation} settings={settings} />
+        <VoiceCallWidget />
+        <CookieConsentBanner variant="light" />
+      </div>
+    </SmoothScrollProvider>
   );
 }

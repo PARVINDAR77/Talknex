@@ -252,7 +252,7 @@ function OrganizationsContent() {
                   setPage(1);
                 }}
                 placeholder="Search workspace name, email, or industry..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] placeholder:text-[#78716C] focus:outline-none focus:border-[#D94E28]"
+                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E6E2DA] text-xs text-[#141311] placeholder:text-[#78716C] focus:outline-none focus:border-[#963DFF]"
               />
             </div>
 
@@ -287,7 +287,7 @@ function OrganizationsContent() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white text-xs font-semibold shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white text-xs font-semibold shadow-xs cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               New Organization
@@ -311,7 +311,7 @@ function OrganizationsContent() {
               <button
                 type="button"
                 onClick={() => setCreateOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D94E28] text-white text-xs font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#963DFF] text-white text-xs font-semibold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Create First Organization
@@ -341,7 +341,7 @@ function OrganizationsContent() {
                           onClick={() => openOrgDetail(org.id)}
                           className="text-left group cursor-pointer"
                         >
-                          <p className="font-bold text-[#141311] group-hover:text-[#D94E28] transition-colors">
+                          <p className="font-bold text-[#141311] group-hover:text-[#963DFF] transition-colors">
                             {org.name}
                           </p>
                           <p className="text-[11px] text-[#6B655D]">
@@ -434,7 +434,7 @@ function OrganizationsContent() {
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Horizon Realty Pvt Ltd"
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
             <div>
@@ -447,7 +447,7 @@ function OrganizationsContent() {
                 value={form.businessEmail}
                 onChange={(e) => setForm({ ...form, businessEmail: e.target.value })}
                 placeholder="contact@company.in"
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
             <div>
@@ -459,7 +459,7 @@ function OrganizationsContent() {
                 value={form.industry}
                 onChange={(e) => setForm({ ...form, industry: e.target.value })}
                 placeholder="Real Estate, Healthcare, D2C..."
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
             <div>
@@ -470,7 +470,7 @@ function OrganizationsContent() {
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="+91 98200 11223"
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
             <div>
@@ -478,7 +478,7 @@ function OrganizationsContent() {
               <select
                 value={form.planId}
                 onChange={(e) => setForm({ ...form, planId: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               >
                 <option value="">Default (Growth)</option>
                 {plans.map((p) => (
@@ -496,7 +496,7 @@ function OrganizationsContent() {
                 step="100"
                 value={form.walletBalanceInr}
                 onChange={(e) => setForm({ ...form, walletBalanceInr: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
             </div>
           </div>
@@ -512,7 +512,7 @@ function OrganizationsContent() {
                 value={form.ownerName}
                 onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                 placeholder="Owner Full Name"
-                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
               <input
                 name="talknex_admin_org_owner_email"
@@ -521,7 +521,7 @@ function OrganizationsContent() {
                 value={form.ownerEmail}
                 onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
                 placeholder="owner@company.in"
-                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                className="px-3 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
               />
               <div className="relative">
                 <input
@@ -531,7 +531,7 @@ function OrganizationsContent() {
                   value={form.ownerPassword}
                   onChange={(e) => setForm({ ...form, ownerPassword: e.target.value })}
                   placeholder="Initial password"
-                  className="w-full pl-3 pr-9 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#D94E28]"
+                  className="w-full pl-3 pr-9 py-2 rounded-xl bg-[#FAF8F5] border border-[#E6E2DA] text-[#141311] focus:outline-none focus:bg-white focus:border-[#963DFF]"
                 />
                 <button
                   type="button"
@@ -556,7 +556,7 @@ function OrganizationsContent() {
             <button
               type="submit"
               disabled={savingCreate}
-              className="px-5 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold disabled:opacity-50 cursor-pointer"
             >
               {savingCreate ? 'Provisioning...' : 'Create Workspace'}
             </button>
@@ -606,7 +606,7 @@ function OrganizationsContent() {
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 font-bold text-[#141311]">
-                  <Wallet className="w-4 h-4 text-[#D94E28]" />
+                  <Wallet className="w-4 h-4 text-[#963DFF]" />
                   <span>Direct Wallet Credit / Debit</span>
                 </div>
                 <span className="text-[11px] text-[#6B655D]">Updates Customer Portal immediately</span>
@@ -648,7 +648,7 @@ function OrganizationsContent() {
                 <button
                   type="submit"
                   disabled={adjusting}
-                  className="px-4 py-2 rounded-xl bg-[#D94E28] hover:bg-[#C04220] text-white font-semibold disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#963DFF] hover:bg-[#7F22FE] text-white font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   {adjusting ? 'Posting...' : 'Apply Wallet Adjustment'}
                 </button>
@@ -658,7 +658,7 @@ function OrganizationsContent() {
             {/* Members */}
             <div>
               <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-[#D94E28]" />
+                <Users className="w-3.5 h-3.5 text-[#963DFF]" />
                 Workspace Team ({selectedOrg.members.length})
               </h4>
               <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
@@ -682,7 +682,7 @@ function OrganizationsContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
-                  <Bot className="w-3.5 h-3.5 text-[#D94E28]" />
+                  <Bot className="w-3.5 h-3.5 text-[#963DFF]" />
                   Voice Agents ({selectedOrg.voiceAgents.length})
                 </h4>
                 <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
@@ -703,7 +703,7 @@ function OrganizationsContent() {
 
               <div>
                 <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
-                  <Megaphone className="w-3.5 h-3.5 text-[#D94E28]" />
+                  <Megaphone className="w-3.5 h-3.5 text-[#963DFF]" />
                   Campaigns ({selectedOrg.campaigns.length})
                 </h4>
                 <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">
@@ -729,7 +729,7 @@ function OrganizationsContent() {
             {/* Recent Wallet Ledger */}
             <div>
               <h4 className="font-bold text-[#141311] mb-2 flex items-center gap-1.5">
-                <PhoneCall className="w-3.5 h-3.5 text-[#D94E28]" />
+                <PhoneCall className="w-3.5 h-3.5 text-[#963DFF]" />
                 Recent Wallet Ledger Entries ({selectedOrg.recentLedger.length})
               </h4>
               <div className="rounded-xl border border-[#EFECE6] divide-y divide-[#EFECE6]">

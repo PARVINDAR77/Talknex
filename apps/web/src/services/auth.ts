@@ -2,7 +2,7 @@
 
 import type { AuthSessionResponse, LoginDto, RegisterDto } from '@talknex/contracts';
 import type { OrganizationModel } from '@talknex/shared';
-import { apiFetch, ApiRequestError, setInMemoryCsrfToken } from './client';
+import { apiFetch, ApiRequestError, getCsrfToken, setInMemoryCsrfToken } from './client';
 
 export interface AuthUser {
   id: string;
@@ -86,6 +86,11 @@ export function getAdminUser(): AuthUser | null {
 
 export async function fetchCurrentSession(force = false): Promise<AuthSessionResponse | null> {
   if (typeof window === 'undefined') return null;
+  if (!force && !getCsrfToken('customer')) {
+    cachedSession = null;
+    sessionChecked = true;
+    return null;
+  }
   if (!force && sessionChecked && cachedSession) {
     return cachedSession;
   }
@@ -95,7 +100,10 @@ export async function fetchCurrentSession(force = false): Promise<AuthSessionRes
 
   inflightSessionPromise = (async () => {
     try {
-      const session = await apiFetch<AuthSessionResponse>('/auth/me', { method: 'GET' });
+      const session = await apiFetch<AuthSessionResponse>('/auth/me', {
+        method: 'GET',
+        skipAuthRefresh: !force
+      });
       const mapped = toAuthUser(session);
       // Never bleed a legacy admin cookie into the customer workspace or public website Header
       if (!mapped || isAdminRole(mapped)) {

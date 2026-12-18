@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -62,7 +62,7 @@ export function LiveKitTestCallPanel({
             speaker: tokenData.agentName || 'AI Agent',
             text:
               greetingMessage ||
-              `Namaste! This is ${tokenData.agentName || 'your Emperor Nexus AI Agent'}. Type a message below to test my response.`
+              `Namaste! This is ${tokenData.agentName || 'your EmperorNexus AI Agent'}. Type a message below to test my response.`
           }
         ]);
         timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);
@@ -220,7 +220,7 @@ export function LiveKitTestCallPanel({
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E6E0D6]">
           <div>
             <div className="flex items-center gap-2">
-              <Radio className={`w-4 h-4 ${status === 'connected' ? 'text-[#D94E28] animate-pulse' : 'text-[#57534E]'}`} />
+              <Radio className={`w-4 h-4 ${status === 'connected' ? 'text-[#963DFF] animate-pulse' : 'text-[#57534E]'}`} />
               <h3 className="text-base font-extrabold text-[#141311]">{title}</h3>
             </div>
             {subtitle && <p className="text-xs text-[#57534E] mt-0.5">{subtitle}</p>}
@@ -240,7 +240,7 @@ export function LiveKitTestCallPanel({
 
         <div className="p-3 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-[#D94E28]" />
+            <Volume2 className="w-4 h-4 text-[#963DFF]" />
             <span className="font-semibold text-[#141311]">{statusText}</span>
           </div>
           <span className="text-[11px] font-mono text-[#57534E]">Room: {tokenData.roomName}</span>
@@ -268,7 +268,7 @@ export function LiveKitTestCallPanel({
               >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#57534E] mb-0.5">
                   <span>{item.speaker}</span>
-                  {item.latencyMs ? <span className="font-mono text-[#D94E28]">{item.latencyMs}ms</span> : null}
+                  {item.latencyMs ? <span className="font-mono text-[#963DFF]">{item.latencyMs}ms</span> : null}
                 </div>
                 <p className="leading-relaxed">{item.text}</p>
               </div>
@@ -282,7 +282,7 @@ export function LiveKitTestCallPanel({
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Send a test prompt..."
-            className="flex-1 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#D94E28] focus:outline-none"
+            className="flex-1 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] placeholder-slate-500 focus:border-[#963DFF] focus:outline-none"
           />
           <button
             type="submit"

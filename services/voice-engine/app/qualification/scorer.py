@@ -129,6 +129,11 @@ _EMAIL_RE = re.compile(r"\b([\w.+-]+@[\w-]+\.[\w.-]+[a-zA-Z])\b")
 
 _IGNORED_AGENT_ENTITIES = {
     "riya",
+    "emperornexus",
+    "emperor nexus",
+    "emperornexus ai",
+    "emperornexus ai agent",
+    "emperornexus assistant",
     "talknex",
     "talknex ai",
     "talknex ai agent",
@@ -212,7 +217,12 @@ def _is_ignored_agent_entity(val: str | None) -> bool:
     norm = re.sub(r"\s+", " ", val.strip().lower())
     if not norm or norm in _IGNORED_AGENT_ENTITIES:
         return True
-    if "emperor smart solutions" in norm or "talknex" in norm:
+    if (
+        "emperor smart solutions" in norm
+        or "emperornexus" in norm
+        or "emperor nexus" in norm
+        or "talknex" in norm
+    ):
         return True
     return False
 
@@ -286,7 +296,10 @@ def _extract_caller_contact_details(
     email: str | None = None
     if email_match:
         cand_email = email_match.group(1).strip().rstrip(".").lower()
-        if not cand_email.endswith("@emperorsmartsolutions.com") and not cand_email.endswith("@talknex.com"):
+        if not any(
+            cand_email.endswith(dom)
+            for dom in ("@emperornexus.com", "@emperorsmartsolutions.com", "@talknex.com")
+        ):
             email = cand_email
 
     customer_name: str | None = None

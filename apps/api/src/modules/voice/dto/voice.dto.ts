@@ -504,6 +504,18 @@ export class SendWhatsAppBrochureToolDto {
   @IsOptional()
   @IsString()
   templateName?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Length(2, 64)
+  assetType?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @Length(1, 500)
+  caption?: string;
 }
 
 export class ScheduleCallbackToolDto {

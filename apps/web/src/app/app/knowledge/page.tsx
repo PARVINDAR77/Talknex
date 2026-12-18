@@ -203,7 +203,7 @@ export default function PortalKnowledgePage() {
               aria-label="Scope knowledge to agent"
               value={selectedAgentId}
               onChange={(e) => setSelectedAgentId(e.target.value)}
-              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] focus:border-[#D94E28] focus:outline-none"
+              className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl px-3 py-2 text-xs text-[#141311] focus:border-[#963DFF] focus:outline-none"
             >
               <option value="">Shared across all agents</option>
               {agents.map((a) => (
@@ -227,7 +227,7 @@ export default function PortalKnowledgePage() {
                 value={fileTitle}
                 onChange={(e) => setFileTitle(e.target.value)}
                 placeholder="e.g. 2026 Price List & Brochure"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -268,7 +268,7 @@ export default function PortalKnowledgePage() {
                 value={urlTitle}
                 onChange={(e) => setUrlTitle(e.target.value)}
                 placeholder="e.g. Product Pricing Page"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -283,7 +283,7 @@ export default function PortalKnowledgePage() {
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder="https://example.com/pricing"
-                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -312,7 +312,7 @@ export default function PortalKnowledgePage() {
                 value={faqTitle}
                 onChange={(e) => setFaqTitle(e.target.value)}
                 placeholder="e.g. Payment & Booking FAQs"
-                className="w-full sm:w-96 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                className="w-full sm:w-96 bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
               />
             </div>
 
@@ -328,7 +328,7 @@ export default function PortalKnowledgePage() {
                         prev.map((p, i) => (i === idx ? { ...p, question: e.target.value } : p))
                       )
                     }
-                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                   <input
                     type="text"
@@ -339,7 +339,7 @@ export default function PortalKnowledgePage() {
                         prev.map((p, i) => (i === idx ? { ...p, answer: e.target.value } : p))
                       )
                     }
-                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#D94E28] focus:outline-none"
+                    className="bg-[#FAF8F5] border border-[#E6E0D6] rounded-xl p-2.5 text-[#141311] focus:border-[#963DFF] focus:outline-none"
                   />
                 </div>
               ))}
@@ -424,7 +424,7 @@ export default function PortalKnowledgePage() {
                   <tr key={doc.id} className="hover:bg-[#FAF8F5]">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
-                        <FileText className="w-4 h-4 text-[#D94E28] shrink-0" />
+                        <FileText className="w-4 h-4 text-[#963DFF] shrink-0" />
                         <div className="min-w-0">
                           <div className="font-bold text-[#141311] truncate">{doc.title}</div>
                           {doc.sourceUrl && (
@@ -445,7 +445,7 @@ export default function PortalKnowledgePage() {
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                           doc.status === 'READY'
-                            ? 'bg-[#ECFDF3] text-[#D94E28] border-[#D1FAE5]'
+                            ? 'bg-[#ECFDF3] text-[#963DFF] border-[#D1FAE5]'
                             : doc.status === 'FAILED'
                             ? 'bg-red-50 text-[#B91C1C] border-red-200'
                             : 'bg-amber-50 text-[#B45309] border-amber-500/30'

@@ -30,6 +30,12 @@ from app.adapters import (
     build_tts_router,
     strip_wav_header,
 )
+from app.audio_isolation import (
+    CallerVoiceprintLock,
+    apply_speech_soft_agc,
+    create_audio_denoiser,
+    resolve_isolation_profile,
+)
 from app.config import Settings, get_settings
 from app.metrics import (
     record_provider_failover,
@@ -111,6 +117,16 @@ _TOOL_INTENT_KEYWORDS = (
     "स्टेटस",
     "ટ્રેક",
     "brochure",
+    "pricing",
+    "plan",
+    "plans",
+    "setup",
+    "guide",
+    "script",
+    "feature",
+    "features",
+    "image",
+    "images",
     "whatsapp",
     "pdf",
     "human",
@@ -219,7 +235,11 @@ def compute_pcm16_rms(pcm_bytes: bytes) -> float:
 
 
 def is_noise_hallucination(
-    text: str, *, pcm_bytes_len: int = 16000, mean_rms: float = 1000.0
+    text: str,
+    *,
+    pcm_bytes_len: int = 16000,
+    mean_rms: float = 1000.0,
+    neural_verified: bool = False,
 ) -> bool:
     """Filter out background-noise / Whisper silence hallucinations before hitting LLM."""
     cleaned = re.sub(r"\s+", " ", (text or "").strip())
@@ -239,16 +259,23 @@ def is_noise_hallucination(
     if len(words) >= 3 and len(set(words)) == 1:
         return True
 
-    # Very weak distant background sound producing a short 1-2 word artifact
+    # Very weak distant background sound producing a short artifact.
+    # Neural-verified (RNNoise + Silero VAD + Soft AGC) quiet replies are preserved down to 55 RMS.
     duration_ms = (pcm_bytes_len / 2.0) / 16.0  # @ 16kHz
-    if mean_rms < 240.0 and len(words) <= 3:
-        return True
+    if neural_verified:
+        if mean_rms < 55.0 and len(words) <= 2 and lowered not in _PURE_GREETING_TOKENS:
+            return True
+    else:
+        if mean_rms < 240.0 and len(words) <= 3:
+            return True
+    short_one_word_dur_ms = 260.0 if neural_verified else 450.0
+    short_one_word_rms_floor = 70.0 if neural_verified else 500.0
     if (
-        duration_ms < 450.0
+        duration_ms < short_one_word_dur_ms
         and len(words) == 1
         and lowered not in _PURE_GREETING_TOKENS
         and not is_explicit_hangup_command(cleaned)
-        and mean_rms < 500.0
+        and mean_rms < short_one_word_rms_floor
     ):
         return True
     return False
@@ -511,14 +538,14 @@ def assemble_streamed_tool_calls(
 class AgentRuntimeConfig:
     agent_id: str | None
     organization_id: str
-    name: str = "TalkNex AI Agent"
+    name: str = "EmperorNexus AI Agent"
     language_primary: str = "hi-IN"
     system_prompt: str = (
         "You are a concise, polite Indian enterprise voice assistant. "
         "Respond naturally in the caller's language (Hindi, Hinglish, Gujarati, or English)."
     )
     greeting_message: str = (
-        "नमस्ते! मैं TalkNex AI असिस्टेंट बोल रही हूँ। बताइए मैं आपकी क्या सहायता कर सकती हूँ?"
+        "नमस्ते! मैं EmperorNexus AI असिस्टेंट बोल रही हूँ। बताइए मैं आपकी क्या सहायता कर सकती हूँ?"
     )
     stt_provider: str = "sarvam"
     llm_provider: str = "gemini_flash"
@@ -529,8 +556,8 @@ class AgentRuntimeConfig:
     voice_pitch_hz: int = 2
     voice_speed_percent: int = 18
     mic_sensitivity: str = "NORMAL"
-    speech_min_rms: float = 260.0
-    barge_in_min_rms: float = 620.0
+    speech_min_rms: float = 85.0
+    barge_in_min_rms: float = 240.0
     silence_end_ms: int = 700
     incomplete_hold_ms: int = 1600
 
@@ -878,6 +905,8 @@ class VoiceSessionRunner:
                 self.call_ctx,
                 phone_number=args.get("phone_number"),
                 template_name=str(args.get("template_name") or "brochure_followup"),
+                asset_type=str(args.get("asset_type") or "plan_brochure"),
+                caption=(str(args["caption"]) if args.get("caption") else None),
             )
             return name, res
         if name == "transfer_to_human":
@@ -1317,7 +1346,12 @@ class VoiceSessionRunner:
         stt_ms = int(round((time.perf_counter() - stt_t0) * 1000.0))
 
         user_text = transcript.text.strip()
-        if is_noise_hallucination(user_text, pcm_bytes_len=len(audio_bytes), mean_rms=mean_rms):
+        if is_noise_hallucination(
+            user_text,
+            pcm_bytes_len=len(audio_bytes),
+            mean_rms=mean_rms,
+            neural_verified=self.settings.neural_vad_enabled,
+        ):
             logger.info(
                 "Dropped background noise/hallucination room=%s rms=%.0f text=%r",
                 self.call_ctx.room_name,
@@ -1731,12 +1765,9 @@ async def fetch_agent_runtime_config(
                     data = body.get("data", body)
                     vc = data.get("voiceConfig") if isinstance(data.get("voiceConfig"), dict) else {}
                     mic_sens = str(vc.get("micSensitivity") or "NORMAL").upper()
-                    default_speech_rms = (
-                        180.0 if mic_sens == "HIGH" else (420.0 if mic_sens == "NOISY_OFFICE" else settings.wa_speech_min_rms)
-                    )
-                    default_barge_rms = (
-                        480.0 if mic_sens == "HIGH" else (880.0 if mic_sens == "NOISY_OFFICE" else settings.wa_barge_in_min_rms)
-                    )
+                    iso_prof = resolve_isolation_profile(mic_sens)
+                    default_speech_rms = iso_prof.min_speech_rms
+                    default_barge_rms = iso_prof.min_barge_in_rms
                     return AgentRuntimeConfig(
                         agent_id=agent_id,
                         organization_id=organization_id,
@@ -1824,10 +1855,18 @@ class LiveTurnController:
         silence_reprompt_sec: float | None = None,
         silence_hangup_sec: float | None = None,
         silence_hold_grace_sec: float | None = None,
+        mic_sensitivity: str = "NORMAL",
+        neural_audio_cleaned: bool = False,
         state: LiveCallState | None = None,
     ) -> None:
         self.room_name = room_name
         self.settings = settings
+        self.isolation_profile = resolve_isolation_profile(
+            mic_sensitivity,
+            barge_in_min_ms=settings.vad_barge_in_min_ms,
+        )
+        self.speaker_lock = CallerVoiceprintLock(enabled=settings.speaker_lock_enabled)
+        self.neural_audio_cleaned = neural_audio_cleaned
         self.clause_queue = clause_queue
         self.run_turn = run_turn
         self.publish_data = publish_data
@@ -1961,14 +2000,13 @@ class LiveTurnController:
         if elapsed_ms < self.settings.vad_barge_in_min_ms:
             return False
         dyn_barge_thr = max(
-            float(self.settings.vad_barge_in_min_rms),
-            min(950.0, st.noise_floor_rms * 2.8),
-            st.caller_nearfield_rms * 0.48,
+            min(float(self.settings.vad_barge_in_min_rms), self.isolation_profile.min_barge_in_rms),
+            min(460.0, st.noise_floor_rms * 2.2),
         )
         avg_rms = sum(st.speech_rms_samples) / max(1, len(st.speech_rms_samples))
         recent = st.speech_rms_samples[-6:]
         recent_avg = sum(recent) / max(1, len(recent))
-        if avg_rms < dyn_barge_thr or recent_avg < dyn_barge_thr * 0.85:
+        if avg_rms < dyn_barge_thr or recent_avg < dyn_barge_thr * 0.80:
             return False
         logger.info(
             "Smart near-field barge-in confirmed room=%s elapsed_ms=%.0f avg_rms=%.0f thr=%.0f",
@@ -2171,7 +2209,7 @@ class LiveTurnController:
             if (
                 st.last_ai_playback_ended_at > 0
                 and since_ai_ms < self.settings.vad_post_playback_echo_guard_ms
-                and mean_rms < self.settings.vad_barge_in_min_rms
+                and mean_rms < self.isolation_profile.min_barge_in_rms
             ):
                 logger.debug(
                     "Dropped post-playback echo tail room=%s since_ms=%.0f rms=%.0f",
@@ -2181,26 +2219,47 @@ class LiveTurnController:
                 )
                 return
 
-            dyn_listen_thr = max(
-                220.0,
-                min(580.0, st.noise_floor_rms * 2.1),
-                st.caller_nearfield_rms * 0.28,
-            )
-            if len(pcm_bytes) < 5600 or mean_rms < dyn_listen_thr:
+            listen_floor = self.isolation_profile.min_speech_rms
+            if len(pcm_bytes) < 4800 or mean_rms < listen_floor:
                 logger.debug(
                     "Ignored distant/weak sound room=%s bytes=%d rms=%.0f thr=%.0f",
                     self.room_name,
                     len(pcm_bytes),
                     mean_rms,
-                    dyn_listen_thr,
+                    listen_floor,
                 )
                 return
 
+            # Primary Caller Voiceprint Lock (blocks nearby coworkers/crowd while letting caller speak softly)
+            if self.neural_audio_cleaned and self.settings.speaker_lock_enabled:
+                spk_ok, spk_sim, clarity = self.speaker_lock.verify_and_update(
+                    pcm_bytes,
+                    sim_threshold=self.isolation_profile.speaker_sim_threshold,
+                    min_direct_clarity=self.isolation_profile.min_direct_clarity,
+                    vad_prob=0.75,
+                    is_barge_in=False,
+                )
+                if not spk_ok:
+                    logger.info(
+                        "Rejected non-caller background speech room=%s rms=%.0f spk_sim=%.2f clarity=%.2f",
+                        self.room_name,
+                        mean_rms,
+                        spk_sim,
+                        clarity,
+                    )
+                    return
+                pcm_bytes = apply_speech_soft_agc(
+                    pcm_bytes,
+                    target_rms=self.isolation_profile.agc_target_rms,
+                    max_gain_db=self.isolation_profile.agc_max_gain_db,
+                )
+                mean_rms = compute_pcm16_rms(pcm_bytes)
+
             if st.caller_nearfield_rms <= 0.0:
-                st.caller_nearfield_rms = min(6000.0, max(900.0, mean_rms))
+                st.caller_nearfield_rms = min(4000.0, max(220.0, mean_rms))
             else:
                 st.caller_nearfield_rms = min(
-                    6000.0, max(900.0, st.caller_nearfield_rms * 0.75 + mean_rms * 0.25)
+                    4000.0, max(220.0, st.caller_nearfield_rms * 0.75 + mean_rms * 0.25)
                 )
 
             logger.info(
@@ -2471,6 +2530,7 @@ async def livekit_entrypoint(ctx: Any) -> None:
         get_language=lambda: agent_cfg.language_primary,
         on_silence_hangup=_mark_silence_timeout,
         consume_hold_grace=_consume_hold_grace,
+        mic_sensitivity=agent_cfg.mic_sensitivity,
         state=call_state,
     )
 
@@ -2602,14 +2662,27 @@ async def livekit_entrypoint(ctx: Any) -> None:
 
         audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
         vad_stream = vad.stream()
+        track_denoiser = create_audio_denoiser(settings.noise_cancel_provider)
+        turn_controller.neural_audio_cleaned = True
 
         async def _pump_audio() -> None:
             try:
                 async for event in audio_stream:
                     frame_bytes = bytes(event.frame.data)
-                    rms = compute_pcm16_rms(frame_bytes)
+                    cleaned_bytes, _den_prob = track_denoiser.process_pcm16(frame_bytes, 16000)
+                    if not cleaned_bytes:
+                        continue
+                    rms = compute_pcm16_rms(cleaned_bytes)
                     turn_controller.on_audio_frame_rms(rms)
-                    vad_stream.push_frame(event.frame)
+                    n_samples = len(cleaned_bytes) // 2
+                    if n_samples > 0:
+                        denoised_frame = rtc.AudioFrame(
+                            data=cleaned_bytes[: n_samples * 2],
+                            sample_rate=16000,
+                            num_channels=1,
+                            samples_per_channel=n_samples,
+                        )
+                        vad_stream.push_frame(denoised_frame)
             except Exception as exc:
                 logger.warning("Audio pump ended for room %s: %s", ctx.room.name, exc)
             finally:

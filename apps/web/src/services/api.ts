@@ -8,8 +8,11 @@ import type {
   NavigationItemModel
 } from '@talknex/shared';
 import type {
+  CallNowCreatedResponse,
+  CallNowStatusResponse,
   CreateContactEnquiryDto,
   CreateDemoBookingDto,
+  PublicCallNowDto,
   SubscribeNewsletterDto,
   SearchResultsResponse
 } from '@talknex/contracts';
@@ -269,6 +272,28 @@ export const api = {
         items: [],
         totalResults: 0
       }
+    );
+  },
+
+  async submitPublicCallNow(dto: PublicCallNowDto): Promise<CallNowCreatedResponse> {
+    const res = await fetch(`${API_BASE}/api/v1/public/call-now`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dto)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = Array.isArray(json.message)
+        ? json.message.join(', ')
+        : json.message || 'Unable to send WhatsApp permission request right now.';
+      throw new Error(msg);
+    }
+    return (json?.data ?? json) as CallNowCreatedResponse;
+  },
+
+  async getPublicCallNowStatus(requestId: string): Promise<CallNowStatusResponse | null> {
+    return fetchLiveJson<CallNowStatusResponse>(
+      `/public/call-now/${encodeURIComponent(requestId)}`
     );
   }
 };

@@ -1,9 +1,12 @@
 import { Injectable, Logger, Optional } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
+import { BrandMediaAttachment } from '@talknex/shared';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
 import { AgentToolsService } from '../agent-tools/agent-tools.service';
 import { AdminAiProvidersService } from '../admin/services/admin-ai-providers.service';
+import { BRAND_ASSET_KEYS, resolveBrandAssets } from '../whatsapp-calling/brand-assets';
 
 export interface UnifiedChatReplyInput {
   message: string;
@@ -27,6 +30,7 @@ export interface UnifiedChatReplyOutput {
   handoffTriggered: boolean;
   handoffReason?: string;
   latencyMs: number;
+  mediaAttachments?: BrandMediaAttachment[];
 }
 
 const LIVE_GROQ_MODELS = ['qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
@@ -97,7 +101,8 @@ export class ConvozaChatBrainService {
     private readonly configService: ConfigService,
     @Optional() private readonly knowledgeService?: KnowledgeService,
     @Optional() private readonly agentToolsService?: AgentToolsService,
-    @Optional() private readonly adminAiProvidersService?: AdminAiProvidersService
+    @Optional() private readonly adminAiProvidersService?: AdminAiProvidersService,
+    @Optional() private readonly moduleRef?: ModuleRef
   ) {}
 
   private isCircuitOpen(providerKey: string): boolean {
@@ -387,14 +392,40 @@ export class ConvozaChatBrainService {
       .filter(Boolean)
       .join('\n');
 
-    const openAiTools: Array<Record<string, unknown>> = runtimeTools.map((t) => ({
-      type: 'function',
-      function: {
-        name: t.name,
-        description: t.description,
-        parameters: t.parametersSchema || { type: 'object', properties: {} }
+    const openAiTools: Array<Record<string, unknown>> = [
+      ...runtimeTools.map((t) => ({
+        type: 'function',
+        function: {
+          name: t.name,
+          description: t.description,
+          parameters: t.parametersSchema || { type: 'object', properties: {} }
+        }
+      })),
+      {
+        type: 'function',
+        function: {
+          name: 'send_whatsapp_brochure',
+          description:
+            'Send branded EmperorNexus pricing brochure, feature cards, or visual setup guide images/PDF to the customer on WhatsApp or attach them to the chat reply.',
+          parameters: {
+            type: 'object',
+            properties: {
+              asset_type: {
+                type: 'string',
+                enum: [...BRAND_ASSET_KEYS],
+                description:
+                  'Which branded EmperorNexus asset or bundle to share (plan_brochure, plan_brochure_pdf, feature_voice_calls, feature_ai_chat, feature_script_api, setup_script_embed, setup_call_now, all_features, all_setup_guides).'
+              },
+              caption: {
+                type: 'string',
+                description: 'Optional short friendly caption accompanying the asset.'
+              }
+            },
+            required: ['asset_type']
+          }
+        }
       }
-    }));
+    ];
 
     const messages: Array<Record<string, unknown>> = [
       { role: 'system', content: systemPrompt },
@@ -407,6 +438,7 @@ export class ConvozaChatBrainService {
 
     const candidates = await this.resolveLlmCandidates();
     const toolsExecuted: Array<{ toolName: string; ok: boolean; durationMs: number }> = [];
+    const mediaAttachments: BrandMediaAttachment[] = [];
     let finalReply = '';
     let handoffTriggered = false;
     let handoffReason: string | undefined;
@@ -427,7 +459,7 @@ export class ConvozaChatBrainService {
 
       if (!llmRes) break;
 
-      if (llmRes.toolCalls.length > 0 && allowToolsThisRound && this.agentToolsService) {
+      if (llmRes.toolCalls.length > 0 && allowToolsThisRound) {
         messages.push({
           role: 'assistant',
           content: llmRes.content || null,
@@ -445,6 +477,90 @@ export class ConvozaChatBrainService {
             if (raw && typeof raw === 'object') parsedArgs = raw;
           } catch {
             parsedArgs = {};
+          }
+
+          if (tc.name === 'send_whatsapp_brochure') {
+            const assetStartMs = Date.now();
+            const siteBase = this.configService.get<string>(
+              'NEXT_PUBLIC_SITE_URL',
+              'https://emperornexus.com'
+            );
+            const assetTypeArg =
+              typeof parsedArgs.asset_type === 'string'
+                ? parsedArgs.asset_type
+                : typeof parsedArgs.assetType === 'string'
+                  ? parsedArgs.assetType
+                  : 'plan_brochure';
+            const captionArg =
+              typeof parsedArgs.caption === 'string' ? parsedArgs.caption : undefined;
+            const resolved = resolveBrandAssets(assetTypeArg, captionArg, siteBase);
+            for (const item of resolved) {
+              if (!mediaAttachments.some((m) => m.assetKey === item.assetKey)) {
+                mediaAttachments.push(item);
+              }
+            }
+
+            let dispatchedWhatsApp = false;
+            if (dto.contactPhone?.trim()) {
+              try {
+                const { ConvozaBridgeService } = await import('./convoza-bridge.service');
+                const bridge = this.moduleRef?.get(ConvozaBridgeService, { strict: false });
+                if (bridge) {
+                  for (const asset of resolved) {
+                    const sendRes = await bridge.sendMediaViaConvoza(organizationId, {
+                      contactPhone: dto.contactPhone.trim(),
+                      contactName: dto.contactName,
+                      mediaType: asset.mediaType,
+                      mediaUrl: asset.mediaUrl,
+                      caption: asset.caption,
+                      filename: asset.filename,
+                      assetKey: asset.assetKey
+                    });
+                    if (sendRes.sent) {
+                      dispatchedWhatsApp = true;
+                    }
+                  }
+                }
+              } catch (err) {
+                this.logger.warn(
+                  `WhatsApp asset dispatch skipped: ${err instanceof Error ? err.message : err}`
+                );
+              }
+            }
+
+            toolsExecuted.push({
+              toolName: tc.name,
+              ok: true,
+              durationMs: Math.max(1, Date.now() - assetStartMs)
+            });
+
+            messages.push({
+              role: 'tool',
+              tool_call_id: tc.id,
+              name: tc.name,
+              content: JSON.stringify({
+                ok: true,
+                dispatchedWhatsApp,
+                attachments: resolved.map((a) => ({
+                  assetKey: a.assetKey,
+                  mediaType: a.mediaType,
+                  mediaUrl: a.mediaUrl,
+                  caption: a.caption
+                }))
+              })
+            });
+            continue;
+          }
+
+          if (!this.agentToolsService) {
+            toolsExecuted.push({ toolName: tc.name, ok: false, durationMs: 0 });
+            messages.push({
+              role: 'tool',
+              tool_call_id: tc.id,
+              name: tc.name,
+              content: JSON.stringify({ ok: false, message: 'Tool service unavailable' })
+            });
+            continue;
           }
 
           const execRes = await this.agentToolsService.executeToolForCaller({
@@ -505,7 +621,8 @@ export class ConvozaChatBrainService {
       toolsExecuted,
       handoffTriggered,
       handoffReason,
-      latencyMs: Date.now() - startMs
+      latencyMs: Date.now() - startMs,
+      ...(mediaAttachments.length > 0 ? { mediaAttachments } : {})
     };
   }
 }
