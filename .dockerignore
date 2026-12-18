@@ -1,0 +1,17 @@
+node_modules
+**/node_modules
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+apps/**/.env
+apps/**/.env.*
+apps/web/.next
+apps/api/dist
+packages/*/dist
+generated-images
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
