@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const post = await api.getBlogPostBySlug(slug);
   return {
-    title: `${post?.title || 'Article'} — TalkNex Blog`,
+    title: `${post?.title || 'Article'} — Emperor Nexus Blog`,
     description: post?.excerpt || 'Conversational AI and speech automation insights.'
   };
 }

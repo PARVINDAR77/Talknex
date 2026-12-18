@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { Home, PhoneCall } from 'lucide-react';
 
@@ -19,7 +19,7 @@ export default function NotFound() {
         </h2>
 
         <p className="text-sm sm:text-base text-[#57534E] leading-relaxed max-w-md mx-auto">
-          The page or voice agent route you are looking for has been moved, updated, or does not exist on TalkNex.
+          The page or voice agent route you are looking for has been moved, updated, or does not exist on Emperor Nexus.
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">

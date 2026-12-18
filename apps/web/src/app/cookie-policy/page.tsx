@@ -1,11 +1,11 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { Cookie, Shield } from 'lucide-react';
 import { CtaBanner } from '../../components/home/CtaBanner';
 
 export const metadata = {
-  title: 'Cookie Policy — TalkNex & Emperor Smart Solutions',
-  description: 'How TalkNex uses session cookies and telemetry tokens to ensure reliable platform performance.'
+  title: 'Cookie Policy — Emperor Nexus & Emperor Smart Solutions',
+  description: 'How Emperor Nexus uses session cookies and telemetry tokens to ensure reliable platform performance.'
 };
 
 export default function CookiePolicyPage() {
@@ -23,7 +23,7 @@ export default function CookiePolicyPage() {
             Cookie Policy
           </h1>
           <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
-            How TalkNex uses essential cookies, authentication tokens, and performance telemetry.
+            How Emperor Nexus uses essential cookies, authentication tokens, and performance telemetry.
           </p>
         </div>
       </section>
@@ -32,13 +32,13 @@ export default function CookiePolicyPage() {
       <section className="py-16 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="p-8 sm:p-14 rounded-3xl bg-white border border-[#E6E0D6] shadow-soft-card mb-16">
           <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-100 text-xs text-slate-500">
-            <span>Platform: TalkNex Cloud</span>
+            <span>Platform: Emperor Nexus Cloud</span>
             <span>Last Updated: November 2026</span>
           </div>
 
           <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-6">
             <p>
-              This Cookie Policy explains how Emperor Smart Solutions uses cookies and similar tracking technologies when you visit the TalkNex marketing website and web platform.
+              This Cookie Policy explains how Emperor Smart Solutions uses cookies and similar tracking technologies when you visit the Emperor Nexus marketing website and web platform.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. Essential Security & Session Cookies</h2>

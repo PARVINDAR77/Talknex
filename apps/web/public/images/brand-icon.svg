@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="enGrad" x1="10" y1="10" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8B51A"/>
+      <stop offset="52%" stop-color="#EE4B2B"/>
+      <stop offset="100%" stop-color="#8E82F0"/>
+    </linearGradient>
+    <linearGradient id="enCrest" x1="18" y1="11" x2="48" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8B51A"/>
+      <stop offset="100%" stop-color="#EE4B2B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Ink Badge matching Emperor Nexus theme -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#17132A"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" stroke="#8E82F0" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Top swept crest -->
+  <path d="M21 20.5C24.5 14.2 31.5 12 45.5 12.2L41.5 19.2C33.5 19 26.8 19.6 21 20.5Z" fill="url(#enCrest)"/>
+
+  <!-- Left & Right headset earcups -->
+  <path d="M13.5 29.5C10.5 30.2 9 33 9 36.2C9 39.4 10.5 42.2 13.5 42.9V29.5Z" fill="#F8B51A"/>
+  <path d="M50.5 29.5C53.5 30.2 55 33 55 36.2C55 39.4 53.5 42.2 50.5 42.9V29.5Z" fill="#8E82F0"/>
+
+  <!-- Main speech-bubble headset visor frame -->
+  <path d="M23.5 23.5H40.5C45.2 23.5 49 27.3 49 32V38.2C49 42.9 45.2 46.7 40.5 46.7H35.5" stroke="url(#enGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M29.8 46.7H27.2L21.5 52.8V46.7H23.5C18.8 46.7 15 42.9 15 38.2V32C15 27.3 18.8 23.5 23.5 23.5" stroke="url(#enGrad)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Microphone tip -->
+  <rect x="31.5" y="44.2" width="7.5" height="5" rx="2.5" fill="#F8B51A"/>
+
+  <!-- Happy curved AI eyes in crisp Cream -->
+  <path d="M22.5 36.2C23.4 33.4 27.2 33.4 28.1 36.2" stroke="#F3EEE4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M35.9 36.2C36.8 33.4 40.6 33.4 41.5 36.2" stroke="#F3EEE4" stroke-width="3" stroke-linecap="round"/>
+</svg>

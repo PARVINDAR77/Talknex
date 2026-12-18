@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, Track } from 'livekit-client';
@@ -62,7 +62,7 @@ export function LiveKitTestCallPanel({
             speaker: tokenData.agentName || 'AI Agent',
             text:
               greetingMessage ||
-              `Namaste! This is ${tokenData.agentName || 'your TalkNex AI Agent'}. Type a message below to test my response.`
+              `Namaste! This is ${tokenData.agentName || 'your Emperor Nexus AI Agent'}. Type a message below to test my response.`
           }
         ]);
         timerRef.current = setInterval(() => setSeconds((s) => s + 1), 1000);

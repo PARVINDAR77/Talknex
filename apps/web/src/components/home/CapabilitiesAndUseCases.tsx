@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -90,7 +90,7 @@ export function CapabilitiesAndUseCases({ useCases = [] }: CapabilitiesAndUseCas
               </div>
               <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-1.5">
-                  How TalkNex Solves It
+                  How Emperor Nexus Solves It
                 </div>
                 <p className="text-[#141311] leading-relaxed">{active.solutionOverview}</p>
               </div>

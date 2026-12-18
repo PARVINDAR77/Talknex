@@ -14,12 +14,13 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
   const isAdmin = pathname?.startsWith('/admin');
   const isPortal = pathname === '/app' || pathname?.startsWith('/app/');
   const isAuthPage = pathname === '/login' || pathname === '/register';
+  const isKineticHome = pathname === '/';
 
   const [navigation, setNavigation] = useState<NavigationResponse | null>(null);
   const [settings, setSettings] = useState<WebsiteSettingModel | null>(null);
 
   useEffect(() => {
-    if (isAdmin || isPortal || isAuthPage) return;
+    if (isAdmin || isPortal || isAuthPage || isKineticHome) return;
     let active = true;
     Promise.all([api.getNavigation(), api.getWebsiteSettings()]).then(([nav, site]) => {
       if (!active) return;
@@ -29,7 +30,17 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isAdmin, isPortal, isAuthPage]);
+  }, [isAdmin, isPortal, isAuthPage, isKineticHome]);
+
+  if (isKineticHome) {
+    return (
+      <>
+        {children}
+        <VoiceCallWidget />
+        <CookieConsentBanner />
+      </>
+    );
+  }
 
   if (isAdmin) {
     return <div className="min-h-screen bg-[#FAF8F5] text-[#141311]">{children}</div>;

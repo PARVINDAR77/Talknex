@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { checkVoiceApiRateLimit } from '../../../../services/voice-rate-limit';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
@@ -47,7 +47,7 @@ async function fetchLiveCatalog(): Promise<LiveCatalogSnapshot> {
     safeGet('/faqs')
   ]);
 
-  const brandName = settings?.brandName || 'TalkNex';
+  const brandName = settings?.brandName || 'Emperor Nexus';
   const companyName = settings?.companyName || 'Emperor Smart Solutions';
   const supportEmail = settings?.supportEmail || 'support@talknex.com';
 

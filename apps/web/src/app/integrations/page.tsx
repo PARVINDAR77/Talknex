@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import {
@@ -17,7 +17,7 @@ import { CtaBanner } from '../../components/home/CtaBanner';
 import { ScrollReveal } from '../../components/shared/ScrollReveal';
 
 export const metadata = {
-  title: 'Integrations Directory — Connect TalkNex With Your Business Tools',
+  title: 'Integrations Directory — Connect Emperor Nexus With Your Business Tools',
   description: 'Explore verified integrations for CRM, Cloud Telephony, WhatsApp, and Webhooks. Seamlessly stream call recordings, transcripts, and leads.'
 };
 
@@ -51,7 +51,7 @@ export default async function IntegrationsDirectoryPage() {
           </h1>
 
           <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-10">
-            Connect TalkNex with the business systems you rely on daily: CRMs, SIP telephony carriers, calendar platforms, WhatsApp APIs, and custom cloud endpoints.
+            Connect Emperor Nexus with the business systems you rely on daily: CRMs, SIP telephony carriers, calendar platforms, WhatsApp APIs, and custom cloud endpoints.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-mono text-[#57534E]">

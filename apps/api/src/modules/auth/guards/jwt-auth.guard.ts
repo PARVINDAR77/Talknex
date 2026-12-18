@@ -35,8 +35,8 @@ export class JwtAuthGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<Request>();
     const isAdminRoute = isAdminRequestPath(request);
     // Strict Dual-Session Cookie Resolution:
-    // - Admin routes (/api/v1/admin/*) prioritize talknex_admin_access (with fallback only when absent)
-    // - Customer/public routes (/api/v1/app/*, /api/v1/auth/*) ONLY read talknex_access (never admin cookie!)
+    // - Admin routes (/api/v1/admin/*) prioritize talknex_admin_access (fallback lets AdminAuthGuard return 403 for CUSTOMER)
+    // - Customer/public routes (/api/v1/app/*, /api/v1/auth/*) ONLY read talknex_access (never admin cookie)
     const cookieToken = isAdminRoute
       ? request.cookies?.[ADMIN_ACCESS_COOKIE_NAME] || request.cookies?.[ACCESS_COOKIE_NAME]
       : request.cookies?.[ACCESS_COOKIE_NAME];

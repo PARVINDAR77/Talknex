@@ -1,9 +1,11 @@
 import type { NextConfig } from 'next';
 import path from 'path';
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://images.unsplash.com https://talknex.emperorsmartsolutions.com https://talknex.com",
   "font-src 'self' data:",

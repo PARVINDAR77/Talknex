@@ -1,5 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import * as dns from 'node:dns/promises';
+import * as http from 'node:http';
+import * as https from 'node:https';
 import * as net from 'node:net';
 
 export type DnsLookupFn = (hostname: string) => Promise<Array<{ address: string; family: number }>>;
@@ -164,10 +166,16 @@ export function isBlockedHostname(hostname: string): boolean {
   return false;
 }
 
-export async function assertSafePublicUrl(
+export interface ResolvedSafeUrl {
+  url: URL;
+  pinnedAddress: string;
+  pinnedFamily: 4 | 6;
+}
+
+export async function resolveAndAssertSafePublicUrl(
   rawUrl: string,
   dnsLookup: DnsLookupFn = defaultDnsLookup
-): Promise<URL> {
+): Promise<ResolvedSafeUrl> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -188,11 +196,16 @@ export async function assertSafePublicUrl(
   }
 
   const hostWithoutZone = host.split('%')[0];
-  if (net.isIP(hostWithoutZone) !== 0) {
+  const ipVersion = net.isIP(hostWithoutZone);
+  if (ipVersion !== 0) {
     if (isPrivateOrReservedIp(hostWithoutZone)) {
       throw new BadRequestException('Blocked private, loopback, or metadata IP address');
     }
-    return url;
+    return {
+      url,
+      pinnedAddress: hostWithoutZone,
+      pinnedFamily: ipVersion === 6 ? 6 : 4
+    };
   }
 
   let records: Array<{ address: string; family: number }>;
@@ -206,7 +219,137 @@ export async function assertSafePublicUrl(
     throw new BadRequestException('Destination resolved to a private or reserved IP address');
   }
 
-  return url;
+  const first = records[0];
+  return {
+    url,
+    pinnedAddress: first.address,
+    pinnedFamily: first.family === 6 ? 6 : 4
+  };
+}
+
+export async function assertSafePublicUrl(
+  rawUrl: string,
+  dnsLookup: DnsLookupFn = defaultDnsLookup
+): Promise<URL> {
+  const resolved = await resolveAndAssertSafePublicUrl(rawUrl, dnsLookup);
+  return resolved.url;
+}
+
+/**
+ * Executes a single HTTP/HTTPS request pinned strictly to the pre-validated IP address
+ * (eliminating DNS-rebinding TOCTOU between dns.lookup() and socket connect) while
+ * preserving TLS SNI and the original Host header.
+ */
+export async function pinnedSingleFetch(
+  resolved: ResolvedSafeUrl,
+  init: RequestInit = {},
+  timeoutMs = 8000
+): Promise<Response> {
+  const { url, pinnedAddress, pinnedFamily } = resolved;
+  const isHttps = url.protocol === 'https:';
+  const transport = isHttps ? https : http;
+
+  const headersObj: Record<string, string> = {};
+  if (init.headers) {
+    const h = new Headers(init.headers);
+    h.forEach((value, key) => {
+      headersObj[key] = value;
+    });
+  }
+  if (!headersObj.host && !headersObj.Host) {
+    headersObj.Host = url.host;
+  }
+
+  const bodyBuf =
+    init.body == null
+      ? undefined
+      : typeof init.body === 'string'
+      ? Buffer.from(init.body, 'utf8')
+      : init.body instanceof Uint8Array
+      ? Buffer.from(init.body)
+      : Buffer.from(String(init.body), 'utf8');
+
+  if (bodyBuf && !headersObj['content-length'] && !headersObj['Content-Length']) {
+    headersObj['Content-Length'] = String(bodyBuf.byteLength);
+  }
+
+  return new Promise<Response>((resolve, reject) => {
+    const req = transport.request(
+      {
+        protocol: url.protocol,
+        hostname: url.hostname,
+        port: url.port ? Number(url.port) : isHttps ? 443 : 80,
+        path: `${url.pathname}${url.search}`,
+        method: (init.method || 'GET').toUpperCase(),
+        headers: headersObj,
+        servername: isHttps ? url.hostname : undefined,
+        lookup: ((_hostname: string, options: any, cb: any) => {
+          const callback = typeof options === 'function' ? options : cb;
+          if (typeof options === 'object' && options?.all) {
+            callback(null, [{ address: pinnedAddress, family: pinnedFamily }]);
+          } else {
+            callback(null, pinnedAddress, pinnedFamily);
+          }
+        }) as any
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
+        res.on('end', () => {
+          const raw = Buffer.concat(chunks);
+          const responseHeaders = new Headers();
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (Array.isArray(v)) {
+              v.forEach((val) => responseHeaders.append(k, val));
+            } else if (v !== undefined) {
+              responseHeaders.set(k, v);
+            }
+          }
+          const status = res.statusCode || 502;
+          const isNullBodyStatus = status === 204 || status === 205 || status === 304;
+          resolve(
+            new Response(isNullBodyStatus ? null : raw, {
+              status,
+              statusText: res.statusMessage || '',
+              headers: responseHeaders
+            })
+          );
+        });
+        res.on('error', reject);
+      }
+    );
+
+    const timer = setTimeout(() => {
+      req.destroy(new Error(`Outbound request timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    const onAbort = () => {
+      clearTimeout(timer);
+      req.destroy(new Error('Outbound request aborted'));
+    };
+
+    if (init.signal) {
+      if (init.signal.aborted) {
+        onAbort();
+        return;
+      }
+      init.signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    req.on('close', () => {
+      clearTimeout(timer);
+      if (init.signal) init.signal.removeEventListener('abort', onAbort);
+    });
+    req.on('error', (err) => {
+      clearTimeout(timer);
+      reject(err);
+    });
+
+    if (bodyBuf) {
+      req.write(bodyBuf);
+    }
+    req.end();
+  });
 }
 
 export async function safeOutboundFetch(
@@ -220,13 +363,8 @@ export async function safeOutboundFetch(
 
   let current = rawUrl;
   for (let hop = 0; hop <= maxRedirects; hop++) {
-    await assertSafePublicUrl(current, dnsLookup);
-
-    const res = await fetch(current, {
-      ...init,
-      redirect: 'manual',
-      signal: init.signal ?? AbortSignal.timeout(timeoutMs)
-    });
+    const resolved = await resolveAndAssertSafePublicUrl(current, dnsLookup);
+    const res = await pinnedSingleFetch(resolved, init, timeoutMs);
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('location');

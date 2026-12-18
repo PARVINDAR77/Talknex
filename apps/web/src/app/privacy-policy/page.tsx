@@ -1,10 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { Shield, Sparkles } from 'lucide-react';
 import { CtaBanner } from '../../components/home/CtaBanner';
 
 export const metadata = {
-  title: 'Privacy Policy — TalkNex & Emperor Smart Solutions',
+  title: 'Privacy Policy — Emperor Nexus & Emperor Smart Solutions',
   description: 'Data protection policies, caller privacy, and information handling standards.'
 };
 
@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
-            How Emperor Smart Solutions collects, protects, and handles personal data and call recordings across TalkNex.
+            How Emperor Smart Solutions collects, protects, and handles personal data and call recordings across Emperor Nexus.
           </p>
         </div>
       </section>
@@ -38,17 +38,17 @@ export default function PrivacyPolicyPage() {
 
           <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-6">
             <p>
-              Emperor Smart Solutions (&ldquo;Company&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) operates the TalkNex AI Voice Calling & Telephony SaaS platform. This Privacy Policy outlines our standards for collecting, using, and safeguarding personal information and call audio data.
+              Emperor Smart Solutions (&ldquo;Company&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) operates the Emperor Nexus AI Voice Calling & Telephony SaaS platform. This Privacy Policy outlines our standards for collecting, using, and safeguarding personal information and call audio data.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. Information We Collect</h2>
             <p>
-              When prospective customers interact with TalkNex, we collect names, corporate emails, telephone numbers, company details, and inquiry requirements submitted via our contact and demo booking endpoints.
+              When prospective customers interact with Emperor Nexus, we collect names, corporate emails, telephone numbers, company details, and inquiry requirements submitted via our contact and demo booking endpoints.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">2. Call Audio & Transcript Data</h2>
             <p>
-              Calls conducted through the TalkNex telephony infrastructure may be recorded and transcribed for quality assurance, sentiment analytics, and CRM recordkeeping only where explicit caller consent is obtained in compliance with applicable telecommunications laws.
+              Calls conducted through the Emperor Nexus telephony infrastructure may be recorded and transcribed for quality assurance, sentiment analytics, and CRM recordkeeping only where explicit caller consent is obtained in compliance with applicable telecommunications laws.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">3. Data Security & Storage</h2>

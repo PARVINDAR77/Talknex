@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -110,7 +110,7 @@ export function AdminSidebar({ mobileOpen = false, onCloseMobile }: AdminSidebar
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-[#FAF8F5] font-bold text-[15px] tracking-tight truncate">
-                  TalkNex
+                  Emperor Nexus
                 </span>
                 <span className="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#D94E28]/20 text-[#F49378]">
                   Admin

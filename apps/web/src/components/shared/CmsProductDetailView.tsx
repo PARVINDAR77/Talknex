@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { api, findSection } from '../../services/api';
@@ -28,10 +28,10 @@ export async function CmsProductDetailView({ slug }: { slug: string }) {
 
         <div className="max-w-3xl space-y-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94E28]">
-            {content.eyebrow || page?.title || 'TalkNex Platform'}
+            {content.eyebrow || page?.title || 'Emperor Nexus Platform'}
           </p>
           <h1 className="font-editorial text-4xl sm:text-6xl leading-[1.05]">
-            {overview?.heading || page?.title || 'TalkNex Voice Module'}{' '}
+            {overview?.heading || page?.title || 'Emperor Nexus Voice Module'}{' '}
             {overview?.subheading ? (
               <span className="italic text-[#D94E28]">{overview.subheading}</span>
             ) : null}

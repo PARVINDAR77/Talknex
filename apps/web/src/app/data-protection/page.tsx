@@ -1,10 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, Lock, Database, Server } from 'lucide-react';
 import { CtaBanner } from '../../components/home/CtaBanner';
 
 export const metadata = {
-  title: 'Data Protection & Sovereignty — TalkNex Enterprise Security',
+  title: 'Data Protection & Sovereignty — Emperor Nexus Enterprise Security',
   description: 'Enterprise speech data encryption, DPDP compliance, and Indian data localization architecture.'
 };
 
@@ -23,7 +23,7 @@ export default function DataProtectionPage() {
             Data Protection Architecture
           </h1>
           <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
-            How TalkNex secures caller voice streams, database records, and CRM credentials with enterprise-grade encryption.
+            How Emperor Nexus secures caller voice streams, database records, and CRM credentials with enterprise-grade encryption.
           </p>
         </div>
       </section>
@@ -38,7 +38,7 @@ export default function DataProtectionPage() {
 
           <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-6">
             <p>
-              At Emperor Smart Solutions, enterprise security is a core architectural pillar. We implement strict defense-in-depth security across every layer of the TalkNex speech and telephony pipeline.
+              At Emperor Smart Solutions, enterprise security is a core architectural pillar. We implement strict defense-in-depth security across every layer of the Emperor Nexus speech and telephony pipeline.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. Indian Data Localization & Sovereignty</h2>
@@ -60,7 +60,7 @@ export default function DataProtectionPage() {
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">4. Zero Audio Retention Option</h2>
             <p>
-              For financial, healthcare, or sensitive enterprise deployments, TalkNex supports a strict &ldquo;Zero Retention&rdquo; mode where audio streams are processed in RAM and discarded immediately upon call completion without touching persistent disk.
+              For financial, healthcare, or sensitive enterprise deployments, Emperor Nexus supports a strict &ldquo;Zero Retention&rdquo; mode where audio streams are processed in RAM and discarded immediately upon call completion without touching persistent disk.
             </p>
           </div>
         </div>

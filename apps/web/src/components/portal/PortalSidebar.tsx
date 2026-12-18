@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -137,7 +137,7 @@ export function PortalSidebar({
               <span className="w-[2.5px] h-3.5 rounded-full bg-[#D94E28]/80" />
             </span>
             <div className="min-w-0">
-              <div className="text-[#141311] font-extrabold text-base tracking-tight truncate">TalkNex</div>
+              <div className="text-[#141311] font-extrabold text-base tracking-tight truncate">Emperor Nexus</div>
               <div className="flex items-center gap-1 text-[11px] text-[#78716C] truncate">
                 <Building2 className="w-3 h-3 text-[#D94E28] shrink-0" />
                 <span className="truncate">{user.company || 'My Workspace'}</span>

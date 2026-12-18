@@ -1,10 +1,10 @@
-import React from 'react';
+﻿import React from 'react';
 import { LiveVoiceStudioClient } from './LiveVoiceStudioClient';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Live Voice Studio — Talk to 15 Industry AI Voice Agents | TalkNex',
+  title: 'Live Voice Studio — Talk to 15 Industry AI Voice Agents | Emperor Nexus',
   description:
     'Pick any of 15 Indian industry voice assistants — Real Estate, Schools, Banking, Healthcare, E-commerce, Hotels, and more — and hold a real conversation right from your browser.'
 };

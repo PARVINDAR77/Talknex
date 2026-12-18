@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -88,7 +88,7 @@ const AUDIO_SAMPLES = [
     lang: 'Indian English',
     native: 'English',
     langCode: 'en-IN',
-    text: 'Hello! I am calling from TalkNex AI. I noticed your interest in automating outbound sales calls.'
+    text: 'Hello! I am calling from Emperor Nexus AI. I noticed your interest in automating outbound sales calls.'
   },
   {
     lang: 'Gujarati',
@@ -273,12 +273,12 @@ export default function BookDemoPage() {
           </p>
 
           <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl text-[#141311] mb-5 leading-[1.06]">
-            Book a Live TalkNex{' '}
+            Book a Live Emperor Nexus{' '}
             <span className="italic text-[#D94E28]">Voice Demonstration</span>
           </h1>
 
           <p className="text-base sm:text-lg text-[#57534E] max-w-3xl mx-auto leading-relaxed mb-8">
-            Hear TalkNex live on your own phone. Test natural turn-taking, real-time interruptions, and Hindi, Gujarati, and English conversations tailored to your workflow.
+            Hear Emperor Nexus live on your own phone. Test natural turn-taking, real-time interruptions, and Hindi, Gujarati, and English conversations tailored to your workflow.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-[#3D3A35]">
@@ -336,7 +336,7 @@ export default function BookDemoPage() {
                         </span>
                       </div>
                       <p className="text-[#A8A095] leading-relaxed">
-                        TalkNex dials your mobile live. Interrupt mid-sentence, mix Hinglish or Gujarati, and experience natural conversation flow.
+                        Emperor Nexus dials your mobile live. Interrupt mid-sentence, mix Hinglish or Gujarati, and experience natural conversation flow.
                       </p>
                     </div>
                   </div>
@@ -382,7 +382,7 @@ export default function BookDemoPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-bold text-[#FAF8F5] flex items-center gap-1.5">
-                      <span>TalkNex Onboarding Team</span>
+                      <span>Emperor Nexus Onboarding Team</span>
                       <Award className="w-3.5 h-3.5 text-[#F07A57] shrink-0" />
                     </div>
                     <div className="text-[11px] text-[#A8A095]">
@@ -410,7 +410,7 @@ export default function BookDemoPage() {
                 </div>
 
                 <p className="text-[11px] text-[#57534E] leading-relaxed mb-4">
-                  Preview how naturally TalkNex greets and qualifies callers in each language:
+                  Preview how naturally Emperor Nexus greets and qualifies callers in each language:
                 </p>
 
                 <div className="grid grid-cols-3 gap-2 mb-4">

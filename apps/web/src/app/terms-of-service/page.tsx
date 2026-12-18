@@ -1,11 +1,11 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ShieldCheck, FileText } from 'lucide-react';
 import { CtaBanner } from '../../components/home/CtaBanner';
 
 export const metadata = {
-  title: 'Terms of Service — TalkNex SaaS Agreement',
-  description: 'Terms and conditions governing the use of TalkNex AI Voice Calling software and telephony APIs.'
+  title: 'Terms of Service — Emperor Nexus SaaS Agreement',
+  description: 'Terms and conditions governing the use of Emperor Nexus AI Voice Calling software and telephony APIs.'
 };
 
 export default function TermsOfServicePage() {
@@ -23,7 +23,7 @@ export default function TermsOfServicePage() {
             Terms of Service
           </h1>
           <p className="text-base text-[#57534E] max-w-2xl mx-auto leading-relaxed">
-            Legal terms governing the use of TalkNex AI Voice Calling platform, telephony infrastructure, and developer APIs.
+            Legal terms governing the use of Emperor Nexus AI Voice Calling platform, telephony infrastructure, and developer APIs.
           </p>
         </div>
       </section>
@@ -38,12 +38,12 @@ export default function TermsOfServicePage() {
 
           <div className="prose prose-slate max-w-none text-xs sm:text-sm text-slate-700 leading-relaxed space-y-6">
             <p>
-              By accessing or using the TalkNex website, APIs, or software services provided by Emperor Smart Solutions, you agree to be bound by these Terms of Service.
+              By accessing or using the Emperor Nexus website, APIs, or software services provided by Emperor Smart Solutions, you agree to be bound by these Terms of Service.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">1. Permitted Telecommunication Usage</h2>
             <p>
-              TalkNex may only be utilized for legitimate business communications, authorized customer support, and lawful marketing outreach. Users are strictly prohibited from utilizing the platform for unsolicited spam, harassment, or unlawful voice spoofing.
+              Emperor Nexus may only be utilized for legitimate business communications, authorized customer support, and lawful marketing outreach. Users are strictly prohibited from utilizing the platform for unsolicited spam, harassment, or unlawful voice spoofing.
             </p>
 
             <h2 className="text-lg font-bold text-[#141311] mt-6 mb-2">2. Regulatory & TRAI Compliance</h2>

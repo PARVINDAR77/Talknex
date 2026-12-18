@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import {
@@ -125,7 +125,7 @@ export default function PortalIntegrationsPage() {
         setCopiedKey(true);
         setTimeout(() => setCopiedKey(false), 2000);
       }
-      showToast(kind === 'workspace' ? 'TalkNex Workspace ID copied.' : 'Shared pairing key copied.');
+      showToast(kind === 'workspace' ? 'Emperor Nexus Workspace ID copied.' : 'Shared pairing key copied.');
     } catch {
       showToast('Copy failed. Please copy the text manually.');
     }
@@ -341,10 +341,10 @@ export default function PortalIntegrationsPage() {
           </label>
         </div>
 
-        {/* TalkNex Workspace ID for pairing in CONVOZA */}
+        {/* Emperor Nexus Workspace ID for pairing in CONVOZA */}
         <div className="p-3.5 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="text-[11px] font-bold text-[#3D3A35]">TalkNex Workspace ID</div>
+            <div className="text-[11px] font-bold text-[#3D3A35]">Emperor Nexus Workspace ID</div>
             <div className="text-xs font-mono text-[#141311] truncate mt-0.5">
               {bridgeMeta?.organizationId || 'Loading workspace ID...'}
             </div>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -501,7 +501,7 @@ export default function AdminCmsPage() {
             <AdminEmptyState
               icon={Globe}
               title="No blog articles yet"
-              description="Write and publish articles directly to the TalkNex resources blog."
+              description="Write and publish articles directly to the Emperor Nexus resources blog."
             />
           ) : (
             <div className="bg-white rounded-2xl border border-[#E6E2DA] divide-y divide-[#EFECE6]">

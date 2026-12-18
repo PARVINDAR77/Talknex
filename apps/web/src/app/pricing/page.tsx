@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { Check, ArrowRight } from 'lucide-react';
 import { api, findSection } from '../../services/api';
@@ -9,9 +9,9 @@ import { CtaBanner } from '../../components/home/CtaBanner';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Pricing Plans — TalkNex Voice Calling',
+  title: 'Pricing Plans — Emperor Nexus Voice Calling',
   description:
-    'Simple, predictable monthly and annual plans for TalkNex phone and WhatsApp voice agents.'
+    'Simple, predictable monthly and annual plans for Emperor Nexus phone and WhatsApp voice agents.'
 };
 
 export default async function PricingPage() {

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { api } from '../../services/api';
 import { Calendar, Clock, ArrowRight, Sparkles, BookOpen, Search } from 'lucide-react';
@@ -6,7 +6,7 @@ import { CtaBanner } from '../../components/home/CtaBanner';
 import { ScrollReveal } from '../../components/shared/ScrollReveal';
 
 export const metadata = {
-  title: 'Blog & Articles — TalkNex Voice Technology & Compliance',
+  title: 'Blog & Articles — Emperor Nexus Voice Technology & Compliance',
   description: 'Read the latest technical insights on speech recognition, low-latency LLMs, TRAI regulations, and conversational voice automation.'
 };
 
@@ -83,7 +83,7 @@ export default async function BlogIndexPage() {
                   />
                 ) : (
                   <div className="w-full h-full bg-[#141311] flex items-center justify-center text-white text-sm font-bold">
-                    Featured TalkNex Article
+                    Featured Emperor Nexus Article
                   </div>
                 )}
                 {featured.category && (
@@ -145,7 +145,7 @@ export default async function BlogIndexPage() {
                       />
                     ) : (
                       <div className="w-full h-full bg-[#141311] flex items-center justify-center text-white text-xs font-bold">
-                        TalkNex
+                        Emperor Nexus
                       </div>
                     )}
                     {post.category && (

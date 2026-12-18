@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Settings, Save, CheckCircle2, Database, Copy, Check, RefreshCw } from 'lucide-react';
@@ -19,7 +19,7 @@ export default function AdminSettingsPage() {
   const [copiedCmd, setCopiedCmd] = useState(false);
 
   const [form, setForm] = useState({
-    brandName: 'TalkNex',
+    brandName: 'Emperor Nexus',
     companyName: 'Emperor Smart Solutions',
     tagline: '',
     supportEmail: 'support@talknex.com',
@@ -38,7 +38,7 @@ export default function AdminSettingsPage() {
       ]);
       if (settings) {
         setForm({
-          brandName: settings.brandName || 'TalkNex',
+          brandName: settings.brandName || 'Emperor Nexus',
           companyName: settings.companyName || 'Emperor Smart Solutions',
           tagline: settings.tagline || '',
           supportEmail: settings.supportEmail || '',

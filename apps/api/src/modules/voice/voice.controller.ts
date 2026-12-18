@@ -7,6 +7,7 @@ import {
   Public,
   SkipCsrf
 } from '../../common/decorators/auth.decorators';
+import { getTrustedClientIp } from '../../common/guards/throttler.guard';
 import { CreateVoiceTokenRequestDto, ShowcaseChatRequestDto } from './dto/voice.dto';
 import { VoiceService } from './voice.service';
 
@@ -57,11 +58,7 @@ export class VoiceController {
     @Req() req: Request
   ) {
     const user = (req as any).user as AuthenticatedUser | undefined;
-    const rawIp =
-      req.ip ||
-      (typeof req.headers['x-forwarded-for'] === 'string'
-        ? req.headers['x-forwarded-for'].split(',')[0].trim()
-        : 'unknown');
+    const rawIp = getTrustedClientIp(req) || 'unknown';
     const maskedIp = rawIp.includes('.')
       ? `${rawIp.split('.').slice(0, 3).join('.')}.xxx`
       : rawIp.slice(0, 12);
@@ -87,11 +84,7 @@ export class VoiceController {
     @Req() req: Request
   ) {
     const user = (req as any).user as AuthenticatedUser | undefined;
-    const rawIp =
-      req.ip ||
-      (typeof req.headers['x-forwarded-for'] === 'string'
-        ? req.headers['x-forwarded-for'].split(',')[0].trim()
-        : 'unknown');
+    const rawIp = getTrustedClientIp(req) || 'unknown';
     const maskedIp = rawIp.includes('.')
       ? `${rawIp.split('.').slice(0, 3).join('.')}.xxx`
       : rawIp.slice(0, 12);

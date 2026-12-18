@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
@@ -12,7 +12,7 @@ export default function ErrorBoundary({
   reset: () => void;
 }) {
   useEffect(() => {
-    console.error('TalkNex App Router caught error:', error);
+    console.error('Emperor Nexus App Router caught error:', error);
   }, [error]);
 
   return (

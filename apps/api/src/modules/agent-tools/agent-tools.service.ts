@@ -7,7 +7,13 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../infrastructure/database/prisma.service';
 import { EncryptionService } from '../../infrastructure/crypto/encryption.service';
-import { assertSafePublicUrl, DnsLookupFn } from '../webhooks/ssrf.util';
+import {
+  assertSafePublicUrl,
+  resolveAndAssertSafePublicUrl,
+  pinnedSingleFetch,
+  DnsLookupFn,
+  ResolvedSafeUrl
+} from '../webhooks/ssrf.util';
 import {
   AgentToolChannel,
   CreateAgentApiToolDto,
@@ -98,17 +104,21 @@ export function maskPhoneNumber(phone?: string | null): string | null {
   return `${digits.slice(0, 2)}******${digits.slice(-4)}`;
 }
 
+const FORBIDDEN_PATH_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function getValueByPath(obj: unknown, pathExpr: string): unknown {
   if (!obj || typeof obj !== 'object') return undefined;
   const parts = pathExpr.split('.').filter(Boolean);
   let cur: unknown = obj;
   for (const part of parts) {
+    if (FORBIDDEN_PATH_KEYS.has(part)) return undefined;
     if (cur === null || cur === undefined) return undefined;
     if (Array.isArray(cur)) {
       const idx = Number(part);
       if (!Number.isInteger(idx) || idx < 0 || idx >= cur.length) return undefined;
       cur = cur[idx];
     } else if (typeof cur === 'object') {
+      if (!Object.prototype.hasOwnProperty.call(cur, part)) return undefined;
       cur = (cur as Record<string, unknown>)[part];
     } else {
       return undefined;
@@ -646,9 +656,10 @@ export class AgentToolsService {
       (_match, varName: string) => encodeURIComponent(safeArgs[varName] || '')
     );
 
+    let resolvedTarget: ResolvedSafeUrl;
     try {
-      // Strict DNS-rebinding SSRF check on final URL
-      await assertSafePublicUrl(resolvedUrl, params.dnsLookup);
+      // Strict DNS-rebinding SSRF check + IP pinning on final URL
+      resolvedTarget = await resolveAndAssertSafePublicUrl(resolvedUrl, params.dnsLookup);
     } catch (err) {
       const durationMs = Date.now() - startMs;
       const errMsg = err instanceof Error ? err.message : 'Blocked unsafe URL';
@@ -729,10 +740,11 @@ export class AgentToolsService {
       requestInit.body = JSON.stringify(safeArgs);
     }
 
-    const fetchFn = params.fetchImpl || fetch;
     let statusCode: number | null = null;
     try {
-      const res = await fetchFn(resolvedUrl, requestInit);
+      const res = params.fetchImpl
+        ? await params.fetchImpl(resolvedUrl, requestInit)
+        : await pinnedSingleFetch(resolvedTarget, requestInit, timeoutMs);
       statusCode = res.status;
 
       if (res.status >= 300 && res.status < 400) {

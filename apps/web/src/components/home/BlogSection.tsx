@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import type { BlogPostModel } from '@talknex/shared';
@@ -28,7 +28,7 @@ export function BlogSection({ initialPosts = [] }: BlogSectionProps = {}) {
             Journal &amp; Guides
           </p>
           <h2 className="font-display text-[32px] sm:text-[40px] leading-[1.1] text-[#141311]">
-            From the TalkNex desk
+            From the Emperor Nexus desk
           </h2>
         </div>
         <Link

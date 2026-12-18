@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { api, findSection } from '../../../services/api';
@@ -28,7 +28,7 @@ export default async function ProductIntegrationsPage() {
           </h1>
           <p className="text-base text-[#57534E] leading-relaxed">
             {overview?.content?.description ||
-              'Connect your CRM, calendar, store, and custom webhooks directly inside your TalkNex workspace.'}
+              'Connect your CRM, calendar, store, and custom webhooks directly inside your Emperor Nexus workspace.'}
           </p>
           <div className="inline-flex items-center gap-3 pt-2 text-xs font-mono text-[#57534E]">
             <span className="px-3 py-1.5 rounded-full bg-white border border-[#E6E0D6] text-[#141311] font-semibold">

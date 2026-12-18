@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { api, findSection } from '../../services/api';
@@ -63,7 +63,7 @@ export default async function CaseStudiesPage() {
                   </div>
                   <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6]">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28] mb-1.5">
-                      Configured TalkNex Workflow
+                      Configured Emperor Nexus Workflow
                     </div>
                     <p className="text-[#141311] leading-relaxed">{item.workflow}</p>
                   </div>

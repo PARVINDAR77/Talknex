@@ -1,21 +1,38 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 
-export default function RegisterPage() {
+function RegisterRedirect() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   useEffect(() => {
-    router.replace('/login?tab=register');
-  }, [router]);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', 'register');
+    router.replace(`/login?${params.toString()}`);
+  }, [router, searchParams]);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex items-center justify-center">
+    <div className="min-h-screen bg-[#8E82F0] text-[#17132A] flex items-center justify-center">
       <div className="text-center space-y-3">
-        <div className="w-8 h-8 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-xs text-[#57534E]">Opening workspace setup...</p>
+        <div className="w-9 h-9 border-[3px] border-[#F3EEE4] border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-semibold text-[#F3EEE4]">Opening workspace setup...</p>
       </div>
     </div>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#8E82F0] flex items-center justify-center">
+          <div className="w-9 h-9 border-[3px] border-[#F3EEE4] border-t-transparent rounded-full animate-spin" />
+        </div>
+      }
+    >
+      <RegisterRedirect />
+    </Suspense>
   );
 }

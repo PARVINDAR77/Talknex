@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -98,7 +98,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
       <div className="min-h-screen bg-[#FAF8F5] text-[#141311] flex items-center justify-center">
         <div className="text-center space-y-3">
           <div className="w-8 h-8 border-2 border-[#D94E28] border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-xs text-[#57534E]">Loading your TalkNex workspace...</p>
+          <p className="text-xs text-[#57534E]">Loading your Emperor Nexus workspace...</p>
         </div>
       </div>
     );
@@ -147,7 +147,7 @@ export function PortalLayout({ children }: { children: React.ReactNode }) {
             </button>
             <div className="min-w-0">
               <h1 className="text-sm sm:text-base font-bold text-[#141311] truncate">
-                {user.company || 'TalkNex Workspace'}
+                {user.company || 'Emperor Nexus Workspace'}
               </h1>
               <p className="text-[11px] text-[#78716C] hidden sm:block truncate">
                 Phone &amp; WhatsApp voice operations

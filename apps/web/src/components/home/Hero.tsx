@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React from 'react';
 import Link from 'next/link';
@@ -40,7 +40,7 @@ export function Hero({ section, stats, useCases = [] }: HeroProps) {
   const secondaryLabel =
     typeof content.secondaryCtaLabel === 'string' && content.secondaryCtaLabel
       ? content.secondaryCtaLabel
-      : 'Talk to TalkNex live';
+      : 'Talk to Emperor Nexus live';
 
   const channelsText =
     stats?.activeChannels && stats.activeChannels.length > 0

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
@@ -41,7 +41,7 @@ export function Footer({ navigation, settings }: FooterProps) {
       !item.href.includes('cookie-policy')
   );
 
-  const brandName = settings?.brandName || 'TalkNex';
+  const brandName = settings?.brandName || 'Emperor Nexus';
   const companyName = settings?.companyName || 'Emperor Smart Solutions';
   const tagline = settings?.tagline || '';
 

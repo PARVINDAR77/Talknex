@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+﻿import { NextRequest, NextResponse } from 'next/server';
 import { checkVoiceApiRateLimit } from '../../../../services/voice-rate-limit';
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY || '';
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
     groqForm.append('response_format', 'json');
     groqForm.append(
       'prompt',
-      'Multilingual customer telephone conversation in Gujarati (ગુજરાતી), Hindi (हिंदी), Indian English, and Hinglish. TalkNex AI voice calling.'
+      'Multilingual customer telephone conversation in Gujarati (ગુજરાતી), Hindi (हिंदी), Indian English, and Hinglish. Emperor Nexus AI voice calling.'
     );
 
     const controller = new AbortController();

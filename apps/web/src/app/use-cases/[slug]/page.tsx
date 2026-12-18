@@ -51,7 +51,7 @@ export default async function UseCaseDetailPage({
           </div>
           <div className="p-6 rounded-2xl bg-white border border-[#E6E0D6] space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#D94E28]">
-              TalkNex Workflow
+              Emperor Nexus Workflow
             </div>
             <p className="text-sm text-[#141311] leading-relaxed">{useCase.solutionOverview}</p>
           </div>

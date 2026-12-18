@@ -44,11 +44,19 @@ export class AuthService {
   ) {
     const envSecret = this.configService.get<string>('JWT_ACCESS_SECRET')?.trim();
     const nodeEnv = this.configService.get<string>('NODE_ENV', 'development');
+    const isPlaceholder =
+      !envSecret ||
+      /^change[_-]?me/i.test(envSecret) ||
+      /^0+$/.test(envSecret);
 
-    if (envSecret && envSecret.length >= 16) {
+    if (envSecret && envSecret.length >= 32 && !(nodeEnv === 'production' && isPlaceholder)) {
       this.accessSecret = envSecret;
     } else if (nodeEnv === 'production') {
-      throw new Error('JWT_ACCESS_SECRET (min 16 chars) is required in production');
+      throw new Error(
+        'JWT_ACCESS_SECRET (min 32 chars, non-placeholder) is required in production'
+      );
+    } else if (envSecret && envSecret.length >= 16) {
+      this.accessSecret = envSecret;
     } else {
       this.logger.warn(
         'JWT_ACCESS_SECRET not configured; using ephemeral signing secret for non-production runtime.'

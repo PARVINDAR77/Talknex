@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, Pause, Phone, MessageCircle, Mic } from 'lucide-react';
@@ -222,7 +222,7 @@ export function LiveVoiceConsole({ useCases = [] }: LiveVoiceConsoleProps) {
         ) : (
           <div className="py-10 text-center space-y-3">
             <p className="text-sm text-[#57534E]">
-              Try speaking directly with the live TalkNex voice assistant in Hindi, Gujarati, or English.
+              Try speaking directly with the live Emperor Nexus voice assistant in Hindi, Gujarati, or English.
             </p>
           </div>
         )}

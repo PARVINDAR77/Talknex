@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const integration = await api.getIntegrationBySlug(slug);
   return {
-    title: `${integration?.name || 'Integration'} — TalkNex Connectors`,
-    description: integration?.description || 'Connect TalkNex with your business software.'
+    title: `${integration?.name || 'Integration'} — Emperor Nexus Connectors`,
+    description: integration?.description || 'Connect Emperor Nexus with your business software.'
   };
 }
 

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import React, { useEffect, useState } from 'react';
 import { Mail, Phone, MapPin, Building, Send, CheckCircle2, AlertCircle, Sparkles, Clock, ShieldCheck } from 'lucide-react';
@@ -74,7 +74,7 @@ export default function ContactPage() {
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-editorial font-normal tracking-tight text-[#141311] mb-6">
             Connect with{' '}
             <span className="italic text-[#D94E28]">
-              TalkNex Voice Architects
+              Emperor Nexus Voice Architects
             </span>
           </h1>
 
@@ -180,7 +180,7 @@ export default function ContactPage() {
                   </div>
                   <h3 className="text-2xl font-extrabold text-[#141311]">Enquiry Received</h3>
                   <p className="text-sm text-[#57534E] max-w-md mx-auto leading-relaxed">
-                    Thank you, <span className="font-semibold text-[#141311]">{formData.name}</span>. Your inquiry has been securely persisted. A senior TalkNex voice architect will contact you within 2 business hours.
+                    Thank you, <span className="font-semibold text-[#141311]">{formData.name}</span>. Your inquiry has been securely persisted. A senior Emperor Nexus voice architect will contact you within 2 business hours.
                   </p>
                   <button
                     onClick={() => {
@@ -321,7 +321,7 @@ export default function ContactPage() {
                       className="mt-1 rounded text-[#D94E28] focus:ring-[#141311]/10"
                     />
                     <label htmlFor="consent" className="text-xs text-slate-500 leading-relaxed">
-                      I agree to allow Emperor Smart Solutions / TalkNex to contact me via phone or email regarding this inquiry. We respect your privacy and never sell data.
+                      I agree to allow Emperor Smart Solutions / Emperor Nexus to contact me via phone or email regarding this inquiry. We respect your privacy and never sell data.
                     </label>
                   </div>
 

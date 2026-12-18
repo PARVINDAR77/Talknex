@@ -75,8 +75,12 @@ export class WalletController {
     const tenant = (req as any).tenant as TenantContext;
     this.assertBillingRole(tenant);
 
+    const isProd = this.configService.get<string>('NODE_ENV', 'development') === 'production';
+    const allowProdSandbox =
+      this.configService.get<string>('ALLOW_PROD_SANDBOX_BILLING', 'false') === 'true';
     const isSandbox =
-      this.configService.get<string>('VOICE_SANDBOX_MODE', 'false') === 'true';
+      this.configService.get<string>('VOICE_SANDBOX_MODE', 'false') === 'true' &&
+      (!isProd || allowProdSandbox);
     const amountPaise = BigInt(Math.round(dto.amountInr * 100));
 
     return this.walletService.createTopupOrder({
@@ -99,8 +103,12 @@ export class WalletController {
     const tenant = (req as any).tenant as TenantContext;
     this.assertBillingRole(tenant);
 
+    const isProd = this.configService.get<string>('NODE_ENV', 'development') === 'production';
+    const allowProdSandbox =
+      this.configService.get<string>('ALLOW_PROD_SANDBOX_BILLING', 'false') === 'true';
     const isSandbox =
-      this.configService.get<string>('VOICE_SANDBOX_MODE', 'false') === 'true';
+      this.configService.get<string>('VOICE_SANDBOX_MODE', 'false') === 'true' &&
+      (!isProd || allowProdSandbox);
     const amountPaise = BigInt(Math.round(dto.amountInr * 100));
 
     if (!isSandbox) {
