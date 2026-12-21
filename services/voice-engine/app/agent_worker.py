@@ -2620,8 +2620,21 @@ async def livekit_entrypoint(ctx: Any) -> None:
                 clause, sample_rate=OUT_SAMPLE_RATE, on_frame=_stream_lk_frame
             )
             runner._last_tts_provider = used_tts
+            logger.info(
+                "Streamed TTS clause room=%s provider=%s frames=%d",
+                ctx.room.name,
+                used_tts,
+                len(_frames),
+            )
         except asyncio.CancelledError:
             pass
+        except Exception as synth_exc:
+            logger.exception(
+                "TTS clause synthesis failed in room=%s (clause=%r): %s",
+                ctx.room.name,
+                clause[:60],
+                synth_exc,
+            )
 
     async def _clause_player_worker() -> None:
         """Consumes streamed LLM clauses strictly matching active_turn_id so two replies NEVER overlap."""
@@ -2641,7 +2654,14 @@ async def livekit_entrypoint(ctx: Any) -> None:
                     await _publish_data({"type": "status", "state": "listening"})
                     turn_controller.notify_ai_playback_finished()
                     continue
-                await _stream_clause_to_speaker(clause, item_turn_id, item_cancel_ev)
+                try:
+                    await _stream_clause_to_speaker(clause, item_turn_id, item_cancel_ev)
+                except asyncio.CancelledError:
+                    raise
+                except Exception as player_exc:
+                    logger.exception("Clause player error in room=%s: %s", ctx.room.name, player_exc)
+                    call_state.is_ai_speaking = False
+                    await _publish_data({"type": "status", "state": "listening"})
                 if item_turn_id != call_state.active_turn_id or item_cancel_ev.is_set():
                     continue
                 if clause_queue.empty():
@@ -2663,13 +2683,36 @@ async def livekit_entrypoint(ctx: Any) -> None:
         audio_stream = rtc.AudioStream(track, sample_rate=16000, num_channels=1)
         vad_stream = vad.stream()
         track_denoiser = create_audio_denoiser(settings.noise_cancel_provider)
-        turn_controller.neural_audio_cleaned = True
+        denoiser_is_noop = getattr(track_denoiser, "provider_name", "") == "off"
+        turn_controller.neural_audio_cleaned = not denoiser_is_noop
 
         async def _pump_audio() -> None:
+            nonlocal denoiser_is_noop
+            slow_denoise_streak = 0
             try:
                 async for event in audio_stream:
                     frame_bytes = bytes(event.frame.data)
-                    cleaned_bytes, _den_prob = track_denoiser.process_pcm16(frame_bytes, 16000)
+                    if denoiser_is_noop:
+                        cleaned_bytes = frame_bytes
+                    else:
+                        t_den = time.monotonic()
+                        cleaned_bytes, _den_prob = await asyncio.to_thread(
+                            track_denoiser.process_pcm16, frame_bytes, 16000
+                        )
+                        den_ms = (time.monotonic() - t_den) * 1000.0
+                        if den_ms > 25.0:
+                            slow_denoise_streak += 1
+                            if slow_denoise_streak >= 15:
+                                logger.warning(
+                                    "Audio denoiser lagging realtime (%.1fms/frame) in room=%s — "
+                                    "auto-bypassing to preserve real-time Silero VAD",
+                                    den_ms,
+                                    ctx.room.name,
+                                )
+                                denoiser_is_noop = True
+                                turn_controller.neural_audio_cleaned = False
+                        else:
+                            slow_denoise_streak = 0
                     if not cleaned_bytes:
                         continue
                     rms = compute_pcm16_rms(cleaned_bytes)

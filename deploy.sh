@@ -31,11 +31,11 @@ case "$TARGET" in
   api)
     SERVICES=(api)
     ;;
-  voice|voice-engine)
-    SERVICES=(voice-engine)
+  voice|voice-engine|voice-worker)
+    SERVICES=(voice-engine voice-worker)
     ;;
   all)
-    SERVICES=(api web voice-engine)
+    SERVICES=(api web voice-engine voice-worker)
     ;;
   auto)
     if [ "$OLD_HEAD" = "$NEW_HEAD" ]; then
@@ -45,7 +45,7 @@ case "$TARGET" in
       CHANGED="$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD")"
       echo "$CHANGED" | grep -qE '^(apps/web/|packages/|package.*\.json|infrastructure/docker/Dockerfile\.web)' && SERVICES+=(web) || true
       echo "$CHANGED" | grep -qE '^(apps/api/|packages/|package.*\.json|infrastructure/docker/Dockerfile\.api)' && SERVICES+=(api) || true
-      echo "$CHANGED" | grep -qE '^(services/voice-engine/|infrastructure/docker/Dockerfile\.voice-engine)' && SERVICES+=(voice-engine) || true
+      echo "$CHANGED" | grep -qE '^(services/voice-engine/|infrastructure/docker/Dockerfile\.voice-engine)' && SERVICES+=(voice-engine voice-worker) || true
 
       if [ ${#SERVICES[@]} -eq 0 ]; then
         echo "==> No app code changes detected; restarting web only."
