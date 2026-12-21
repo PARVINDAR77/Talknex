@@ -16,13 +16,14 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
   const isPortal = pathname === '/app' || pathname?.startsWith('/app/');
   const isAuthPage = pathname === '/login' || pathname === '/register';
   const isKineticHome = pathname === '/';
+  const isDemoStudio = pathname === '/demo-studio';
   const isEmbedPage = pathname?.startsWith('/embed');
 
   const [navigation, setNavigation] = useState<NavigationResponse | null>(null);
   const [settings, setSettings] = useState<WebsiteSettingModel | null>(null);
 
   useEffect(() => {
-    if (isAdmin || isPortal || isAuthPage || isKineticHome || isEmbedPage) return;
+    if (isAdmin || isPortal || isAuthPage || isKineticHome || isDemoStudio || isEmbedPage) return;
     let active = true;
     Promise.all([api.getNavigation(), api.getWebsiteSettings()]).then(([nav, site]) => {
       if (!active) return;
@@ -32,13 +33,22 @@ export function ShellLayout({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [isAdmin, isPortal, isAuthPage, isKineticHome, isEmbedPage]);
+  }, [isAdmin, isPortal, isAuthPage, isKineticHome, isDemoStudio, isEmbedPage]);
 
   if (isKineticHome) {
     return (
       <>
         {children}
         <VoiceCallWidget />
+        <CookieConsentBanner variant="light" />
+      </>
+    );
+  }
+
+  if (isDemoStudio) {
+    return (
+      <>
+        {children}
         <CookieConsentBanner variant="light" />
       </>
     );
