@@ -1,36 +1,78 @@
 #!/usr/bin/env bash
-# ==============================================================================
-# TALKNEX PRODUCTION DOCKER DEPLOYMENT (VPS + HOST NGINX)
-# ==============================================================================
 set -euo pipefail
 
-APP_DIR="${APP_DIR:-/home/ubuntu/talknex}"
-DOMAIN="${DOMAIN:-talknex.emperorsmartsolutions.com}"
+# Emperor Nexus / TalkNex — Fast VPS Deploy Script
+# Usage:
+#   ./deploy.sh          # git pull + auto-detect & rebuild only changed services (web / api / voice-engine)
+#   ./deploy.sh web      # git pull + rebuild only web
+#   ./deploy.sh api      # git pull + rebuild only api (+ Prisma migrate)
+#   ./deploy.sh voice    # git pull + rebuild only voice-engine
+#   ./deploy.sh all      # git pull + rebuild api, web, and voice-engine
 
-echo ">>> [1/5] Updating repository..."
-cd "$APP_DIR"
-git config --global --add safe.directory "$APP_DIR" >/dev/null 2>&1 || true
-git fetch origin main
-git reset --hard origin/main
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BRANCH="${DEPLOY_BRANCH:-main}"
+TARGET="${1:-auto}"
 
-echo ">>> [2/5] Building Docker Images Sequentially..."
-docker compose build api
-docker compose build web
-docker compose build voice-engine
+cd "$REPO_DIR"
 
-echo ">>> [3/5] Starting Core Services..."
-docker compose up -d postgres redis livekit livekit-sip voice-engine api web
+echo "==> [1/4] Fetching & pulling origin/${BRANCH}..."
+OLD_HEAD="$(git rev-parse HEAD)"
+git fetch origin "$BRANCH"
+git pull --ff-only origin "$BRANCH"
+NEW_HEAD="$(git rev-parse HEAD)"
+echo "    Commit: ${OLD_HEAD:0:7} -> ${NEW_HEAD:0:7}"
 
-echo ">>> [4/5] Applying Prisma Migrations..."
-docker compose exec -T api npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma
+SERVICES=()
 
-echo ">>> [5/5] Reloading Host Nginx..."
-if [ -f "/etc/nginx/sites-available/$DOMAIN" ]; then
-  ln -sf "/etc/nginx/sites-available/$DOMAIN" "/etc/nginx/sites-enabled/$DOMAIN"
+case "$TARGET" in
+  web)
+    SERVICES=(web)
+    ;;
+  api)
+    SERVICES=(api)
+    ;;
+  voice|voice-engine)
+    SERVICES=(voice-engine)
+    ;;
+  all)
+    SERVICES=(api web voice-engine)
+    ;;
+  auto)
+    if [ "$OLD_HEAD" = "$NEW_HEAD" ]; then
+      echo "==> Already up to date. Rebuilding web by default (pass 'all' to rebuild everything)."
+      SERVICES=(web)
+    else
+      CHANGED="$(git diff --name-only "$OLD_HEAD" "$NEW_HEAD")"
+      echo "$CHANGED" | grep -qE '^(apps/web/|packages/|package.*\.json|infrastructure/docker/Dockerfile\.web)' && SERVICES+=(web) || true
+      echo "$CHANGED" | grep -qE '^(apps/api/|packages/|package.*\.json|infrastructure/docker/Dockerfile\.api)' && SERVICES+=(api) || true
+      echo "$CHANGED" | grep -qE '^(services/voice-engine/|infrastructure/docker/Dockerfile\.voice-engine)' && SERVICES+=(voice-engine) || true
+
+      if [ ${#SERVICES[@]} -eq 0 ]; then
+        echo "==> No app code changes detected; restarting web only."
+        SERVICES=(web)
+      fi
+    fi
+    ;;
+  *)
+    echo "Usage: $0 [auto|web|api|voice|all]"
+    exit 1
+    ;;
+esac
+
+echo "==> [2/4] Building & restarting service(s): ${SERVICES[*]}"
+docker compose up -d --build --no-deps "${SERVICES[@]}"
+
+if printf '%s\n' "${SERVICES[@]}" | grep -qx 'api'; then
+  echo "==> [3/4] Applying Prisma migrations (if any)..."
+  docker compose exec -T api npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma || true
+else
+  echo "==> [3/4] Skipping DB migrations (api not changed)."
 fi
-nginx -t && systemctl reload nginx
 
-echo "=================================================="
-echo " TalkNex is LIVE on https://$DOMAIN"
-echo "=================================================="
+echo "==> [4/4] Reloading Nginx & checking container status..."
+if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet nginx; then
+  systemctl reload nginx || true
+fi
+
 docker compose ps
+echo "==> Deploy complete (${NEW_HEAD:0:7})!"
