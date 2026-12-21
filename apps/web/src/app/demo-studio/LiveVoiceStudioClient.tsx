@@ -605,7 +605,7 @@ export function LiveVoiceStudioClient() {
           </div>
         </div>
 
-        <div className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
+        <div className="space-y-3 max-h-[700px] overflow-y-auto px-1 pb-3 pr-2 [scrollbar-width:thin] [scrollbar-color:rgba(23,19,42,0.35)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#17132A]/30 hover:[&::-webkit-scrollbar-thumb]:bg-[#17132A]/55">
           {filteredAgents.map((agent, idx) => {
             const isSelected = activeAgent?.id === agent.id;
             return (
@@ -616,7 +616,7 @@ export function LiveVoiceStudioClient() {
                 className={`w-full text-left p-4 rounded-2xl border-2 transition-all cursor-pointer ${
                   isSelected
                     ? 'bg-[#17132A] text-[#FBF7EC] border-[#17132A] shadow-[0_6px_0_#F8B51A]'
-                    : 'bg-[#FBF7EC] text-[#17132A] border-[#17132A]/25 hover:border-[#17132A] hover:bg-white'
+                    : 'bg-[#FBF7EC] text-[#17132A] border-[#17132A]/30 shadow-[0_4px_0_rgba(23,19,42,0.16)] hover:border-[#17132A] hover:shadow-[0_4px_0_#17132A] hover:bg-white'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -919,7 +919,7 @@ export function LiveVoiceStudioClient() {
 
                 <div
                   ref={transcriptContainerRef}
-                  className="h-56 overflow-y-auto overscroll-contain rounded-2xl bg-[#17132A] border-2 border-[#17132A] p-4 space-y-2.5 text-xs"
+                  className="h-52 overflow-y-auto overscroll-contain rounded-2xl bg-[#17132A] border-2 border-[#17132A] p-4 space-y-2.5 text-xs [scrollbar-width:thin] [scrollbar-color:rgba(248,181,26,0.4)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#F8B51A]/40"
                 >
                   {transcript.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-[#FBF7EC]/65 px-4">
